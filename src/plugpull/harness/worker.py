@@ -54,8 +54,6 @@ def _request_json(
         response = urlopen(request, timeout=timeout)
     except HTTPError as exc:
         response = exc
-    except URLError as exc:
-        raise RuntimeError(f"Oracle request failed: {exc.reason}") from exc
     with response:
         raw_body = response.read()
         decoded = json.loads(raw_body) if raw_body else {}
@@ -104,10 +102,25 @@ def _await_controller_kill() -> None:
         time.sleep(1.0)
 
 
+def _is_tcp_disconnect(error: BaseException) -> bool:
+    current: BaseException = error
+    while isinstance(current, URLError) and isinstance(current.reason, BaseException):
+        current = current.reason
+    if isinstance(current, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
+        return True
+    if isinstance(current, OSError):
+        return current.errno in {54, 104, 10053, 10054, 10058} or getattr(
+            current, "winerror", None
+        ) in {10053, 10054, 10058}
+    return current.__class__.__name__ == "RemoteDisconnected"
+
+
 def _initial_request(
     *, mode: str, oracle_url: str, logical_id: str, database: Path, lease_ttl: float
 ) -> None:
-    headers = {"X-PP-Fault": "drop_response_after_commit"}
+    # The special header is consumed by the local TCP proxy and is never
+    # forwarded to the Oracle. The worker must observe a real socket failure.
+    headers = {"X-PP-Transport-Fault": "drop_response_after_commit"}
     storage: SQLiteStorage | None = None
     effect_id: str | None = None
     fence: int | None = None
@@ -132,38 +145,41 @@ def _initial_request(
         idempotency_key, _, _ = _stable_keys(logical_id)
         headers["Idempotency-Key"] = idempotency_key
 
-    status, response, response_headers = _request_json(
-        "POST", f"{oracle_url.rstrip('/')}/refunds", payload=_payload(logical_id), headers=headers
-    )
-    has_lost_response_marker = (
-        response_headers.get("x-pp-simulated-transport-fault") == "response_dropped"
-    )
-    if status != 599 or not has_lost_response_marker:
-        if storage is not None and effect_id is not None and fence is not None:
-            storage.complete(
-                effect_id,
-                fence,
-                ExecutionOutcome(
-                    OutcomeKind.AMBIGUOUS,
-                    error_class="UnexpectedOracleResponse",
-                    error_detail=f"HTTP {status}: {response}",
-                ),
-            )
-        raise RuntimeError(
-            "Expected the Oracle's post-commit lost-response marker; "
-            f"received HTTP {status} with body {response!r}"
+    try:
+        status, response, _ = _request_json(
+            "POST",
+            f"{oracle_url.rstrip('/')}/refunds",
+            payload=_payload(logical_id),
+            headers=headers,
         )
+    except OSError as exc:
+        if not _is_tcp_disconnect(exc):
+            raise
+        _emit(
+            "crash_point",
+            mode=mode,
+            logical_id=logical_id,
+            transport_outcome="tcp_connection_reset",
+            local_effect_id=effect_id,
+            local_fence=fence,
+        )
+        _await_controller_kill()
+        return
 
-    _emit(
-        "crash_point",
-        mode=mode,
-        logical_id=logical_id,
-        oracle_request_id=response.get("request_id"),
-        oracle_effect_id=response.get("effect_id"),
-        local_effect_id=effect_id,
-        local_fence=fence,
+    if storage is not None and effect_id is not None and fence is not None:
+        storage.complete(
+            effect_id,
+            fence,
+            ExecutionOutcome(
+                OutcomeKind.AMBIGUOUS,
+                error_class="UnexpectedProxyResponse",
+                error_detail=f"Expected TCP reset; received HTTP {status}: {response}",
+            ),
+        )
+    raise RuntimeError(
+        "Expected a real TCP reset after the Oracle committed the effect; "
+        f"the proxy returned HTTP {status} with body {response!r}"
     )
-    _await_controller_kill()
 
 
 def _naive_retry(*, oracle_url: str, logical_id: str) -> None:

@@ -1,4 +1,4 @@
-# Crash Harness v1
+# Crash Harness v1 and Transport Faults v2
 
 ## Purpose
 
@@ -50,11 +50,14 @@ scenarios while preserving the configured provider contract.
 
 ## Experiment sequence
 
-For each scenario the worker submits one synthetic `$125.00` refund. The Oracle
-commits it, then returns its deterministic
-`drop_response_after_commit` marker. The worker flushes a crash-point event; the
-controller immediately kills that worker process. The worker does not persist a
-provider success or completion acknowledgement.
+For each scenario the worker submits one synthetic `$125.00` refund through a
+local TCP fault proxy. The proxy forwards the complete request to the Oracle,
+waits for the Oracle's complete successful response, then abortively closes the
+worker-facing socket with TCP RST without forwarding any response bytes. The
+worker observes a transport-level disconnect, flushes a crash-point event, and
+the controller immediately kills that worker process. The Oracle itself returns
+an ordinary HTTP `200` and records a normal `COMMITTED` request; it does not
+participate in fault simulation for this scenario.
 
 - **Naive:** the restarted worker has no durable effect ledger and retries
   without a provider idempotency key. The Oracle therefore records a second
@@ -79,12 +82,36 @@ These are acceptance criteria for this deterministic experiment, not benchmark
 performance results. The harness records the actual observations in its JSON
 report; it does not append synthetic numbers to `results/log.jsonl`.
 
+## Transport Faults v2
+
+The default crash comparison now uses `plugpull.harness.transport.TcpFaultProxy`.
+The proxy is bound to `127.0.0.1` on an ephemeral port and forwards the marked
+initial `POST /refunds` request to the configured Oracle. It strips the private
+`X-PP-Transport-Fault` control header before forwarding. Once it has received a
+complete upstream 2xx response, it sets `SO_LINGER` to zero and closes the
+worker-facing socket, causing an abortive TCP reset. The entire upstream response
+is suppressed (`downstream_response_bytes` is recorded as zero).
+
+The controller requires both independent observations before it accepts the
+crash point: (1) the worker reports a connection reset, and (2) the proxy reports
+a successful upstream status for the same logical ID. It then kills the worker
+process using the OS process API. The report schema is version 2 and records the
+transport event per scenario.
+
+The v2 proxy is deliberately bounded rather than a general reverse proxy: it
+supports HTTP (not HTTPS), one HTTP/1.1 request per connection, Content-Length
+request framing, a 2 MiB request limit, and an 8 MiB upstream response limit.
+It is intended for the local deterministic harness and currently injects only
+a response-side reset after a successful `POST /refunds` response. It does not
+yet simulate request-side packet loss, mid-body truncation, latency distributions,
+or arbitrary network partitions.
+
 ## Correctness boundary and limitations
 
-- The Oracle's current `599` response is a **simulation marker**. It is not a
-  real TCP reset or a packet-level response drop. The worker receives the marker
-  and signals the controller; the controller then performs a real OS-level
-  process kill before the worker can acknowledge completion in PlugPull storage.
+- v1 used an Oracle-generated HTTP `599` simulation marker. v2 replaces that
+  path with a real TCP reset between the worker and a local proxy. The Oracle
+  returns a normal `200 COMMITTED` response to the proxy, while the worker gets
+  no HTTP response at all.
 - This validates process-crash recovery after a provider commit under a strong
   lookup contract. It does not yet validate packet loss, power loss, kernel
   failure, multi-host coordination, or every provider's consistency behavior.
@@ -103,4 +130,6 @@ report; it does not append synthetic numbers to `results/log.jsonl`.
 - `plugpull.harness.controller`: process lifecycle and external scorer orchestration.
 - `plugpull.harness.worker`: naive and protected subprocess workloads.
 - `plugpull.harness.scorer`: independent Oracle truth scoring.
-- `tests/integration/test_crash_harness.py`: end-to-end process-kill experiment.
+- `tests/integration/test_crash_harness.py`: end-to-end TCP-reset and process-kill experiment.
+- `tests/unit/test_tcp_fault_proxy.py`: proxy reset, pass-through, and upstream-failure tests.
+- `docs/TRANSPORT_FAULTS_V2.md`: v2 topology, acceptance criteria, and execution details.

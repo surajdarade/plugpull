@@ -12,7 +12,7 @@ Early implementation. The effect state machine, storage contract, SQLite backend
 
 PlugPull does not claim exactly-once delivery. Its target is effectively-once effects under explicitly stated provider and storage assumptions, while surfacing ambiguous outcomes as `UNKNOWN` rather than guessing.
 
-The harness and its independent effect oracle are the primary product. The reference runtime is one system under test as well as a reusable library. The first process-crash comparison is implemented; transport-level disconnect fidelity and broader fault matrices remain future work.
+The harness and its independent effect oracle are the primary product. The reference runtime is one system under test as well as a reusable library. The first process-crash comparison now injects a real post-commit TCP reset through a local fault proxy; broader transport and provider-contract fault matrices remain future work.
 
 ## Development
 
@@ -50,8 +50,10 @@ python -m plugpull.harness --oracle-url http://127.0.0.1:8765 --work-dir .\plugp
 ```
 
 The initial deterministic experiment expects two provider-side refund effects
-from the naive retry and one from the protected recovery. Results are scored from
-the Oracle's independent ground truth and saved under a unique run directory.
+from the naive retry and one from the protected recovery. A local TCP proxy now
+waits for the Oracle's successful commit response and then resets the worker-side
+connection without forwarding the response. Results include the proxy event and
+are scored from the Oracle's independent ground truth under a unique run directory.
 See [docs/CRASH_HARNESS.md](docs/CRASH_HARNESS.md) for the sequence, assumptions,
 and transport-fidelity limitations.
 

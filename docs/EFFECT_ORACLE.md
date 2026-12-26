@@ -76,12 +76,13 @@ A request may override the configured default using `X-PP-Fault`, with optional
   status 599 for a harness controller to act on.
 - `partial`: records a partial provider effect rather than a complete one.
 
-**Transport fidelity limitation:** `drop_response_after_commit` and
-`kill_client_after_commit` currently return explicit simulator markers; the
-FastAPI process does not forcibly tear down the TCP connection or kill a remote
-SUT. The outside-plane controller will use these durable markers / oracle
-request events to kill or disconnect the SUT in the later controller milestone.
-The 599 response is a harness signal, not a claim that a real TCP reset occurred.
+**Transport fidelity boundary:** `drop_response_after_commit` and
+`kill_client_after_commit` remain application-level Oracle simulation modes;
+they return explicit markers and do not tear down a TCP connection. The v2
+crash comparison does not use these modes. It uses the separate
+`plugpull.harness.transport.TcpFaultProxy`, which waits for a normal successful
+Oracle response and then issues a real TCP reset on the worker-facing socket.
+The Oracle still exposes its simulated modes for isolated Oracle behavior tests.
 
 ## Ground truth semantics
 

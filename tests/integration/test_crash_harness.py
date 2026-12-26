@@ -91,9 +91,21 @@ def test_crash_harness_scores_naive_duplicate_and_protected_single_effect(
         assert protected.score.request_count == 1
         assert protected.oracle_truth["requests"][0]["idempotency_key"]
         assert protected.score.passed
+        assert report.transport_mode == "tcp_rst_after_upstream_success"
+        for result in report.results:
+            assert result.transport_event["action"] == "tcp_rst_after_upstream_success"
+            assert result.transport_event["upstream_status"] == 200
+            assert result.transport_event["downstream_response_bytes"] == 0
+            assert result.transport_event["logical_id"] == result.logical_id
+            assert result.oracle_truth["requests"][0]["fault_mode"] == "none"
+            assert result.oracle_truth["requests"][0]["outcome"] == "COMMITTED"
+            assert result.oracle_truth["requests"][0]["response_status"] == 200
+            assert "x-pp-transport-fault" not in result.oracle_truth["requests"][0]["headers"]
 
         on_disk = json.loads(report.report_path.read_text(encoding="utf-8"))
+        assert on_disk["schema_version"] == 2
         assert on_disk["passed"] is True
+        assert on_disk["transport_mode"] == "tcp_rst_after_upstream_success"
         assert on_disk["results"][0]["score"]["effect_count"] == 2
     finally:
         server.terminate()

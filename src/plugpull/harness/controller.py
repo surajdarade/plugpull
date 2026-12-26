@@ -15,9 +15,11 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from plugpull.harness.scorer import ScenarioScore, score_oracle_truth
+from plugpull.harness.transport import TcpFaultProxy
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +50,7 @@ class ScenarioResult:
     first_worker_exit_code: int
     recovery_worker_pid: int
     recovery_worker_exit_code: int
+    transport_event: dict[str, Any]
     score: ScenarioScore
     oracle_truth: dict[str, Any]
 
@@ -62,6 +65,7 @@ class HarnessReport:
     started_at_unix: float
     completed_at_unix: float
     oracle_url: str
+    transport_mode: str
     results: tuple[ScenarioResult, ...]
     report_path: Path
 
@@ -71,10 +75,11 @@ class HarnessReport:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "schema_version": 1,
+            "schema_version": 2,
             "started_at_unix": self.started_at_unix,
             "completed_at_unix": self.completed_at_unix,
             "oracle_url": self.oracle_url,
+            "transport_mode": self.transport_mode,
             "passed": self.passed,
             "results": [result.to_dict() for result in self.results],
         }
@@ -219,31 +224,49 @@ def _wait_for_event(
 def _kill_at_crash_point(
     *,
     mode: str,
-    oracle_url: str,
+    request_url: str,
     logical_id: str,
     database: Path,
     config: HarnessConfig,
-) -> tuple[int, int]:
+    proxy: TcpFaultProxy,
+) -> tuple[int, int, dict[str, Any]]:
     process, messages = _start_worker(
         mode=mode,
         phase="initial",
-        oracle_url=oracle_url,
+        oracle_url=request_url,
         logical_id=logical_id,
         database=database,
         lease_ttl=config.lease_ttl_seconds,
     )
-    _wait_for_event(
+    worker_event = _wait_for_event(
         process,
         messages,
         expected_event="crash_point",
         timeout=config.process_timeout_seconds,
     )
+    try:
+        if worker_event.get("transport_outcome") != "tcp_connection_reset":
+            raise HarnessError(f"Worker did not observe the expected TCP reset: {worker_event!r}")
+        transport_event = proxy.wait_for_drop(
+            logical_id=logical_id,
+            timeout=config.process_timeout_seconds,
+        )
+        if transport_event.upstream_status < 200 or transport_event.upstream_status >= 300:
+            raise HarnessError(
+                "TCP proxy reset was not preceded by a successful upstream response: "
+                f"{transport_event.to_dict()!r}"
+            )
+    except Exception:
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)
+        raise
     first_pid = process.pid
     # This is a real OS process kill issued by the controller, not a worker exit
     # code or a simulated marker. SQLite's execution lease is left untouched.
     process.kill()
     first_exit = process.wait(timeout=5)
-    return first_pid, first_exit
+    return first_pid, first_exit, transport_event.to_dict()
 
 
 def _run_recovery_worker(
@@ -287,7 +310,11 @@ def _prepare_oracle(config: HarnessConfig) -> None:
     status, configured = _oracle_request(
         "POST",
         f"{config.oracle_url.rstrip('/')}/admin/config",
-        payload={"idempotency_mode": "honor", "lookup_mode": "strong"},
+        payload={
+            "idempotency_mode": "honor",
+            "lookup_mode": "strong",
+            "default_fault": "none",
+        },
         headers=headers,
         timeout=config.http_timeout_seconds,
     )
@@ -307,15 +334,18 @@ def _reset_oracle(config: HarnessConfig) -> None:
         raise HarnessError(f"Cannot reset Effect Oracle: HTTP {status}, {response!r}")
 
 
-def _run_scenario(*, mode: str, config: HarnessConfig, root: Path) -> ScenarioResult:
+def _run_scenario(
+    *, mode: str, config: HarnessConfig, root: Path, proxy: TcpFaultProxy
+) -> ScenarioResult:
     logical_id = f"plugpull-crash-demo:{mode}:{uuid.uuid4().hex}"
     database = root / f"{mode}-runtime.sqlite3"
-    first_pid, first_exit = _kill_at_crash_point(
+    first_pid, first_exit, transport_event = _kill_at_crash_point(
         mode=mode,
-        oracle_url=config.oracle_url,
+        request_url=proxy.url,
         logical_id=logical_id,
         database=database,
         config=config,
+        proxy=proxy,
     )
     # Let the persisted execution lease become eligible for expiry. This sleep is
     # in the controller, outside the killed worker's process lifetime.
@@ -344,16 +374,19 @@ def _run_scenario(*, mode: str, config: HarnessConfig, root: Path) -> ScenarioRe
         first_worker_exit_code=first_exit,
         recovery_worker_pid=recovery_pid,
         recovery_worker_exit_code=recovery_exit,
+        transport_event=transport_event,
         score=score,
         oracle_truth=truth,
     )
 
 
 def run_crash_comparison(config: HarnessConfig) -> HarnessReport:
-    """Run naive and protected cases against a running independent Oracle.
+    """Run naive and protected cases using a real post-commit TCP reset.
 
-    The Oracle database is reset between cases. Runtime ledgers are separate
-    files under ``work_dir`` and never overlap the Oracle database.
+    A local proxy forwards the SUT's initial refund request to the independent
+    Oracle. It waits for the Oracle's complete successful HTTP response, then
+    abortively closes the worker-facing socket (TCP RST) without forwarding the
+    response. Recovery and scoring requests bypass the proxy.
     """
 
     started = time.time()
@@ -362,16 +395,34 @@ def run_crash_comparison(config: HarnessConfig) -> HarnessReport:
     run_root.mkdir(parents=True, exist_ok=False)
     _prepare_oracle(config)
 
+    parsed = urlsplit(config.oracle_url)
+    upstream_host = parsed.hostname
+    if parsed.scheme != "http" or not upstream_host:
+        raise HarnessError("The v2 TCP fault proxy requires an http:// Oracle URL")
+    if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
+        raise HarnessError("The Oracle URL must not contain a path, query, or fragment")
+    try:
+        upstream_port = parsed.port or 80
+    except ValueError as exc:
+        raise HarnessError(f"Invalid Oracle URL port: {config.oracle_url!r}") from exc
+
     results: list[ScenarioResult] = []
-    for mode in ("naive", "protected"):
-        _reset_oracle(config)
-        results.append(_run_scenario(mode=mode, config=config, root=run_root))
+    proxy = TcpFaultProxy(
+        upstream_host=upstream_host,
+        upstream_port=upstream_port,
+        io_timeout_seconds=config.http_timeout_seconds,
+    )
+    with proxy:
+        for mode in ("naive", "protected"):
+            _reset_oracle(config)
+            results.append(_run_scenario(mode=mode, config=config, root=run_root, proxy=proxy))
 
     completed = time.time()
     report = HarnessReport(
         started_at_unix=started,
         completed_at_unix=completed,
         oracle_url=config.oracle_url,
+        transport_mode="tcp_rst_after_upstream_success",
         results=tuple(results),
         report_path=run_root / "report.json",
     )
