@@ -78,6 +78,10 @@ def test_fault_matrix_records_crash_boundaries_and_reconciliation(tmp_path: Path
         )
         assert report.passed
         assert len(report.results) == 9
+        assert all(
+            isinstance(result.recovery_event.get("controller_recovery_latency_ms"), (int, float))
+            for result in report.results
+        )
 
         by_id = {result.case.case_id: result for result in report.results}
         before = by_id["before_dispatch_strong_lookup"]

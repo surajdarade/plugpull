@@ -88,3 +88,21 @@ report contains explicit lookup observations and the SQLite state-transition
 event history for each case. Inconclusive lookup is expected to fail closed to
 `NEEDS_HUMAN`; the matrix never treats an eventual or unsupported `NOT_FOUND`
 as permission to retry.
+
+## Reliability Benchmark v1
+
+PlugPull can repeat the nine-case crash/reconciliation matrix and produce
+reliability metrics plus a separately labelled normal-path overhead comparison.
+
+```powershell
+.\.venv\Scripts\python.exe -m plugpull.harness --benchmark `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir .\plugpull-runs `
+    --repetitions 3 `
+    --samples 20 `
+    --warmup-samples 2 `
+    --seed 20261226
+```
+
+See [Reliability Benchmark v1](docs/RELIABILITY_BENCHMARK_V1.md) for metric
+definitions, interpretation limits, and report structure.

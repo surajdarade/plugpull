@@ -73,3 +73,13 @@ scored as correct behavior, not as successful delivery.
 
 This matrix does not claim exactly-once semantics. It validates the reference
 runtime's recovery behavior under the configured Oracle lookup contracts.
+
+## Benchmark integration
+
+Reliability Benchmark v1 can repeat this matrix. An optional `execution_seed`
+in the report controls a deterministic shuffle of the case order; per-case
+logical IDs remain unique. Each recovery event also records
+`controller_recovery_latency_ms`, measured from the controller's post-crash
+recovery window through worker completion. See
+[RELIABILITY_BENCHMARK_V1.md](RELIABILITY_BENCHMARK_V1.md) for aggregate metrics
+and interpretation limits.

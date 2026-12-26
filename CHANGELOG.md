@@ -26,3 +26,12 @@
 - Exposed read-only SQLite effect-event history for independent recovery diagnostics.
 - Exercised worker death before dispatch, after commit/before response, after response/before local completion, inside completion transaction, and after completion commit.
 - Verified strong, eventual, and unsupported lookup behavior; inconclusive lookup remains fail-closed to `NEEDS_HUMAN`.
+
+## Unreleased — Reliability Benchmark v1
+
+- Added repeatable multi-run execution of the Fault Matrix v3 recovery scenarios.
+- Added seed-recorded deterministic case ordering and controller-observed recovery latency.
+- Added policy-correct recovery, duplicate/unexpected effect, request-amplification, and human-escalation metrics.
+- Added p50/p95/p99 summaries using nearest-rank percentiles.
+- Added a separately labelled normal-path latency comparison between bare provider HTTP and durable protected execution.
+- Added benchmark CLI mode and an aggregate JSON report referencing each full matrix report.

@@ -6,6 +6,7 @@ import json
 import math
 import os
 import queue
+import random
 import subprocess
 import sys
 import threading
@@ -29,6 +30,7 @@ class FaultMatrixConfig:
     process_timeout_seconds: float = 20.0
     http_timeout_seconds: float = 5.0
     eventual_lookup_lag_seconds: float = 60.0
+    seed: int | None = None
 
     def __post_init__(self) -> None:
         values = (
@@ -39,6 +41,10 @@ class FaultMatrixConfig:
         )
         if any(not math.isfinite(value) or value <= 0 for value in values):
             raise ValueError("matrix timings must be finite and positive")
+        if self.seed is not None and (
+            isinstance(self.seed, bool) or not isinstance(self.seed, int)
+        ):
+            raise ValueError("matrix seed must be an integer or None")
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +106,7 @@ class FaultMatrixReport:
     started_at_unix: float
     completed_at_unix: float
     oracle_url: str
+    execution_seed: int | None
     results: tuple[FaultMatrixResult, ...]
     report_path: Path
 
@@ -114,6 +121,7 @@ class FaultMatrixReport:
             "started_at_unix": self.started_at_unix,
             "completed_at_unix": self.completed_at_unix,
             "oracle_url": self.oracle_url,
+            "execution_seed": self.execution_seed,
             "passed": self.passed,
             "case_count": len(self.results),
             "results": [item.to_dict() for item in self.results],
@@ -175,6 +183,15 @@ def build_fault_matrix_cases() -> tuple[FaultMatrixCase, ...]:
             ),
         )
     )
+    return tuple(cases)
+
+
+def order_fault_matrix_cases(seed: int | None = None) -> tuple[FaultMatrixCase, ...]:
+    """Return the v3 plan in a seed-reproducible execution order."""
+
+    cases = list(build_fault_matrix_cases())
+    if seed is not None:
+        random.Random(seed).shuffle(cases)
     return tuple(cases)
 
 
@@ -616,14 +633,23 @@ def _run_case(
         root=root,
     )
 
+    # Recovery latency includes lease-expiry wait, worker startup, provider lookup,
+    # reconciliation, and the durable local-state read.
+    recovery_started = time.perf_counter()
     # The controller, not the worker, waits for lease expiry after a hard crash.
-    time.sleep(config.lease_ttl_seconds * 1.25 + 0.02)
+    # A post-completion-commit crash already has terminal durable state and does
+    # not need a lease-expiry delay before recovery.
+    if case.crash_point != "after_completion_commit":
+        time.sleep(config.lease_ttl_seconds * 1.25 + 0.02)
     recovery_pid, recovery_exit, recovery_event = _run_recovery_worker(
         case=case,
         logical_id=logical_id,
         database=database,
         oracle_url=config.oracle_url,
         config=config,
+    )
+    recovery_event["controller_recovery_latency_ms"] = round(
+        (time.perf_counter() - recovery_started) * 1_000, 3
     )
     status, truth = _request_json(
         "GET",
@@ -671,7 +697,7 @@ def run_fault_matrix(config: FaultMatrixConfig) -> FaultMatrixReport:
         io_timeout_seconds=config.http_timeout_seconds,
     )
     with proxy:
-        for case in build_fault_matrix_cases():
+        for case in order_fault_matrix_cases(config.seed):
             results.append(_run_case(case=case, config=config, root=root, proxy=proxy))
 
     report_path = root / "fault-matrix-report.json"
@@ -679,6 +705,7 @@ def run_fault_matrix(config: FaultMatrixConfig) -> FaultMatrixReport:
         started_at_unix=started,
         completed_at_unix=time.time(),
         oracle_url=config.oracle_url,
+        execution_seed=config.seed,
         results=tuple(results),
         report_path=report_path,
     )
