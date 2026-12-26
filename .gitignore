@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# PlugPull local Effect Oracle database
+oracle.db
+oracle-ground-truth.sqlite3
+# Local SQLite runtime artifacts
+*.sqlite3-wal
+*.sqlite3-shm
+plugpull.zip

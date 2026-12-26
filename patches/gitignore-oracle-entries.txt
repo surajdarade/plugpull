@@ -1,0 +1,3 @@
+# PlugPull local Effect Oracle database
+oracle.db
+oracle-ground-truth.sqlite3
