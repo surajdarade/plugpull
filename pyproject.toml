@@ -36,6 +36,7 @@ where = ["src"]
 addopts = "-ra --strict-markers"
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = ["integration: starts local service processes and exercises end-to-end behavior"]
 
 [tool.ruff]
 line-length = 100

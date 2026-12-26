@@ -91,9 +91,8 @@ class FailpointRule:
                     "DELAY requires a positive numeric 'arg' in seconds"
                 )
             arg = float(arg)
-        elif action is FailpointAction.RAISE:
-            if arg is not None and not isinstance(arg, str):
-                raise FailpointConfigurationError("RAISE 'arg' must be a string when supplied")
+        elif action is FailpointAction.RAISE and arg is not None and not isinstance(arg, str):
+            raise FailpointConfigurationError("RAISE 'arg' must be a string when supplied")
         elif action in (FailpointAction.KILL, FailpointAction.FREEZE) and arg is not None:
             raise FailpointConfigurationError(f"{action.value} does not accept an 'arg'")
 

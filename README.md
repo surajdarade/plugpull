@@ -6,13 +6,13 @@ PlugPull crash-tests agent setups from the outside against an independent ground
 
 ## Project status
 
-Early implementation. The first milestone establishes the effect state machine, storage contract, and SQLite schema. No benchmark results or correctness claims are published until they are produced by reproducible runs and recorded in `results/log.jsonl`.
+Early implementation. The effect state machine, storage contract, SQLite backend, independent Effect Oracle, reference runtime, and first process-crash comparison are implemented. No performance benchmark claims are published; experiment observations are saved in per-run JSON reports and must be reproduced before broader claims are made.
 
 ## Scope and guarantees
 
 PlugPull does not claim exactly-once delivery. Its target is effectively-once effects under explicitly stated provider and storage assumptions, while surfacing ambiguous outcomes as `UNKNOWN` rather than guessing.
 
-The harness and its independent effect oracle are the primary product. The reference runtime is one system under test as well as a reusable library.
+The harness and its independent effect oracle are the primary product. The reference runtime is one system under test as well as a reusable library. The first process-crash comparison is implemented; transport-level disconnect fidelity and broader fault matrices remain future work.
 
 ## Development
 
@@ -27,6 +27,33 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\mypy.exe
 .\.venv\Scripts\lint-imports.exe
 ```
+
+## Run the crash comparison
+
+Install the development and Oracle extras:
+
+```powershell
+python -m pip install -e ".[dev,oracle]"
+```
+
+Start the independent Oracle in one terminal:
+
+```powershell
+$env:PLUGPULL_ORACLE_DB = "$PWD\oracle-ground-truth.sqlite3"
+python -m plugpull.sim.oracle
+```
+
+Run the controller in another terminal:
+
+```powershell
+python -m plugpull.harness --oracle-url http://127.0.0.1:8765 --work-dir .\plugpull-runs
+```
+
+The initial deterministic experiment expects two provider-side refund effects
+from the naive retry and one from the protected recovery. Results are scored from
+the Oracle's independent ground truth and saved under a unique run directory.
+See [docs/CRASH_HARNESS.md](docs/CRASH_HARNESS.md) for the sequence, assumptions,
+and transport-fidelity limitations.
 
 ## Engineering rules
 

@@ -224,7 +224,9 @@ __marimo__/
 # PlugPull local Effect Oracle database
 oracle.db
 oracle-ground-truth.sqlite3
-# Local SQLite runtime artifacts
-*.sqlite3-wal
+
+# PlugPull local crash-harness outputs
+plugpull-runs/
 *.sqlite3-shm
+*.sqlite3-wal
 plugpull.zip

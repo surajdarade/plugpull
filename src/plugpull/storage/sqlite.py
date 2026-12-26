@@ -14,7 +14,7 @@ import sqlite3
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import UUID, uuid4, uuid5
 
 from plugpull.core.clock import Clock, SystemClock
@@ -1357,9 +1357,12 @@ class SQLiteStorage(Storage):
 
     @staticmethod
     def _effect_row(connection: sqlite3.Connection, effect_id: str) -> sqlite3.Row:
-        row = connection.execute(
-            "SELECT * FROM pp_effects WHERE effect_id = ?", (effect_id,)
-        ).fetchone()
+        row = cast(
+            sqlite3.Row | None,
+            connection.execute(
+                "SELECT * FROM pp_effects WHERE effect_id = ?", (effect_id,)
+            ).fetchone(),
+        )
         if row is None:
             raise EffectNotFound(f"Effect {effect_id!r} does not exist")
         return row
