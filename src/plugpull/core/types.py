@@ -50,6 +50,7 @@ class OutcomeKind(StrEnum):
 class ReconcileKind(StrEnum):
     COMMITTED = "COMMITTED"
     NOT_EXECUTED = "NOT_EXECUTED"
+    FAILED = "FAILED"  # Explicit operator-only resolution; never automatic.
     STILL_UNKNOWN = "STILL_UNKNOWN"
     NEEDS_HUMAN = "NEEDS_HUMAN"
 
