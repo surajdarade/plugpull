@@ -48,11 +48,77 @@ from plugpull.core.types import (
     RunRecord,
     RunStatus,
 )
+from plugpull.failpoints import fp
 
 SCHEMA_VERSION = "1"
 # This namespace is an immutable part of the effect-id derivation contract.
 # Changing it after publishing durable ledgers would change provider idempotency keys.
 PLUGPULL_NAMESPACE = UUID("8d987b35-5708-4f9e-9a91-bb7a1b3bfc31")
+
+
+def _hit_transaction_failpoint(operation: str, phase: str) -> None:
+    """Dispatch statically catalogued failpoints around storage transactions."""
+
+    match (operation, phase):
+        case ("run.begin", "before_txn"):
+            fp("run.begin.before_txn")
+        case ("run.begin", "mid_txn"):
+            fp("run.begin.mid_txn")
+        case ("run.begin", "after_commit"):
+            fp("run.begin.after_commit")
+        case ("intent", "before_txn"):
+            fp("intent.before_txn")
+        case ("intent", "mid_txn"):
+            fp("intent.mid_txn")
+        case ("intent", "after_commit"):
+            fp("intent.after_commit")
+        case ("policy", "before_txn"):
+            fp("policy.before_persist")
+        case ("policy", "mid_txn"):
+            fp("policy.mid_persist")
+        case ("policy", "after_commit"):
+            fp("policy.after_persist")
+        case ("claim", "before_txn"):
+            fp("claim.before_txn")
+        case ("claim", "mid_txn"):
+            fp("claim.mid_txn")
+        case ("claim", "after_commit"):
+            fp("claim.after_commit")
+        case ("complete", "before_txn"):
+            fp("complete.before_txn")
+        case ("complete", "mid_txn"):
+            fp("complete.mid_txn")
+        case ("complete", "after_commit"):
+            fp("complete.after_commit")
+        case ("sweeper", "before_txn"):
+            fp("sweeper.before_expire")
+        case ("sweeper", "mid_txn"):
+            fp("sweeper.mid_expire")
+        case ("sweeper", "after_commit"):
+            fp("sweeper.after_expire")
+        case ("reconcile.claim", "before_txn"):
+            fp("reconcile.before_claim")
+        case ("reconcile.claim", "mid_txn"):
+            fp("reconcile.mid_claim")
+        case ("reconcile.claim", "after_commit"):
+            fp("reconcile.after_claim")
+        case ("reconcile.resolve", "before_txn"):
+            fp("reconcile.before_resolve")
+        case ("reconcile.resolve", "mid_txn"):
+            fp("reconcile.mid_resolve")
+        case ("reconcile.resolve", "after_commit"):
+            fp("reconcile.after_resolve")
+        case ("approval.request", "before_txn"):
+            fp("approval.before_request")
+        case ("approval.request", "mid_txn"):
+            fp("approval.mid_request")
+        case ("approval.request", "after_commit"):
+            fp("approval.requested")
+        case _:
+            raise ValueError(
+                f"Unknown transaction failpoint operation/phase: {operation!r}/{phase!r}"
+            )
+
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS pp_meta (
@@ -245,23 +311,39 @@ class SQLiteStorage(Storage):
                 )
 
     @contextmanager
-    def transaction(self) -> Iterator[sqlite3.Connection]:
-        """Run one BEGIN IMMEDIATE transaction, rolling back on any exception."""
+    def transaction(
+        self,
+        *,
+        failpoint_operation: str | None = None,
+    ) -> Iterator[sqlite3.Connection]:
+        """Run one BEGIN IMMEDIATE transaction with optional crash boundaries.
+
+        The mid-transaction failpoint executes inside the rollback guard. The
+        after-commit failpoint executes only after SQLite has committed, so a
+        raised exception at that point accurately models a lost acknowledgement.
+        """
 
         with self.connection() as connection:
+            if failpoint_operation is not None:
+                _hit_transaction_failpoint(failpoint_operation, "before_txn")
             connection.execute("BEGIN IMMEDIATE")
             try:
                 yield connection
+                if failpoint_operation is not None:
+                    _hit_transaction_failpoint(failpoint_operation, "mid_txn")
             except BaseException:
-                connection.rollback()
+                if connection.in_transaction:
+                    connection.rollback()
                 raise
             else:
                 connection.commit()
+            if failpoint_operation is not None:
+                _hit_transaction_failpoint(failpoint_operation, "after_commit")
 
     def begin_run(self, run_id: str, input_fingerprint: str | None = None) -> RunRecord:
         self._require_text(run_id, "run_id")
         now = self.clock.now()
-        with self.transaction() as connection:
+        with self.transaction(failpoint_operation="run.begin") as connection:
             cursor = connection.execute(
                 """INSERT INTO pp_runs (
                        run_id, status, input_fingerprint, created_at, updated_at
@@ -292,7 +374,7 @@ class SQLiteStorage(Storage):
         conflict: ArgsConflict | None = None
         result: RecordIntentResult | None = None
 
-        with self.transaction() as connection:
+        with self.transaction(failpoint_operation="intent") as connection:
             run = connection.execute(
                 "SELECT run_id FROM pp_runs WHERE run_id = ?", (effect.run_id,)
             ).fetchone()
@@ -395,7 +477,7 @@ class SQLiteStorage(Storage):
     ) -> PolicyDecision:
         self._require_text(decision.version, "policy version")
         now = self.clock.now()
-        with self.transaction() as connection:
+        with self.transaction(failpoint_operation="policy") as connection:
             row = self._effect_row(connection, effect_id)
             if row["policy_decision"] is not None:
                 return PolicyDecision(
@@ -450,7 +532,7 @@ class SQLiteStorage(Storage):
         now = self.clock.now()
         if expires_at is not None and (not math.isfinite(expires_at) or expires_at <= now):
             raise ValueError("expires_at must be finite and in the future")
-        with self.transaction() as connection:
+        with self.transaction(failpoint_operation="approval.request") as connection:
             effect = self._effect_row(connection, effect_id)
             existing = connection.execute(
                 "SELECT * FROM pp_approvals WHERE effect_id = ?", (effect_id,)
@@ -564,7 +646,7 @@ class SQLiteStorage(Storage):
         self._validate_ttl(ttl)
         self._require_text(worker_id, "worker_id")
         now = self.clock.now()
-        with self.transaction() as connection:
+        with self.transaction(failpoint_operation="claim") as connection:
             row = connection.execute(
                 "SELECT * FROM pp_effects WHERE effect_id = ?", (effect_id,)
             ).fetchone()
@@ -677,7 +759,7 @@ class SQLiteStorage(Storage):
         outcome: ExecutionOutcome,
     ) -> EffectRecord | ClaimDenial:
         now = self.clock.now()
-        with self.transaction() as connection:
+        with self.transaction(failpoint_operation="complete") as connection:
             row = connection.execute(
                 "SELECT * FROM pp_effects WHERE effect_id = ?", (effect_id,)
             ).fetchone()
@@ -786,7 +868,7 @@ class SQLiteStorage(Storage):
             raise ValueError("limit must be at least 1")
         now = self.clock.now()
         expired_count = 0
-        with self.transaction() as connection:
+        with self.transaction(failpoint_operation="sweeper") as connection:
             rows = connection.execute(
                 """SELECT * FROM pp_effects
                    WHERE state = 'EXECUTING' AND lease_expires_at <= ?
@@ -839,7 +921,7 @@ class SQLiteStorage(Storage):
         self._validate_ttl(ttl)
         self._require_text(worker_id, "worker_id")
         now = self.clock.now()
-        with self.transaction() as connection:
+        with self.transaction(failpoint_operation="reconcile.claim") as connection:
             row = connection.execute(
                 "SELECT * FROM pp_effects WHERE effect_id = ?", (effect_id,)
             ).fetchone()
@@ -883,7 +965,7 @@ class SQLiteStorage(Storage):
         resolution: ReconcileResolution,
     ) -> EffectRecord | ClaimDenial:
         now = self.clock.now()
-        with self.transaction() as connection:
+        with self.transaction(failpoint_operation="reconcile.resolve") as connection:
             row = connection.execute(
                 "SELECT * FROM pp_effects WHERE effect_id = ?", (effect_id,)
             ).fetchone()
