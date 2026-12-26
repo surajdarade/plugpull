@@ -80,10 +80,15 @@ class _ProxyHandler(socketserver.BaseRequestHandler):
             request_line, headers = _parse_headers(request_head)
             method, path, version = _parse_request_line(request_line)
             requested_fault = headers.get("x-pp-transport-fault")
-            should_drop = (
-                requested_fault == "drop_response_after_commit"
-                and method.upper() == "POST"
-                and path.split("?", 1)[0] == owner.target_path
+            targeted_post = method.upper() == "POST" and path.split("?", 1)[0] == owner.target_path
+            should_drop = requested_fault == "drop_response_after_commit" and targeted_post
+            should_record_forward = (
+                requested_fault
+                in {
+                    "forward_response",
+                    "forward_response_then_pause",
+                }
+                and targeted_post
             )
 
             upstream_request = _build_upstream_request(
@@ -115,6 +120,15 @@ class _ProxyHandler(socketserver.BaseRequestHandler):
                 return
 
             client.sendall(upstream_response)
+            if should_record_forward and 200 <= upstream_status < 300:
+                owner._record_forward(
+                    method=method,
+                    path=path,
+                    logical_id=_logical_id(request_body),
+                    upstream_status=upstream_status,
+                    upstream_response_bytes=len(upstream_response),
+                    downstream_response_bytes=len(upstream_response),
+                )
         except (OSError, ValueError, TcpFaultProxyError) as exc:
             _send_bad_gateway(client, str(exc))
 
@@ -320,19 +334,34 @@ class TcpFaultProxy:
         self._server = None
         self._thread = None
 
-    def wait_for_drop(self, *, logical_id: str, timeout: float) -> TcpFaultEvent:
+    def wait_for_event(
+        self, *, logical_id: str, timeout: float, action: str | None = None
+    ) -> TcpFaultEvent:
+        """Wait for a matching downstream transport action."""
+
         deadline = time.monotonic() + timeout
         with self._condition:
             while True:
                 for event in self._events:
-                    if event.logical_id == logical_id:
+                    if event.logical_id == logical_id and (
+                        action is None or event.action == action
+                    ):
                         return event
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise TimeoutError(
-                        f"No successful TCP response reset recorded for logical_id={logical_id!r}"
+                        f"No transport event for logical_id={logical_id!r}, action={action!r}"
                     )
                 self._condition.wait(remaining)
+
+    def wait_for_drop(self, *, logical_id: str, timeout: float) -> TcpFaultEvent:
+        """Backward-compatible wait for the v2 TCP reset event."""
+
+        return self.wait_for_event(
+            logical_id=logical_id,
+            timeout=timeout,
+            action="tcp_rst_after_upstream_success",
+        )
 
     def _record_drop(
         self,
@@ -353,6 +382,31 @@ class TcpFaultProxy:
                 action="tcp_rst_after_upstream_success",
                 upstream_response_bytes=upstream_response_bytes,
                 downstream_response_bytes=0,
+                occurred_at_unix=time.time(),
+            )
+            self._events.append(event)
+            self._condition.notify_all()
+
+    def _record_forward(
+        self,
+        *,
+        method: str,
+        path: str,
+        logical_id: str | None,
+        upstream_status: int,
+        upstream_response_bytes: int,
+        downstream_response_bytes: int,
+    ) -> None:
+        with self._condition:
+            event = TcpFaultEvent(
+                sequence=len(self._events) + 1,
+                method=method,
+                path=path,
+                logical_id=logical_id,
+                upstream_status=upstream_status,
+                action="upstream_response_forwarded",
+                upstream_response_bytes=upstream_response_bytes,
+                downstream_response_bytes=downstream_response_bytes,
                 occurred_at_unix=time.time(),
             )
             self._events.append(event)

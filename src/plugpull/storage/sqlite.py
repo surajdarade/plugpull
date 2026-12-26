@@ -286,6 +286,36 @@ class SQLiteStorage(Storage):
         finally:
             connection.close()
 
+    def events_for_effect(self, effect_id: str) -> list[dict[str, Any]]:
+        """Return the append-only event history for one effect.
+
+        This read-only audit surface is intended for diagnostics and the crash
+        harness. State changes remain owned by the Storage protocol methods.
+        """
+
+        with self.connection() as connection:
+            rows = connection.execute(
+                "SELECT * FROM pp_events WHERE effect_id = ? ORDER BY event_id",
+                (effect_id,),
+            ).fetchall()
+        events: list[dict[str, Any]] = []
+        for row in rows:
+            raw_payload = row["payload"]
+            payload = json.loads(raw_payload) if raw_payload is not None else None
+            events.append(
+                {
+                    "event_id": int(row["event_id"]),
+                    "timestamp_unix": float(row["ts"]),
+                    "type": str(row["type"]),
+                    "from_state": row["from_state"],
+                    "to_state": row["to_state"],
+                    "fence": None if row["fence"] is None else int(row["fence"]),
+                    "worker_id": row["worker_id"],
+                    "payload": payload,
+                }
+            )
+        return events
+
     def initialize(self) -> None:
         """Create the current schema idempotently and verify its schema version."""
 

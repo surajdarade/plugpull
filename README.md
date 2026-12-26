@@ -68,3 +68,23 @@ and transport-fidelity limitations.
 ## License
 
 MIT. See `LICENSE`.
+
+
+### Crash-point and reconciliation matrix (v3)
+
+With the Effect Oracle running at `http://127.0.0.1:8765`, execute:
+
+```powershell
+.\.venv\Scripts\python.exe -m plugpull.harness --fault-matrix `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir .\plugpull-runs
+```
+
+The v3 matrix exercises crashes before dispatch, after a provider commit but
+before response delivery, after response receipt but before local completion,
+inside the local completion transaction, and immediately after its durable
+commit. It also tests strong, eventual, and unsupported provider lookup. The
+report contains explicit lookup observations and the SQLite state-transition
+event history for each case. Inconclusive lookup is expected to fail closed to
+`NEEDS_HUMAN`; the matrix never treats an eventual or unsupported `NOT_FOUND`
+as permission to retry.

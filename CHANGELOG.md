@@ -17,3 +17,12 @@
   comparison with a localhost TCP proxy that issues an abortive reset only after
   receiving a successful upstream Oracle response; record transport evidence in
   report schema v2 and add proxy and end-to-end regression tests.
+
+
+## Unreleased — Fault Matrix v3
+
+- Added a deterministic crash-point and provider-reconciliation matrix with nine cases.
+- Added explicit provider lookup observations and recovery traces to matrix reports.
+- Exposed read-only SQLite effect-event history for independent recovery diagnostics.
+- Exercised worker death before dispatch, after commit/before response, after response/before local completion, inside completion transaction, and after completion commit.
+- Verified strong, eventual, and unsupported lookup behavior; inconclusive lookup remains fail-closed to `NEEDS_HUMAN`.
