@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plugpull"
+version = "0.1.0a0"
+description = "Fault-injection and crash-safe runtime for AI agents"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+
+[project.optional-dependencies]
+dev = [
+  "hypothesis>=6.100",
+  "import-linter>=2.1",
+  "mypy>=1.14",
+  "pre-commit>=4.0",
+  "pytest>=8.3",
+  "ruff>=0.9",
+]
+postgres = ["psycopg[binary]>=3.2"]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+files = ["src/plugpull/core", "src/plugpull/runtime"]
+
+[tool.importlinter]
+root_package = "plugpull"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Core and runtime must not import framework integrations"
+type = "forbidden"
+source_modules = ["plugpull.core", "plugpull.runtime"]
+forbidden_modules = [
+  "plugpull.integrations",
+  "langchain",
+  "langchain_core",
+  "langgraph",
+  "agents",
+  "openai",
+  "temporalio",
+  "mcp",
+  "psycopg",
+]
