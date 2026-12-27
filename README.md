@@ -135,3 +135,29 @@ transaction for run admission, intent creation, and first-wins policy persistenc
 This replaces four sequential `BEGIN IMMEDIATE` boundaries while retaining
 FULL-synchronous durability. See [`docs/PERFORMANCE_OPTIMIZATION_V1.md`](docs/PERFORMANCE_OPTIMIZATION_V1.md)
 for the rationale and validation methodology.
+
+## SQLite concurrency architecture benchmark (Performance Optimization v2)
+
+This benchmark compares per-context connections against per-thread connection
+reuse, combined with SQLite-native writer locking or a process-wide per-database
+writer gate. It reports connection setup, gate wait, `BEGIN IMMEDIATE` wait,
+commit/transaction latency, busy errors, effective PRAGMAs, and WAL checkpoint
+state. Every strategy retains WAL + `synchronous=FULL` and the same durable
+runtime operations.
+
+```powershell
+.\.venv\Scripts\python.exe -m plugpull.harness --sqlite-architecture-benchmark `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir .\plugpull-runs `
+    --concurrency-levels 1,10,50,100 `
+    --operations-per-worker 5 `
+    --warmup-operations-per-worker 1 `
+    --startup-samples 5 `
+    --sqlite-connection-modes ephemeral,thread_local `
+    --sqlite-writer-coordinations sqlite_native,process_gate `
+    --seed 20261228
+```
+
+See [SQLite concurrency architecture benchmark](docs/SQLITE_CONCURRENCY_ARCHITECTURE_V1.md)
+for methodology and limitations. The process-local writer gate does not coordinate
+other processes or hosts; SQLite's own locks remain authoritative.

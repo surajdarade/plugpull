@@ -11,10 +11,12 @@ import hashlib
 import json
 import math
 import sqlite3
+import threading
+import time
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, Protocol, cast
 from uuid import UUID, uuid4, uuid5
 
 from plugpull.core.clock import Clock, SystemClock
@@ -54,6 +56,28 @@ SCHEMA_VERSION = "1"
 # This namespace is an immutable part of the effect-id derivation contract.
 # Changing it after publishing durable ledgers would change provider idempotency keys.
 PLUGPULL_NAMESPACE = UUID("8d987b35-5708-4f9e-9a91-bb7a1b3bfc31")
+
+
+class _WriterLock(Protocol):
+    def acquire(self) -> bool: ...
+
+    def release(self) -> None: ...
+
+
+_PROCESS_WRITER_GATES: dict[str, _WriterLock] = {}
+_PROCESS_WRITER_GATES_LOCK = threading.Lock()
+
+
+def _process_writer_gate(database: str) -> _WriterLock:
+    """Return the process-wide writer gate for one canonical database path."""
+
+    key = str(Path(database).resolve())
+    with _PROCESS_WRITER_GATES_LOCK:
+        gate = _PROCESS_WRITER_GATES.get(key)
+        if gate is None:
+            gate = threading.RLock()
+            _PROCESS_WRITER_GATES[key] = gate
+        return gate
 
 
 def _hit_transaction_failpoint(operation: str, phase: str) -> None:
@@ -258,6 +282,8 @@ class SQLiteStorage(Storage):
         clock: Clock | None = None,
         settle_window_seconds: float = 30.0,
         max_attempts: int = 5,
+        connection_mode: Literal["ephemeral", "thread_local"] = "ephemeral",
+        writer_coordination: Literal["sqlite_native", "process_gate"] = "sqlite_native",
     ) -> None:
         if busy_timeout_ms < 0:
             raise ValueError("busy_timeout_ms must be non-negative")
@@ -268,29 +294,244 @@ class SQLiteStorage(Storage):
         self.database = str(database)
         if self.database == ":memory:":
             raise ValueError("PlugPull's initial SQLite backend requires a file-backed database")
+        if connection_mode not in {"ephemeral", "thread_local"}:
+            raise ValueError("connection_mode must be 'ephemeral' or 'thread_local'")
+        if writer_coordination not in {"sqlite_native", "process_gate"}:
+            raise ValueError("writer_coordination must be 'sqlite_native' or 'process_gate'")
         self.busy_timeout_ms = busy_timeout_ms
         self.clock = clock or SystemClock()
         self.settle_window_seconds = settle_window_seconds
         self.max_attempts = max_attempts
+        self.connection_mode = connection_mode
+        self.writer_coordination = writer_coordination
+        self._thread_connections = threading.local()
+        self._lifecycle_lock = threading.Lock()
+        self._connection_registry_lock = threading.Lock()
+        self._managed_connections: list[sqlite3.Connection] = []
+        self._writer_gate = (
+            _process_writer_gate(self.database)
+            if writer_coordination == "process_gate"
+            else threading.RLock()
+        )
+        self._diagnostics_lock = threading.Lock()
+        self._closed = False
+        self._active_connection_contexts = 0
+        self._diagnostic_counters: dict[str, int] = {
+            "connections_opened": 0,
+            "connection_contexts": 0,
+            "connection_reuses": 0,
+            "max_active_connection_contexts": 0,
+            "transactions_attempted": 0,
+            "transactions_started": 0,
+            "transactions_committed": 0,
+            "transactions_rolled_back": 0,
+            "sqlite_busy_errors": 0,
+        }
+        self._diagnostic_samples: dict[str, list[float]] = {
+            "connection_open_ms": [],
+            "writer_gate_wait_ms": [],
+            "begin_immediate_wait_ms": [],
+            "commit_latency_ms": [],
+            "transaction_duration_ms": [],
+        }
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
 
-    @contextmanager
-    def connection(self) -> Iterator[sqlite3.Connection]:
-        """Yield a configured connection and always close it afterwards."""
-
+    def _open_connection(self) -> sqlite3.Connection:
+        open_started = time.perf_counter()
         connection = sqlite3.connect(
             self.database,
             timeout=self.busy_timeout_ms / 1_000,
             isolation_level=None,
+            check_same_thread=self.connection_mode != "thread_local",
         )
         try:
             connection.row_factory = sqlite3.Row
             # sqlite3.connect(timeout=...) already configures SQLite busy_timeout.
             connection.execute("PRAGMA foreign_keys = ON")
             connection.execute("PRAGMA synchronous = FULL")
+        except BaseException:
+            connection.close()
+            raise
+        with self._diagnostics_lock:
+            self._diagnostic_counters["connections_opened"] += 1
+            self._diagnostic_samples["connection_open_ms"].append(
+                (time.perf_counter() - open_started) * 1_000
+            )
+        return connection
+
+    @contextmanager
+    def connection(self) -> Iterator[sqlite3.Connection]:
+        """Yield a configured connection using the selected lifecycle strategy.
+
+        ``ephemeral`` opens and closes one connection per context. ``thread_local``
+        reuses one connection per calling thread; call :meth:`close` only after all
+        worker threads have completed to release the managed connections.
+        """
+
+        persistent = self.connection_mode == "thread_local"
+        connection: sqlite3.Connection
+        with self._lifecycle_lock:
+            if self._closed:
+                raise RuntimeError("SQLiteStorage is closed")
+            if persistent:
+                cached = getattr(self._thread_connections, "connection", None)
+                if cached is None:
+                    connection = self._open_connection()
+                    self._thread_connections.connection = connection
+                    with self._connection_registry_lock:
+                        self._managed_connections.append(connection)
+                else:
+                    connection = cast(sqlite3.Connection, cached)
+                    with self._diagnostics_lock:
+                        self._diagnostic_counters["connection_reuses"] += 1
+            else:
+                connection = self._open_connection()
+            with self._diagnostics_lock:
+                self._active_connection_contexts += 1
+                self._diagnostic_counters["connection_contexts"] += 1
+                self._diagnostic_counters["max_active_connection_contexts"] = max(
+                    self._diagnostic_counters["max_active_connection_contexts"],
+                    self._active_connection_contexts,
+                )
+        try:
             yield connection
         finally:
+            with self._lifecycle_lock, self._diagnostics_lock:
+                self._active_connection_contexts -= 1
+            if not persistent:
+                connection.close()
+
+    def close(self) -> None:
+        """Close all thread-local connections after callers have stopped using storage."""
+
+        if self.connection_mode != "thread_local":
+            with self._lifecycle_lock:
+                if self._active_connection_contexts:
+                    raise RuntimeError(
+                        "Cannot close SQLiteStorage while connection contexts are active"
+                    )
+                self._closed = True
+            return
+        with self._lifecycle_lock:
+            if self._active_connection_contexts:
+                raise RuntimeError(
+                    "Cannot close SQLiteStorage while connection contexts are active"
+                )
+            self._closed = True
+            with self._connection_registry_lock:
+                connections = list(self._managed_connections)
+                self._managed_connections.clear()
+        for connection in connections:
             connection.close()
+
+    def pragma_snapshot(self) -> dict[str, int | str]:
+        """Return the connection's effective durability and WAL configuration."""
+
+        with self.connection() as connection:
+            journal_mode = connection.execute("PRAGMA journal_mode").fetchone()
+            synchronous = connection.execute("PRAGMA synchronous").fetchone()
+            busy_timeout = connection.execute("PRAGMA busy_timeout").fetchone()
+            page_size = connection.execute("PRAGMA page_size").fetchone()
+            wal_autocheckpoint = connection.execute("PRAGMA wal_autocheckpoint").fetchone()
+        if journal_mode is None:
+            raise RuntimeError("SQLite did not return journal_mode")
+        if synchronous is None:
+            raise RuntimeError("SQLite did not return synchronous")
+        if busy_timeout is None:
+            raise RuntimeError("SQLite did not return busy_timeout")
+        if page_size is None:
+            raise RuntimeError("SQLite did not return page_size")
+        if wal_autocheckpoint is None:
+            raise RuntimeError("SQLite did not return wal_autocheckpoint")
+        return {
+            "journal_mode": str(journal_mode[0]).lower(),
+            "synchronous": int(synchronous[0]),
+            "busy_timeout_ms": int(busy_timeout[0]),
+            "page_size_bytes": int(page_size[0]),
+            "wal_autocheckpoint_pages": int(wal_autocheckpoint[0]),
+        }
+
+    @staticmethod
+    def _sample_summary(values: list[float]) -> dict[str, float | int | None]:
+        if not values:
+            return {
+                "sample_count": 0,
+                "mean": None,
+                "p50": None,
+                "p95": None,
+                "p99": None,
+                "max": None,
+            }
+        ordered = sorted(values)
+
+        def nearest_rank(fraction: float) -> float:
+            index = max(0, math.ceil(fraction * len(ordered)) - 1)
+            return round(ordered[index], 3)
+
+        return {
+            "sample_count": len(ordered),
+            "mean": round(sum(ordered) / len(ordered), 3),
+            "p50": nearest_rank(0.50),
+            "p95": nearest_rank(0.95),
+            "p99": nearest_rank(0.99),
+            "max": round(ordered[-1], 3),
+        }
+
+    def diagnostics_snapshot(self) -> dict[str, Any]:
+        """Return thread-safe connection and transaction timing diagnostics."""
+
+        with self._diagnostics_lock:
+            counters = dict(self._diagnostic_counters)
+            samples = {name: list(values) for name, values in self._diagnostic_samples.items()}
+        return {
+            **counters,
+            "connection_mode": self.connection_mode,
+            "writer_coordination": self.writer_coordination,
+            "connection_open_ms": self._sample_summary(samples["connection_open_ms"]),
+            "writer_gate_wait_ms": self._sample_summary(samples["writer_gate_wait_ms"]),
+            "begin_immediate_wait_ms": self._sample_summary(samples["begin_immediate_wait_ms"]),
+            "commit_latency_ms": self._sample_summary(samples["commit_latency_ms"]),
+            "transaction_duration_ms": self._sample_summary(samples["transaction_duration_ms"]),
+        }
+
+    def checkpoint_passive(self) -> dict[str, int | None]:
+        """Collect WAL checkpoint state using a non-blocking PASSIVE checkpoint."""
+
+        wal_path = Path(f"{self.database}-wal")
+        before_bytes = wal_path.stat().st_size if wal_path.exists() else 0
+        with self.connection() as connection:
+            row = connection.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone()
+        after_bytes = wal_path.stat().st_size if wal_path.exists() else 0
+        if row is None:
+            raise RuntimeError("SQLite did not return WAL checkpoint statistics")
+        return {
+            "busy": int(row[0]),
+            "log_frames": int(row[1]),
+            "checkpointed_frames": int(row[2]),
+            "wal_bytes_before": before_bytes,
+            "wal_bytes_after": after_bytes,
+        }
+
+    def _record_sample(self, name: str, value: float) -> None:
+        with self._diagnostics_lock:
+            self._diagnostic_samples[name].append(value)
+
+    def _increment_counter(self, name: str) -> None:
+        with self._diagnostics_lock:
+            self._diagnostic_counters[name] += 1
+
+    @contextmanager
+    def _writer_reservation(self) -> Iterator[None]:
+        if self.writer_coordination == "sqlite_native":
+            yield
+            return
+        started = time.perf_counter()
+        self._writer_gate.acquire()
+        self._record_sample("writer_gate_wait_ms", (time.perf_counter() - started) * 1_000)
+        try:
+            yield
+        finally:
+            self._writer_gate.release()
 
     def events_for_effect(self, effect_id: str) -> list[dict[str, Any]]:
         """Return the append-only event history for one effect.
@@ -359,22 +600,56 @@ class SQLiteStorage(Storage):
         raised exception at that point accurately models a lost acknowledgement.
         """
 
-        with self.connection() as connection:
-            if failpoint_operation is not None:
-                _hit_transaction_failpoint(failpoint_operation, "before_txn")
-            connection.execute("BEGIN IMMEDIATE")
-            try:
-                yield connection
+        transaction_started = time.perf_counter()
+        self._increment_counter("transactions_attempted")
+        try:
+            with self._writer_reservation(), self.connection() as connection:
                 if failpoint_operation is not None:
-                    _hit_transaction_failpoint(failpoint_operation, "mid_txn")
-            except BaseException:
-                if connection.in_transaction:
-                    connection.rollback()
-                raise
-            else:
-                connection.commit()
-            if failpoint_operation is not None:
-                _hit_transaction_failpoint(failpoint_operation, "after_commit")
+                    _hit_transaction_failpoint(failpoint_operation, "before_txn")
+                begin_started = time.perf_counter()
+                try:
+                    connection.execute("BEGIN IMMEDIATE")
+                except sqlite3.OperationalError as exc:
+                    message = str(exc).lower()
+                    if "locked" in message or "busy" in message:
+                        self._increment_counter("sqlite_busy_errors")
+                    raise
+                self._record_sample(
+                    "begin_immediate_wait_ms", (time.perf_counter() - begin_started) * 1_000
+                )
+                self._increment_counter("transactions_started")
+                try:
+                    yield connection
+                    if failpoint_operation is not None:
+                        _hit_transaction_failpoint(failpoint_operation, "mid_txn")
+                except BaseException as exc:
+                    if isinstance(exc, sqlite3.OperationalError):
+                        message = str(exc).lower()
+                        if "locked" in message or "busy" in message:
+                            self._increment_counter("sqlite_busy_errors")
+                    if connection.in_transaction:
+                        connection.rollback()
+                    self._increment_counter("transactions_rolled_back")
+                    raise
+                else:
+                    commit_started = time.perf_counter()
+                    try:
+                        connection.commit()
+                    except sqlite3.OperationalError as exc:
+                        message = str(exc).lower()
+                        if "locked" in message or "busy" in message:
+                            self._increment_counter("sqlite_busy_errors")
+                        raise
+                    self._record_sample(
+                        "commit_latency_ms", (time.perf_counter() - commit_started) * 1_000
+                    )
+                    self._increment_counter("transactions_committed")
+                if failpoint_operation is not None:
+                    _hit_transaction_failpoint(failpoint_operation, "after_commit")
+        finally:
+            self._record_sample(
+                "transaction_duration_ms", (time.perf_counter() - transaction_started) * 1_000
+            )
 
     def begin_run(self, run_id: str, input_fingerprint: str | None = None) -> RunRecord:
         self._require_text(run_id, "run_id")

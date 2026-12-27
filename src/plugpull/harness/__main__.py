@@ -17,6 +17,11 @@ from plugpull.harness.scaling import (
     parse_concurrency_levels,
     run_scalability_benchmark,
 )
+from plugpull.harness.sqlite_architecture import (
+    SQLiteArchitectureBenchmarkConfig,
+    parse_strategy_values,
+    run_sqlite_architecture_benchmark,
+)
 
 
 def main() -> int:
@@ -30,6 +35,7 @@ def main() -> int:
     parser.add_argument("--http-timeout", type=float, default=30.0)
 
     modes = parser.add_mutually_exclusive_group()
+
     modes.add_argument(
         "--fault-matrix",
         action="store_true",
@@ -45,20 +51,80 @@ def main() -> int:
         action="store_true",
         help="measure steady-state latency, concurrency, and SQLite contention",
     )
+    modes.add_argument(
+        "--sqlite-architecture-benchmark",
+        action="store_true",
+        help="compare SQLite connection reuse and writer-coordination architectures",
+    )
 
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--samples", type=int, default=20)
     parser.add_argument("--warmup-samples", type=int, default=2)
     parser.add_argument("--seed", type=int, default=None)
+
     parser.add_argument("--concurrency-levels", default="1,10,50,100")
     parser.add_argument("--operations-per-worker", type=int, default=5)
     parser.add_argument("--warmup-operations-per-worker", type=int, default=1)
     parser.add_argument("--startup-samples", type=int, default=5)
+
     parser.add_argument("--sqlite-busy-timeout-ms", type=int, default=30000)
+    parser.add_argument(
+        "--sqlite-connection-modes",
+        default="ephemeral,thread_local",
+    )
+    parser.add_argument(
+        "--sqlite-writer-coordinations",
+        default="sqlite_native,process_gate",
+    )
 
     args = parser.parse_args()
 
-    # Mode 1: Scalability benchmark
+    # Mode 1: SQLite architecture benchmark
+    if args.sqlite_architecture_benchmark:
+        try:
+            concurrency_levels = parse_concurrency_levels(
+                args.concurrency_levels
+            )
+            connection_modes = parse_strategy_values(
+                args.sqlite_connection_modes,
+                allowed={"ephemeral", "thread_local"},
+                name="sqlite connection modes",
+            )
+            writer_coordination_modes = parse_strategy_values(
+                args.sqlite_writer_coordinations,
+                allowed={"sqlite_native", "process_gate"},
+                name="sqlite writer coordinations",
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+
+        architecture_report = run_sqlite_architecture_benchmark(
+            SQLiteArchitectureBenchmarkConfig(
+                oracle_url=args.oracle_url,
+                work_dir=args.work_dir,
+                concurrency_levels=concurrency_levels,
+                operations_per_worker=args.operations_per_worker,
+                warmup_operations_per_worker=args.warmup_operations_per_worker,
+                startup_samples=args.startup_samples,
+                connection_modes=connection_modes,  # type: ignore[arg-type]
+                writer_coordination_modes=writer_coordination_modes,  # type: ignore[arg-type]
+                sqlite_busy_timeout_ms=args.sqlite_busy_timeout_ms,
+                seed=20261228 if args.seed is None else args.seed,
+                lease_ttl_seconds=args.lease_ttl,
+                http_timeout_seconds=args.http_timeout,
+            )
+        )
+
+        print(
+            json.dumps(
+                architecture_report,
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0 if architecture_report["passed"] else 1
+
+    # Mode 2: Scalability benchmark
     if args.scale_benchmark:
         try:
             concurrency_levels = parse_concurrency_levels(
@@ -85,7 +151,7 @@ def main() -> int:
         print(json.dumps(scale_report, indent=2, sort_keys=True))
         return 0 if scale_report["passed"] else 1
 
-    # Mode 2: Reliability benchmark
+    # Mode 3: Reliability benchmark
     if args.benchmark:
         benchmark_report = run_reliability_benchmark(
             ReliabilityBenchmarkConfig(
@@ -103,7 +169,7 @@ def main() -> int:
         print(json.dumps(benchmark_report, indent=2, sort_keys=True))
         return 0 if benchmark_report["passed"] else 1
 
-    # Mode 3: Fault-point reconciliation matrix
+    # Mode 4: Fault-point reconciliation matrix
     if args.fault_matrix:
         matrix_report = run_fault_matrix(
             FaultMatrixConfig(
@@ -114,10 +180,16 @@ def main() -> int:
             )
         )
 
-        print(json.dumps(matrix_report.to_dict(), indent=2, sort_keys=True))
+        print(
+            json.dumps(
+                matrix_report.to_dict(),
+                indent=2,
+                sort_keys=True,
+            )
+        )
         return 0 if matrix_report.passed else 1
 
-    # Mode 4: Default crash comparison
+    # Mode 5: Default crash comparison
     comparison_report = run_crash_comparison(
         HarnessConfig(
             oracle_url=args.oracle_url,
@@ -127,7 +199,13 @@ def main() -> int:
         )
     )
 
-    print(json.dumps(comparison_report.to_dict(), indent=2, sort_keys=True))
+    print(
+        json.dumps(
+            comparison_report.to_dict(),
+            indent=2,
+            sort_keys=True,
+        )
+    )
     return 0 if comparison_report.passed else 1
 
 

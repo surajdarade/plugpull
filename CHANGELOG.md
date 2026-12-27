@@ -55,3 +55,19 @@
 - Removed the redundant SQLite busy-timeout PRAGMA; the connection timeout
   argument already installs the busy handler.
 - Added benchmark report metadata describing the preparation transaction path.
+
+## Unreleased — Performance Optimization v2
+
+- Added optional per-thread persistent SQLite connections with explicit shutdown,
+  while retaining ephemeral connections as the default storage behavior.
+- Added a process-wide, per-database writer gate as an alternative to SQLite-native
+  contention handling; SQLite remains the cross-process correctness authority.
+- Added thread-safe diagnostics for connection lifecycle, writer-gate wait,
+  `BEGIN IMMEDIATE` wait, commit latency, transaction duration, and busy errors.
+- Added effective SQLite PRAGMA snapshots and post-workload PASSIVE WAL checkpoint
+  metrics.
+- Added an architecture benchmark comparing all four connection/writer strategy
+  combinations under identical shared-database protected workloads.
+- Added regression tests for thread-local connection ownership/cleanup, gate sharing
+  across storage instances, durability PRAGMAs, transaction metrics, and benchmark
+  scoring.
