@@ -35,3 +35,12 @@
 - Added p50/p95/p99 summaries using nearest-rank percentiles.
 - Added a separately labelled normal-path latency comparison between bare provider HTTP and durable protected execution.
 - Added benchmark CLI mode and an aggregate JSON report referencing each full matrix report.
+
+## Reliability Benchmark v2
+
+- Added synchronized concurrency sweeps for direct provider HTTP and protected
+  PlugPull execution at configurable worker levels.
+- Added separate cold SQLite initialization measurements and steady-state
+  prepare/claim/provider/completion latency distributions.
+- Added shared-database SQLite contention measurements, throughput, error rates,
+  and independent Oracle effect-count verification.

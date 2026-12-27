@@ -12,6 +12,11 @@ from plugpull.harness.benchmark import (
 )
 from plugpull.harness.controller import HarnessConfig, run_crash_comparison
 from plugpull.harness.matrix import FaultMatrixConfig, run_fault_matrix
+from plugpull.harness.scaling import (
+    ScalabilityBenchmarkConfig,
+    parse_concurrency_levels,
+    run_scalability_benchmark,
+)
 
 
 def main() -> int:
@@ -20,6 +25,7 @@ def main() -> int:
     parser.add_argument("--work-dir", type=Path, default=Path("plugpull-runs"))
     parser.add_argument("--lease-ttl", type=float, default=0.5)
     parser.add_argument("--process-timeout", type=float, default=20.0)
+    parser.add_argument("--http-timeout", type=float, default=30.0)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument(
         "--fault-matrix",
@@ -31,28 +37,58 @@ def main() -> int:
         action="store_true",
         help="repeat the v3 matrix and produce a reliability benchmark report",
     )
+    modes.add_argument(
+        "--scale-benchmark",
+        action="store_true",
+        help="measure steady-state latency, concurrency, and SQLite contention",
+    )
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--samples", type=int, default=20)
     parser.add_argument("--warmup-samples", type=int, default=2)
-    parser.add_argument("--seed", type=int, default=20261226)
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--concurrency-levels", default="1,10,50,100")
+    parser.add_argument("--operations-per-worker", type=int, default=5)
+    parser.add_argument("--warmup-operations-per-worker", type=int, default=1)
+    parser.add_argument("--startup-samples", type=int, default=5)
+    parser.add_argument("--sqlite-busy-timeout-ms", type=int, default=30000)
     args = parser.parse_args()
 
+    if args.scale_benchmark:
+        try:
+            concurrency_levels = parse_concurrency_levels(args.concurrency_levels)
+        except ValueError as exc:
+            parser.error(str(exc))
+        scale_report = run_scalability_benchmark(
+            ScalabilityBenchmarkConfig(
+                oracle_url=args.oracle_url,
+                work_dir=args.work_dir,
+                concurrency_levels=concurrency_levels,
+                operations_per_worker=args.operations_per_worker,
+                warmup_operations_per_worker=args.warmup_operations_per_worker,
+                startup_samples=args.startup_samples,
+                seed=args.seed,
+                sqlite_busy_timeout_ms=args.sqlite_busy_timeout_ms,
+                lease_ttl_seconds=args.lease_ttl,
+                http_timeout_seconds=args.http_timeout,
+            )
+        )
+        print(json.dumps(scale_report, indent=2, sort_keys=True))
+        return 0 if scale_report["passed"] else 1
     if args.benchmark:
-        report = run_reliability_benchmark(
+        benchmark_report = run_reliability_benchmark(
             ReliabilityBenchmarkConfig(
                 oracle_url=args.oracle_url,
                 work_dir=args.work_dir,
                 repetitions=args.repetitions,
                 normal_path_samples=args.samples,
                 warmup_samples=args.warmup_samples,
-                seed=args.seed,
+                seed=20261226 if args.seed is None else args.seed,
                 lease_ttl_seconds=args.lease_ttl,
                 process_timeout_seconds=args.process_timeout,
             )
         )
-        print(json.dumps(report, indent=2, sort_keys=True))
-        return 0 if report["passed"] else 1
-
+    print(json.dumps(benchmark_report, indent=2, sort_keys=True))
+    return 0 if benchmark_report["passed"] else 1
     if args.fault_matrix:
         matrix_report = run_fault_matrix(
             FaultMatrixConfig(
@@ -62,22 +98,19 @@ def main() -> int:
                 process_timeout_seconds=args.process_timeout,
             )
         )
-        report_dict = matrix_report.to_dict()
-        passed = matrix_report.passed
-    else:
-        comparison_report = run_crash_comparison(
-            HarnessConfig(
-                oracle_url=args.oracle_url,
-                work_dir=args.work_dir,
-                lease_ttl_seconds=args.lease_ttl,
-                process_timeout_seconds=args.process_timeout,
-            )
-        )
-        report_dict = comparison_report.to_dict()
-        passed = comparison_report.passed
+        print(json.dumps(matrix_report.to_dict(), indent=2, sort_keys=True))
+        return 0 if matrix_report.passed else 1
 
-    print(json.dumps(report_dict, indent=2, sort_keys=True))
-    return 0 if passed else 1
+    comparison_report = run_crash_comparison(
+        HarnessConfig(
+            oracle_url=args.oracle_url,
+            work_dir=args.work_dir,
+            lease_ttl_seconds=args.lease_ttl,
+            process_timeout_seconds=args.process_timeout,
+        )
+    )
+    print(json.dumps(comparison_report.to_dict(), indent=2, sort_keys=True))
+    return 0 if comparison_report.passed else 1
 
 
 if __name__ == "__main__":

@@ -106,3 +106,23 @@ reliability metrics plus a separately labelled normal-path overhead comparison.
 
 See [Reliability Benchmark v1](docs/RELIABILITY_BENCHMARK_V1.md) for metric
 definitions, interpretation limits, and report structure.
+
+## Reliability Benchmark v2: concurrency and contention
+
+After starting the Effect Oracle, run the concurrency benchmark:
+
+```powershell
+.\.venv\Scripts\python.exe -m plugpull.harness --scale-benchmark `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir .\plugpull-runs `
+    --concurrency-levels 1,10,50,100 `
+    --operations-per-worker 5 `
+    --warmup-operations-per-worker 1 `
+    --startup-samples 5 `
+    --seed 20261227
+```
+
+This reports SQLite startup separately from steady-state operation costs and
+compares direct provider HTTP with protected execution under a shared SQLite
+database. See [Reliability Benchmark v2](docs/RELIABILITY_BENCHMARK_V2.md) for
+methodology, limitations, and the optional 500-worker stress level.
