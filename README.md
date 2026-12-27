@@ -126,3 +126,12 @@ This reports SQLite startup separately from steady-state operation costs and
 compares direct provider HTTP with protected execution under a shared SQLite
 database. See [Reliability Benchmark v2](docs/RELIABILITY_BENCHMARK_V2.md) for
 methodology, limitations, and the optional 500-worker stress level.
+
+
+### Performance Optimization v1
+
+The runtime's SQLite preparation hot path uses one atomic `prepare_effect`
+transaction for run admission, intent creation, and first-wins policy persistence.
+This replaces four sequential `BEGIN IMMEDIATE` boundaries while retaining
+FULL-synchronous durability. See [`docs/PERFORMANCE_OPTIMIZATION_V1.md`](docs/PERFORMANCE_OPTIMIZATION_V1.md)
+for the rationale and validation methodology.

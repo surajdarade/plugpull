@@ -44,3 +44,14 @@
   prepare/claim/provider/completion latency distributions.
 - Added shared-database SQLite contention measurements, throughput, error rates,
   and independent Oracle effect-count verification.
+
+
+## Unreleased — Performance Optimization v1
+
+- Added atomic `Storage.prepare_effect` to combine run admission, durable intent,
+  and first-wins policy persistence into one SQLite transaction.
+- Added preparation crash boundaries and tests for rollback and post-commit
+  durability.
+- Removed the redundant SQLite busy-timeout PRAGMA; the connection timeout
+  argument already installs the busy handler.
+- Added benchmark report metadata describing the preparation transaction path.

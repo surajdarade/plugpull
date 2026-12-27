@@ -42,6 +42,14 @@ def test_initialize_creates_schema_and_metadata(tmp_path) -> None:
         assert connection.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"
 
 
+def test_connection_argument_configures_busy_timeout(tmp_path) -> None:
+    storage = SQLiteStorage(tmp_path / "busy-timeout.db", busy_timeout_ms=1_234)
+    storage.initialize()
+
+    with storage.connection() as connection:
+        assert connection.execute("PRAGMA busy_timeout").fetchone()[0] == 1_234
+
+
 def test_transaction_rolls_back_on_exception(tmp_path) -> None:
     storage = SQLiteStorage(tmp_path / "plugpull.db")
     storage.initialize()

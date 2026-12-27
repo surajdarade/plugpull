@@ -570,6 +570,25 @@ def run_scalability_benchmark(config: ScalabilityBenchmarkConfig) -> dict[str, A
         },
         "configuration": asdict(config) | {"work_dir": str(config.work_dir)},
         "startup": startup,
+        "prepare_path": {
+            "strategy": "atomic_storage_prepare",
+            "current_begin_immediate_transactions_per_prepare": 1,
+            "previous_begin_immediate_transactions_per_prepare": 4,
+            "previous_sequence": [
+                "begin_run",
+                "record_intent",
+                "record_policy_decision",
+                "record_intent_readback",
+            ],
+            "durability": (
+                "One SQLite FULL-synchronous commit includes run admission, intent, and policy."
+            ),
+            "interpretation": (
+                "The optimized prepare path combines three durable writes and a final "
+                "writer-locked readback into one transaction. Compare against the saved "
+                "v2 report using the same host and benchmark configuration."
+            ),
+        },
         "scaling_reference_concurrency": reference_concurrency,
         "levels": levels,
         "interpretation": {

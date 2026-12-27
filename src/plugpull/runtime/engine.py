@@ -45,17 +45,16 @@ class EffectRuntime:
     ) -> EffectRecord:
         """Durably admit the run, idempotently record intent, and persist policy.
 
-        Repeating this method after a process restart returns the current durable
-        effect rather than creating a second logical intent. Policy decisions are
-        first-wins according to the Storage contract.
+        Run admission, intent creation, and first-wins policy persistence are
+        committed through one atomic Storage operation. Repeating this method
+        after a process restart returns the current durable effect.
         """
 
-        self.storage.begin_run(effect.run_id, input_fingerprint)
-        intent = self.storage.record_intent(effect)
-        self.storage.record_policy_decision(intent.effect.effect_id, policy)
-        # Re-read through the idempotent intent operation to return the current
-        # durable state, including when this method is called after a restart.
-        return self.storage.record_intent(effect).effect
+        return self.storage.prepare_effect(
+            effect,
+            policy,
+            input_fingerprint=input_fingerprint,
+        )
 
     def claim(self, effect_id: str) -> Claim | ClaimDenial:
         """Acquire the next fenced execution attempt for an INTENDED effect."""

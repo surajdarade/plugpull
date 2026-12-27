@@ -20,12 +20,15 @@ from plugpull.harness.scaling import (
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run PlugPull crash and recovery experiments")
+    parser = argparse.ArgumentParser(
+        description="Run PlugPull crash and recovery experiments"
+    )
     parser.add_argument("--oracle-url", default="http://127.0.0.1:8765")
     parser.add_argument("--work-dir", type=Path, default=Path("plugpull-runs"))
     parser.add_argument("--lease-ttl", type=float, default=0.5)
     parser.add_argument("--process-timeout", type=float, default=20.0)
     parser.add_argument("--http-timeout", type=float, default=30.0)
+
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument(
         "--fault-matrix",
@@ -42,6 +45,7 @@ def main() -> int:
         action="store_true",
         help="measure steady-state latency, concurrency, and SQLite contention",
     )
+
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--samples", type=int, default=20)
     parser.add_argument("--warmup-samples", type=int, default=2)
@@ -51,13 +55,18 @@ def main() -> int:
     parser.add_argument("--warmup-operations-per-worker", type=int, default=1)
     parser.add_argument("--startup-samples", type=int, default=5)
     parser.add_argument("--sqlite-busy-timeout-ms", type=int, default=30000)
+
     args = parser.parse_args()
 
+    # Mode 1: Scalability benchmark
     if args.scale_benchmark:
         try:
-            concurrency_levels = parse_concurrency_levels(args.concurrency_levels)
+            concurrency_levels = parse_concurrency_levels(
+                args.concurrency_levels
+            )
         except ValueError as exc:
             parser.error(str(exc))
+
         scale_report = run_scalability_benchmark(
             ScalabilityBenchmarkConfig(
                 oracle_url=args.oracle_url,
@@ -72,8 +81,11 @@ def main() -> int:
                 http_timeout_seconds=args.http_timeout,
             )
         )
+
         print(json.dumps(scale_report, indent=2, sort_keys=True))
         return 0 if scale_report["passed"] else 1
+
+    # Mode 2: Reliability benchmark
     if args.benchmark:
         benchmark_report = run_reliability_benchmark(
             ReliabilityBenchmarkConfig(
@@ -87,8 +99,11 @@ def main() -> int:
                 process_timeout_seconds=args.process_timeout,
             )
         )
-    print(json.dumps(benchmark_report, indent=2, sort_keys=True))
-    return 0 if benchmark_report["passed"] else 1
+
+        print(json.dumps(benchmark_report, indent=2, sort_keys=True))
+        return 0 if benchmark_report["passed"] else 1
+
+    # Mode 3: Fault-point reconciliation matrix
     if args.fault_matrix:
         matrix_report = run_fault_matrix(
             FaultMatrixConfig(
@@ -98,9 +113,11 @@ def main() -> int:
                 process_timeout_seconds=args.process_timeout,
             )
         )
+
         print(json.dumps(matrix_report.to_dict(), indent=2, sort_keys=True))
         return 0 if matrix_report.passed else 1
 
+    # Mode 4: Default crash comparison
     comparison_report = run_crash_comparison(
         HarnessConfig(
             oracle_url=args.oracle_url,
@@ -109,6 +126,7 @@ def main() -> int:
             process_timeout_seconds=args.process_timeout,
         )
     )
+
     print(json.dumps(comparison_report.to_dict(), indent=2, sort_keys=True))
     return 0 if comparison_report.passed else 1
 

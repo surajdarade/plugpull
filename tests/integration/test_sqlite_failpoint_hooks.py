@@ -141,6 +141,9 @@ def test_failpoint_catalog_contains_storage_crash_boundaries() -> None:
     catalog = FailpointCatalog.scan("src/plugpull/storage/sqlite.py")
 
     expected = {
+        "runtime.prepare.before_txn",
+        "runtime.prepare.mid_txn",
+        "runtime.prepare.after_commit",
         "intent.before_txn",
         "intent.mid_txn",
         "intent.after_commit",

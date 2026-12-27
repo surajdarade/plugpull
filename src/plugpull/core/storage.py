@@ -45,6 +45,16 @@ class Storage(Protocol):
         """Persist a first-wins policy decision and return the stored decision."""
         ...
 
+    def prepare_effect(
+        self,
+        effect: EffectSpec,
+        decision: PolicyDecision,
+        *,
+        input_fingerprint: str | None = None,
+    ) -> EffectRecord:
+        """Atomically admit a run, record intent, and persist the first policy decision."""
+        ...
+
     def request_approval(
         self,
         effect_id: str,

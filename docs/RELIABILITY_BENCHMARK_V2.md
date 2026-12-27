@@ -100,3 +100,26 @@ The runner writes `scalability-report.json` under a unique
 SQLite startup statistics, per-level direct/protected summaries, per-phase
 latency distributions, throughput, error counts, Oracle truth summaries, and
 pass/fail decisions.
+
+
+## Performance Optimization v1: atomic preparation
+
+The runtime hot path uses `Storage.prepare_effect` to atomically admit the run,
+record the effect intent, and persist the first-wins policy decision. This
+replaces four sequential `BEGIN IMMEDIATE` transaction boundaries in the
+previous runtime orchestration (`begin_run`, `record_intent`,
+`record_policy_decision`, and the final `record_intent` readback) with one. The
+three durable writes now share one FULL-synchronous commit; the previous final
+readback also acquired the SQLite writer reservation despite making no changes.
+
+The individual storage methods remain available with their original transaction
+boundaries for callers that explicitly need separate operations. New atomic
+preparation failpoints are `runtime.prepare.before_txn`,
+`runtime.prepare.mid_txn`, and `runtime.prepare.after_commit`. A pre-commit failure
+rolls back run admission, intent, and policy together; an after-commit failure
+leaves the complete prepared state durable.
+
+The storage connection's `timeout` argument already configures SQLite's
+`busy_timeout`; the redundant per-connection `PRAGMA busy_timeout` statement
+was removed. `foreign_keys=ON` and `synchronous=FULL` remain explicitly set on
+every connection.

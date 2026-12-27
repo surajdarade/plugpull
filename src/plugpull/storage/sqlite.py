@@ -60,6 +60,12 @@ def _hit_transaction_failpoint(operation: str, phase: str) -> None:
     """Dispatch statically catalogued failpoints around storage transactions."""
 
     match (operation, phase):
+        case ("runtime.prepare", "before_txn"):
+            fp("runtime.prepare.before_txn")
+        case ("runtime.prepare", "mid_txn"):
+            fp("runtime.prepare.mid_txn")
+        case ("runtime.prepare", "after_commit"):
+            fp("runtime.prepare.after_commit")
         case ("run.begin", "before_txn"):
             fp("run.begin.before_txn")
         case ("run.begin", "mid_txn"):
@@ -279,8 +285,8 @@ class SQLiteStorage(Storage):
         )
         try:
             connection.row_factory = sqlite3.Row
+            # sqlite3.connect(timeout=...) already configures SQLite busy_timeout.
             connection.execute("PRAGMA foreign_keys = ON")
-            connection.execute(f"PRAGMA busy_timeout = {self.busy_timeout_ms}")
             connection.execute("PRAGMA synchronous = FULL")
             yield connection
         finally:
@@ -401,104 +407,120 @@ class SQLiteStorage(Storage):
         self._validate_effect_spec(effect)
         self._validate_budget_requests(budget_requests)
         now = self.clock.now()
-        conflict: ArgsConflict | None = None
-        result: RecordIntentResult | None = None
-
         with self.transaction(failpoint_operation="intent") as connection:
-            run = connection.execute(
-                "SELECT run_id FROM pp_runs WHERE run_id = ?", (effect.run_id,)
-            ).fetchone()
-            if run is None:
-                raise RunNotFound(f"Run {effect.run_id!r} has not been admitted")
-
-            existing = connection.execute(
-                "SELECT * FROM pp_effects WHERE effect_key = ?", (effect.effect_key,)
-            ).fetchone()
-            if existing is not None:
-                if existing["args_fingerprint"] != effect.args_fingerprint:
-                    conflict = ArgsConflict(effect.effect_key, existing["effect_id"])
-                    self._event(
-                        connection,
-                        run_id=effect.run_id,
-                        effect_id=existing["effect_id"],
-                        event_type="ARGS_CONFLICT",
-                        payload={
-                            "incoming_args_fingerprint": effect.args_fingerprint,
-                            "existing_args_fingerprint": existing["args_fingerprint"],
-                        },
-                    )
-                else:
-                    result = RecordIntentResult(self._effect_record(existing), False)
-            else:
-                effect_id = str(uuid5(PLUGPULL_NAMESPACE, effect.effect_key))
-                redacted = self._json_dumps(effect.args_redacted)
-                connection.execute(
-                    """INSERT INTO pp_effects (
-                           effect_id, effect_key, run_id, scope_path, tool, tool_version,
-                           contract_class, key_material_hash, args_fingerprint,
-                           args_redacted, state, version, fence, attempt_count,
-                           parent_effect_id, created_at, updated_at
-                       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?)""",
-                    (
-                        effect_id,
-                        effect.effect_key,
-                        effect.run_id,
-                        effect.scope_path,
-                        effect.tool,
-                        effect.tool_version,
-                        effect.contract_class.value,
-                        effect.key_material_hash,
-                        effect.args_fingerprint,
-                        redacted,
-                        EffectState.INTENDED.value,
-                        effect.parent_effect_id,
-                        now,
-                        now,
-                    ),
-                )
-                for request in budget_requests:
-                    self._reserve_budget(connection, effect_id, request)
-                self._event(
-                    connection,
-                    run_id=effect.run_id,
-                    effect_id=effect_id,
-                    event_type="INTENT_RECORDED",
-                    from_state=None,
-                    to_state=EffectState.INTENDED,
-                    payload={
-                        "effect_key": effect.effect_key,
-                        "tool": effect.tool,
-                        "contract_class": effect.contract_class.value,
-                    },
-                )
-                if budget_requests:
-                    self._event(
-                        connection,
-                        run_id=effect.run_id,
-                        effect_id=effect_id,
-                        event_type="BUDGET_RESERVED",
-                        payload={
-                            "holds": [
-                                {
-                                    "budget_key": item.budget_key,
-                                    "amount": item.amount,
-                                    "window_start": item.window_start,
-                                }
-                                for item in budget_requests
-                            ]
-                        },
-                    )
-                row = connection.execute(
-                    "SELECT * FROM pp_effects WHERE effect_id = ?", (effect_id,)
-                ).fetchone()
-                assert row is not None
-                result = RecordIntentResult(self._effect_record(row), True)
+            result, conflict = self._record_intent_in_transaction(
+                connection,
+                effect,
+                now=now,
+                budget_requests=budget_requests,
+            )
 
         # Commit the ARGS_CONFLICT event before reporting the domain error.
         if conflict is not None:
             raise conflict
         assert result is not None
         return result
+
+    def _record_intent_in_transaction(
+        self,
+        connection: sqlite3.Connection,
+        effect: EffectSpec,
+        *,
+        now: float,
+        budget_requests: Sequence[BudgetRequest] = (),
+        verify_run: bool = True,
+    ) -> tuple[RecordIntentResult | None, ArgsConflict | None]:
+        """Apply intent admission inside a caller-owned transaction."""
+
+        if verify_run:
+            run = connection.execute(
+                "SELECT run_id FROM pp_runs WHERE run_id = ?", (effect.run_id,)
+            ).fetchone()
+            if run is None:
+                raise RunNotFound(f"Run {effect.run_id!r} has not been admitted")
+
+        existing = connection.execute(
+            "SELECT * FROM pp_effects WHERE effect_key = ?", (effect.effect_key,)
+        ).fetchone()
+        if existing is not None:
+            if existing["args_fingerprint"] != effect.args_fingerprint:
+                conflict = ArgsConflict(effect.effect_key, existing["effect_id"])
+                self._event(
+                    connection,
+                    run_id=effect.run_id,
+                    effect_id=existing["effect_id"],
+                    event_type="ARGS_CONFLICT",
+                    payload={
+                        "incoming_args_fingerprint": effect.args_fingerprint,
+                        "existing_args_fingerprint": existing["args_fingerprint"],
+                    },
+                )
+                return None, conflict
+            return RecordIntentResult(self._effect_record(existing), False), None
+
+        effect_id = str(uuid5(PLUGPULL_NAMESPACE, effect.effect_key))
+        redacted = self._json_dumps(effect.args_redacted)
+        connection.execute(
+            """INSERT INTO pp_effects (
+                   effect_id, effect_key, run_id, scope_path, tool, tool_version,
+                   contract_class, key_material_hash, args_fingerprint,
+                   args_redacted, state, version, fence, attempt_count,
+                   parent_effect_id, created_at, updated_at
+               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?)""",
+            (
+                effect_id,
+                effect.effect_key,
+                effect.run_id,
+                effect.scope_path,
+                effect.tool,
+                effect.tool_version,
+                effect.contract_class.value,
+                effect.key_material_hash,
+                effect.args_fingerprint,
+                redacted,
+                EffectState.INTENDED.value,
+                effect.parent_effect_id,
+                now,
+                now,
+            ),
+        )
+        for request in budget_requests:
+            self._reserve_budget(connection, effect_id, request)
+        self._event(
+            connection,
+            run_id=effect.run_id,
+            effect_id=effect_id,
+            event_type="INTENT_RECORDED",
+            from_state=None,
+            to_state=EffectState.INTENDED,
+            payload={
+                "effect_key": effect.effect_key,
+                "tool": effect.tool,
+                "contract_class": effect.contract_class.value,
+            },
+        )
+        if budget_requests:
+            self._event(
+                connection,
+                run_id=effect.run_id,
+                effect_id=effect_id,
+                event_type="BUDGET_RESERVED",
+                payload={
+                    "holds": [
+                        {
+                            "budget_key": item.budget_key,
+                            "amount": item.amount,
+                            "window_start": item.window_start,
+                        }
+                        for item in budget_requests
+                    ]
+                },
+            )
+        row = connection.execute(
+            "SELECT * FROM pp_effects WHERE effect_id = ?", (effect_id,)
+        ).fetchone()
+        assert row is not None
+        return RecordIntentResult(self._effect_record(row), True), None
 
     def record_policy_decision(
         self,
@@ -508,50 +530,130 @@ class SQLiteStorage(Storage):
         self._require_text(decision.version, "policy version")
         now = self.clock.now()
         with self.transaction(failpoint_operation="policy") as connection:
-            row = self._effect_row(connection, effect_id)
-            if row["policy_decision"] is not None:
-                return PolicyDecision(
-                    PolicyDecisionKind(row["policy_decision"]),
-                    row["policy_version"],
-                    row["policy_reason"],
-                )
-            if EffectState(row["state"]) is not EffectState.INTENDED:
-                raise InvalidState("A policy decision can only be recorded for INTENDED effects")
-
-            target: EffectState | None = None
-            if decision.decision is PolicyDecisionKind.DENY:
-                target = EffectState.DENIED
-            elif decision.decision is PolicyDecisionKind.REQUIRE_APPROVAL:
-                target = EffectState.AWAITING_APPROVAL
-
-            connection.execute(
-                """UPDATE pp_effects
-                   SET policy_version = ?, policy_decision = ?, policy_reason = ?,
-                       updated_at = ?, version = version + 1
-                   WHERE effect_id = ? AND policy_decision IS NULL""",
-                (decision.version, decision.decision.value, decision.reason, now, effect_id),
+            return self._record_policy_decision_in_transaction(
+                connection,
+                effect_id,
+                decision,
+                now=now,
             )
-            if target is None:
+
+    def _record_policy_decision_in_transaction(
+        self,
+        connection: sqlite3.Connection,
+        effect_id: str,
+        decision: PolicyDecision,
+        *,
+        now: float,
+    ) -> PolicyDecision:
+        """Apply first-wins policy persistence inside a caller-owned transaction."""
+
+        row = self._effect_row(connection, effect_id)
+        if row["policy_decision"] is not None:
+            return PolicyDecision(
+                PolicyDecisionKind(row["policy_decision"]),
+                row["policy_version"],
+                row["policy_reason"],
+            )
+        if EffectState(row["state"]) is not EffectState.INTENDED:
+            raise InvalidState("A policy decision can only be recorded for INTENDED effects")
+
+        target: EffectState | None = None
+        if decision.decision is PolicyDecisionKind.DENY:
+            target = EffectState.DENIED
+        elif decision.decision is PolicyDecisionKind.REQUIRE_APPROVAL:
+            target = EffectState.AWAITING_APPROVAL
+
+        connection.execute(
+            """UPDATE pp_effects
+               SET policy_version = ?, policy_decision = ?, policy_reason = ?,
+                   updated_at = ?, version = version + 1
+               WHERE effect_id = ? AND policy_decision IS NULL""",
+            (decision.version, decision.decision.value, decision.reason, now, effect_id),
+        )
+        if target is None:
+            self._event(
+                connection,
+                run_id=row["run_id"],
+                effect_id=effect_id,
+                event_type="POLICY_ALLOWED",
+                payload={"version": decision.version, "reason": decision.reason},
+            )
+        else:
+            updated_row = self._effect_row(connection, effect_id)
+            self._transition(
+                connection,
+                updated_row,
+                target,
+                event_type=f"POLICY_{decision.decision.value}",
+                payload={"version": decision.version, "reason": decision.reason},
+                now=now,
+            )
+            if target is EffectState.DENIED:
+                self._finalize_budget_rows(connection, effect_id, "RELEASED")
+        return decision
+
+    def prepare_effect(
+        self,
+        effect: EffectSpec,
+        decision: PolicyDecision,
+        *,
+        input_fingerprint: str | None = None,
+    ) -> EffectRecord:
+        """Atomically admit a run, record intent, and persist its policy decision.
+
+        This hot-path operation preserves the event order of the three legacy
+        operations but commits them in one FULL-synchronous SQLite transaction.
+        A crash before commit leaves none of the preparation records visible; a
+        crash after commit leaves the complete prepared effect visible.
+        """
+
+        self._validate_effect_spec(effect)
+        self._require_text(decision.version, "policy version")
+        now = self.clock.now()
+        conflict: ArgsConflict | None = None
+        prepared: EffectRecord | None = None
+
+        with self.transaction(failpoint_operation="runtime.prepare") as connection:
+            created_run = (
+                connection.execute(
+                    """INSERT INTO pp_runs (
+                       run_id, status, input_fingerprint, created_at, updated_at
+                   ) VALUES (?, ?, ?, ?, ?)
+                   ON CONFLICT(run_id) DO NOTHING""",
+                    (effect.run_id, RunStatus.ACTIVE.value, input_fingerprint, now, now),
+                ).rowcount
+                == 1
+            )
+            if created_run:
                 self._event(
                     connection,
-                    run_id=row["run_id"],
-                    effect_id=effect_id,
-                    event_type="POLICY_ALLOWED",
-                    payload={"version": decision.version, "reason": decision.reason},
+                    run_id=effect.run_id,
+                    event_type="RUN_BEGAN",
+                    payload={"input_fingerprint": input_fingerprint},
                 )
-            else:
-                updated_row = self._effect_row(connection, effect_id)
-                self._transition(
+
+            intent, conflict = self._record_intent_in_transaction(
+                connection,
+                effect,
+                now=now,
+                verify_run=False,
+            )
+            if conflict is None:
+                assert intent is not None
+                self._record_policy_decision_in_transaction(
                     connection,
-                    updated_row,
-                    target,
-                    event_type=f"POLICY_{decision.decision.value}",
-                    payload={"version": decision.version, "reason": decision.reason},
+                    intent.effect.effect_id,
+                    decision,
                     now=now,
                 )
-                if target is EffectState.DENIED:
-                    self._finalize_budget_rows(connection, effect_id, "RELEASED")
-            return decision
+                row = self._effect_row(connection, intent.effect.effect_id)
+                prepared = self._effect_record(row)
+
+        # As with the legacy API, persist the conflict event before raising.
+        if conflict is not None:
+            raise conflict
+        assert prepared is not None
+        return prepared
 
     def request_approval(
         self,
