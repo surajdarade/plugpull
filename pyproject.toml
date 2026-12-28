@@ -26,6 +26,7 @@ oracle = [
   "uvicorn>=0.30",
 ]
 langgraph = ["langgraph>=1.1.5"]
+openai-agents = ["openai-agents>=0.30.0"]
 
 [tool.setuptools]
 package-dir = { "" = "src" }

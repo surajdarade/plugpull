@@ -126,3 +126,17 @@
 - Added an optional `langgraph` dependency extra and unit/ToolNode integration tests.
 - Kept LangGraph imports out of PlugPull core, runtime, and framework-neutral
   integration imports.
+
+
+## Unreleased — OpenAI Agents SDK integration v1
+
+- Added `OpenAIAgentsManagedTool`, an optional adapter that exposes the
+  framework-neutral `ManagedTool` as an Agents SDK `FunctionTool`.
+- Added explicit trusted run context for stable PlugPull run identity, policy
+  decisions/resolvers, application dependencies, and an optional input fingerprint.
+- Added default SDK tool-call identity plus custom business effect-key and run-ID
+  resolvers for durable replay protection across regenerated model calls.
+- Added asynchronous SDK invocation that runs the existing synchronous durable
+  lifecycle off the event loop; ambiguous provider failures remain fail-closed.
+- Added the optional `openai-agents` dependency extra and unit/ScriptedModel
+  integration coverage without importing the SDK from PlugPull core or runtime.

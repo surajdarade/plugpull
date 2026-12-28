@@ -63,18 +63,18 @@ def issue_refund(arguments, context):
 
 
 def lookup_refund(context):
-    provider_record = payment_client.lookup_by_idempotency_key(context.idempotency_key)
+    provider_record = payment_client.lookup_by_idempotency_key(
+        context.idempotency_key
+    )
     if provider_record is None:
         return {"status": "NOT_FOUND", "effects": []}
     return {
         "status": "FOUND",
-        "effects": [
-            {
-                "effect_id": provider_record["id"],
-                "logical_id": context.logical_id,
-                "status": "COMMITTED",
-            }
-        ],
+        "effects": [{
+            "effect_id": provider_record["id"],
+            "logical_id": context.logical_id,
+            "status": "COMMITTED",
+        }],
     }
 
 
@@ -114,13 +114,11 @@ The provider lookup callback must return the normalized shape consumed by
 ```python
 {
     "status": "FOUND",
-    "effects": [
-        {
-            "effect_id": "provider-effect-id",
-            "logical_id": context.logical_id,
-            "status": "COMMITTED",
-        }
-    ],
+    "effects": [{
+        "effect_id": "provider-effect-id",
+        "logical_id": context.logical_id,
+        "status": "COMMITTED",
+    }],
 }
 ```
 
@@ -163,3 +161,10 @@ Missing, malformed, unsupported, partial, or multiple records fail closed to
 suppression, argument conflicts, policy denial, ambiguous errors, provider
 lookup reconciliation, fail-closed lookup results, explicit definite failures,
 and JSON validation.
+
+
+## OpenAI Agents SDK adapter
+
+The optional OpenAI Agents SDK adapter exposes `ManagedTool` as a native
+`FunctionTool`. See [`OPENAI_AGENTS_INTEGRATION_V1.md`](OPENAI_AGENTS_INTEGRATION_V1.md)
+for stable run identity, tool-call identity, trusted policy context, and SDK usage.

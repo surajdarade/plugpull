@@ -263,3 +263,16 @@ re-dispatch when LangGraph replays the same checkpointed tool call. Applications
 can supply business-key resolvers for cross-generation deduplication. See
 [`docs/LANGGRAPH_INTEGRATION_V1.md`](docs/LANGGRAPH_INTEGRATION_V1.md) for
 installation, graph setup, identity rules, failure behavior, and limitations.
+
+
+## OpenAI Agents SDK integration v1
+
+`plugpull.integrations.openai_agents.OpenAIAgentsManagedTool` exposes a
+framework-neutral `ManagedTool` as an OpenAI Agents SDK `FunctionTool`. Install
+with `pip install -e ".[openai-agents]"`. Supply an
+`OpenAIAgentsRunContext` to `Runner.run(context=...)` with a stable run ID and a
+trusted `PolicyDecision` or policy resolver. The adapter uses the SDK's
+`ToolContext.tool_call_id` by default; applications should provide a business
+effect-key resolver when regenerated model calls must deduplicate by business
+meaning. See [`docs/OPENAI_AGENTS_INTEGRATION_V1.md`](docs/OPENAI_AGENTS_INTEGRATION_V1.md)
+for the execution and replay contract.

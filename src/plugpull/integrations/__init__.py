@@ -1,5 +1,12 @@
 """Optional framework adapters. Core and runtime must never import this package."""
 
+from plugpull.integrations.openai_agents import (
+    OpenAIAgentsIdentityError,
+    OpenAIAgentsIntegrationError,
+    OpenAIAgentsManagedTool,
+    OpenAIAgentsManagedToolNotExecuted,
+    OpenAIAgentsRunContext,
+)
 from plugpull.integrations.tool import (
     ManagedTool,
     ToolExecutionContext,
@@ -9,6 +16,11 @@ from plugpull.integrations.tool import (
 
 __all__ = [
     "ManagedTool",
+    "OpenAIAgentsIdentityError",
+    "OpenAIAgentsIntegrationError",
+    "OpenAIAgentsManagedTool",
+    "OpenAIAgentsManagedToolNotExecuted",
+    "OpenAIAgentsRunContext",
     "ToolExecutionContext",
     "ToolExecutionResult",
     "ToolInvocationError",
