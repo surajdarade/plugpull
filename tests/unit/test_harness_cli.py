@@ -74,3 +74,39 @@ def test_agent_reliability_cli_forwards_framework_selection(
     assert captured["config"].frameworks == ("langgraph", "mcp")
     assert captured["config"].seed == 17
     assert '"passed": true' in capsys.readouterr().out
+
+
+def test_agent_session_reliability_cli_forwards_framework_selection(
+    monkeypatch: Any, tmp_path: Path, capsys: Any
+) -> None:
+    cli = importlib.import_module("plugpull.harness.__main__")
+    captured: dict[str, Any] = {}
+
+    def fake_run_session_benchmark(config: Any) -> dict[str, Any]:
+        captured["config"] = config
+        return {"passed": True}
+
+    monkeypatch.setattr(
+        cli,
+        "run_agent_session_reliability_benchmark",
+        fake_run_session_benchmark,
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "plugpull.harness",
+            "--agent-session-reliability-benchmark",
+            "--agent-frameworks",
+            "langgraph,mcp",
+            "--work-dir",
+            str(tmp_path / "session-runs"),
+            "--seed",
+            "29",
+        ],
+    )
+
+    assert cli.main() == 0
+    assert captured["config"].frameworks == ("langgraph", "mcp")
+    assert captured["config"].seed == 29
+    assert '"passed": true' in capsys.readouterr().out

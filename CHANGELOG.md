@@ -1,3 +1,12 @@
+## Unreleased — Real-Agent Session Reliability Benchmark v2
+
+- Added a checkpoint/session recovery benchmark for LangGraph, OpenAI Agents SDK, and MCP.
+- Added file-backed LangGraph SQLite checkpoints, OpenAI Agents SDK SQLite sessions, and an MCP stdio reconnect path backed by an application-owned recovery envelope.
+- Added a multi-step plan/refund/receipt workflow that crashes after provider commit, reconciles from independent Oracle truth, restores framework/application state, suppresses a regenerated refund dispatch, and continues the receipt step.
+- Added regenerated transient tool-call IDs for LangGraph and OpenAI Agents, plus process-PID verification for MCP server restart.
+- Added v2 CLI selection, an expanded `agent-benchmark` extra, report schema, documentation, and unit/integration coverage.
+- Kept framework persistence state distinct from PlugPull's durable business-effect identity and independent provider ground truth.
+
 ## Unreleased — Real-Agent Reliability Benchmark v1
 
 - Added a deterministic subprocess benchmark that exercises LangGraph `ToolNode`,

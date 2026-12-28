@@ -15,6 +15,10 @@ from plugpull.harness.agent_reliability import (
     parse_agent_frameworks,
     run_agent_reliability_benchmark,
 )
+from plugpull.harness.agent_session_reliability import (
+    AgentSessionReliabilityBenchmarkConfig,
+    run_agent_session_reliability_benchmark,
+)
 from plugpull.harness.benchmark import (
     ReliabilityBenchmarkConfig,
     run_reliability_benchmark,
@@ -72,6 +76,11 @@ def main() -> int:
         action="store_true",
         help="run real framework tool workflows with process crash and recovery",
     )
+    modes.add_argument(
+        "--agent-session-reliability-benchmark",
+        action="store_true",
+        help="crash and resume LangGraph checkpoints, OpenAI sessions, and MCP connections",
+    )
 
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--samples", type=int, default=20)
@@ -99,7 +108,7 @@ def main() -> int:
     parser.add_argument(
         "--agent-frameworks",
         default="langgraph,openai-agents,mcp",
-        help="frameworks for --agent-reliability-benchmark (comma-separated)",
+        help="frameworks for agent reliability benchmarks (comma-separated)",
     )
     parser.add_argument("--adaptive-queue-threshold", type=int, default=10)
     parser.add_argument(
@@ -122,6 +131,26 @@ def main() -> int:
     )
 
     args = parser.parse_args()
+
+    if args.agent_session_reliability_benchmark:
+        try:
+            frameworks = parse_agent_frameworks(args.agent_frameworks)
+        except ValueError as exc:
+            parser.error(str(exc))
+
+        session_report = run_agent_session_reliability_benchmark(
+            AgentSessionReliabilityBenchmarkConfig(
+                oracle_url=args.oracle_url,
+                work_dir=args.work_dir,
+                frameworks=frameworks,
+                seed=20261229 if args.seed is None else args.seed,
+                lease_ttl_seconds=args.lease_ttl,
+                process_timeout_seconds=args.process_timeout,
+                http_timeout_seconds=args.http_timeout,
+            )
+        )
+        print(json.dumps(session_report, indent=2, sort_keys=True))
+        return 0 if session_report["passed"] else 1
 
     if args.agent_reliability_benchmark:
         try:

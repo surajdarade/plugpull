@@ -355,3 +355,35 @@ admin authentication is enabled, set `PLUGPULL_ORACLE_ADMIN_TOKEN` in both the
 Oracle server and benchmark process environments. See
 [`docs/REAL_AGENT_RELIABILITY_V1.md`](docs/REAL_AGENT_RELIABILITY_V1.md) for
 workflow details, interpretation, and limitations.
+
+
+## Real-agent checkpoint/session recovery benchmark v2
+
+V2 extends the v1 provider-commit crash test to persistent framework state. It
+crashes a multi-step workflow after the refund commits, reconciles the PlugPull
+ledger from independent Oracle truth, then restores LangGraph's SQLite
+checkpoint, the OpenAI Agents SDK's `SQLiteSession`, or reconnects to a restarted
+MCP stdio server using a trusted application recovery envelope. The resumed
+workflow re-enters the refund with a regenerated transient identity, proves the
+refund is not dispatched twice, and proceeds to a receipt step. Inputs are
+scripted; no live LLM API call is made.
+
+Install the optional bundle and run the benchmark with the Oracle running
+separately:
+
+```powershell
+python -m pip install -e ".[agent-benchmark]"
+python -m plugpull.harness `
+    --agent-session-reliability-benchmark `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir .\plugpull-runs\real-agent-v2 `
+    --agent-frameworks langgraph,openai-agents,mcp `
+    --process-timeout 60 `
+    --http-timeout 30 `
+    --seed 20261229
+```
+
+MCP stdio sessions are not resumed: the benchmark starts a new server/client
+session and reloads trusted identity from the host's recovery envelope. See
+[`docs/REAL_AGENT_SESSION_RELIABILITY_V2.md`](docs/REAL_AGENT_SESSION_RELIABILITY_V2.md)
+for exact semantics, scoring, and limitations. See [`docs/REAL_AGENT_SESSION_RELIABILITY_V2_RESULTS.md`](docs/REAL_AGENT_SESSION_RELIABILITY_V2_RESULTS.md) for the recorded Windows run and per-framework results.
