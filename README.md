@@ -128,6 +128,39 @@ database. See [Reliability Benchmark v2](docs/RELIABILITY_BENCHMARK_V2.md) for
 methodology, limitations, and the optional 500-worker stress level.
 
 
+## Concurrent effect dispatch reliability benchmark v1
+
+This benchmark races independent OS processes on the same business effect keys
+across a two-step workflow (refund, then receipt email). All processes share one
+SQLite ledger. The independent Effect Oracle deliberately runs with provider
+idempotency disabled and a controlled delay, so duplicate requests cannot be
+masked by provider-side key handling.
+
+```powershell
+$RunDir = ".\plugpull-runs\concurrent-effect-dispatch-v1"
+New-Item -ItemType Directory -Force $RunDir | Out-Null
+
+.\.venv\Scripts\python.exe -m plugpull.harness `
+    --concurrent-effect-benchmark `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir $RunDir `
+    --agent-worker-counts 2,4,8 `
+    --provider-delay-seconds 0.2 `
+    --agent-process-timeout 120 `
+    --agent-http-timeout 30 `
+    --agent-step-timeout 45 `
+    --seed 20261230
+```
+
+The pass criteria require exactly one Oracle request and committed provider
+effect for each business step, two `COMMITTED` PlugPull ledger records, and
+completion by every worker. This is a single-host SQLite test, not a multi-host
+or Postgres concurrency result. See
+[`docs/CONCURRENT_EFFECT_DISPATCH_V1.md`](docs/CONCURRENT_EFFECT_DISPATCH_V1.md)
+and the pre-registered plan at
+[`experiments/concurrent-effect-dispatch-v1.toml`](experiments/concurrent-effect-dispatch-v1.toml).
+
+
 ### Performance Optimization v1
 
 The runtime's SQLite preparation hot path uses one atomic `prepare_effect`

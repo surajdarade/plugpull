@@ -22,6 +22,16 @@ from plugpull.runtime import EffectRuntime
 from plugpull.storage.sqlite import SQLiteStorage
 
 
+def _provider_reference(value: Any) -> str | None:
+    """Extract a valid string provider reference from a provider response."""
+
+    if not isinstance(value, dict):
+        return None
+
+    reference = value.get("provider_effect_id")
+    return reference if isinstance(reference, str) else None
+
+
 def _build_managed_tool(
     args: argparse.Namespace,
     *,
@@ -51,9 +61,7 @@ def _build_managed_tool(
         contract_class=ContractClass.LOOKUP_RECONCILABLE,
         provider_call=provider_call,
         provider_lookup=provider_lookup,
-        provider_reference=lambda value: (
-            value.get("provider_effect_id") if isinstance(value, dict) else None
-        ),
+        provider_reference=_provider_reference,
     )
     return managed, storage
 
@@ -87,7 +95,10 @@ def _run_langgraph(args: argparse.Namespace) -> dict[str, Any]:
     managed, storage = _build_managed_tool(args, framework="langgraph")
     checkpoint_path = Path(args.state_db_path)
     checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
-    checkpoint_connection = sqlite3.connect(checkpoint_path, check_same_thread=False)
+    checkpoint_connection = sqlite3.connect(
+        checkpoint_path,
+        check_same_thread=False,
+    )
     try:
         checkpointer = SqliteSaver(checkpoint_connection)
         checkpointer.setup()
@@ -117,8 +128,9 @@ def _run_langgraph(args: argparse.Namespace) -> dict[str, Any]:
             call_id = configurable.get("transport_call_id")
             if not isinstance(call_id, str) or not call_id.strip():
                 raise RuntimeError("LangGraph recovery config omitted transport_call_id")
+
             runtime_context = SimpleNamespace(tool_call_id=call_id)
-            arguments = {
+            arguments: dict[str, str | float] = {
                 "order_id": state["order_id"],
                 "amount": state["amount"],
             }
@@ -129,6 +141,7 @@ def _run_langgraph(args: argparse.Namespace) -> dict[str, Any]:
                 if exc.effect_state != EffectState.COMMITTED.value:
                     raise
                 status = "already_committed"
+
             return {
                 "refund_status": status,
                 "steps": [*state.get("steps", []), f"refund_{status}"],
@@ -152,21 +165,20 @@ def _run_langgraph(args: argparse.Namespace) -> dict[str, Any]:
         builder.add_edge("receipt", END)
         graph = builder.compile(checkpointer=checkpointer)
 
-        graph_config = {
+        graph_config: RunnableConfig = {
             "configurable": {
                 "thread_id": args.session_id,
                 "transport_call_id": args.transport_call_id,
             }
         }
+
         if args.mode == "crash":
-            graph.invoke(
-                {
-                    "order_id": args.order_id,
-                    "amount": args.amount,
-                    "steps": [],
-                },
-                config=graph_config,
-            )
+            initial_state: WorkflowState = {
+                "order_id": args.order_id,
+                "amount": args.amount,
+                "steps": [],
+            }
+            graph.invoke(initial_state, config=graph_config)
             raise RuntimeError("Crash mode unexpectedly returned from the refund node")
 
         snapshot = graph.get_state(graph_config)
@@ -176,6 +188,7 @@ def _run_langgraph(args: argparse.Namespace) -> dict[str, Any]:
                 "Restored LangGraph checkpoint did not contain the interrupted refund node: "
                 f"next={pending_nodes!r}"
             )
+
         restored = graph.invoke(None, config=graph_config)
         if restored.get("receipt_status") != "sent":
             raise RuntimeError("LangGraph recovery did not complete the receipt step")
@@ -214,6 +227,7 @@ def _run_openai_agents(args: argparse.Namespace) -> dict[str, Any]:
     session_path = Path(args.state_db_path)
     session_path.parent.mkdir(parents=True, exist_ok=True)
     try:
+
         async def run() -> dict[str, Any]:
             session = SQLiteSession(args.session_id, str(session_path))
             if args.mode == "crash":
@@ -392,6 +406,7 @@ async def _run_mcp(args: argparse.Namespace) -> dict[str, Any]:
         envelope = json.loads(envelope_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise RuntimeError("MCP recovery envelope is missing or invalid") from exc
+
     expected_envelope = {
         "run_id": args.run_id,
         "effect_key": args.effect_key,
@@ -503,7 +518,11 @@ def _emit(value: dict[str, Any]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="PlugPull checkpoint/session recovery worker")
-    parser.add_argument("--framework", choices=("langgraph", "openai-agents", "mcp"), required=True)
+    parser.add_argument(
+        "--framework",
+        choices=("langgraph", "openai-agents", "mcp"),
+        required=True,
+    )
     parser.add_argument("--mode", choices=("crash", "recover"), required=True)
     parser.add_argument("--runtime-db-path", required=True)
     parser.add_argument("--state-db-path", required=True)

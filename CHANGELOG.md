@@ -1,3 +1,11 @@
+## Unreleased — Concurrent Effect Dispatch Reliability Benchmark v1
+
+- Added a multi-process benchmark in which workers concurrently attempt the same refund and receipt effects under stable business identities.
+- Configured the independent Oracle to ignore provider idempotency keys and delay commits, ensuring duplicate provider requests cannot be hidden by provider-side deduplication.
+- Added a worker release gate, shared SQLite ledger validation, Oracle request/effect scoring, configuration restoration, JSON reporting, and results-log entries.
+- Added pre-registered experiment criteria, CLI support, and unit/integration coverage.
+- Documented single-host SQLite scope and explicit non-claims for Postgres, multi-host races, crash-under-contention, and framework-specific parallel scheduling.
+
 ## Unreleased — Real-Agent Session Reliability Benchmark v2
 
 - Added a checkpoint/session recovery benchmark for LangGraph, OpenAI Agents SDK, and MCP.

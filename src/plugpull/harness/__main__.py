@@ -23,6 +23,11 @@ from plugpull.harness.benchmark import (
     ReliabilityBenchmarkConfig,
     run_reliability_benchmark,
 )
+from plugpull.harness.concurrency_reliability import (
+    ConcurrentEffectBenchmarkConfig,
+    parse_worker_counts,
+    run_concurrent_effect_benchmark,
+)
 from plugpull.harness.controller import HarnessConfig, run_crash_comparison
 from plugpull.harness.matrix import FaultMatrixConfig, run_fault_matrix
 from plugpull.harness.scaling import (
@@ -81,6 +86,11 @@ def main() -> int:
         action="store_true",
         help="crash and resume LangGraph checkpoints, OpenAI sessions, and MCP connections",
     )
+    modes.add_argument(
+        "--concurrent-effect-benchmark",
+        action="store_true",
+        help="race concurrent workers on the same multi-step business effects",
+    )
 
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--samples", type=int, default=20)
@@ -110,6 +120,15 @@ def main() -> int:
         default="langgraph,openai-agents,mcp",
         help="frameworks for agent reliability benchmarks (comma-separated)",
     )
+    parser.add_argument(
+        "--agent-worker-counts",
+        default="2,4,8",
+        help="process counts for the concurrent effect benchmark (comma-separated)",
+    )
+    parser.add_argument("--provider-delay-seconds", type=float, default=0.2)
+    parser.add_argument("--agent-process-timeout", type=float, default=120.0)
+    parser.add_argument("--agent-http-timeout", type=float, default=30.0)
+    parser.add_argument("--agent-step-timeout", type=float, default=45.0)
     parser.add_argument("--adaptive-queue-threshold", type=int, default=10)
     parser.add_argument(
         "--adaptive-queue-capacity-per-worker",
@@ -131,6 +150,27 @@ def main() -> int:
     )
 
     args = parser.parse_args()
+
+    if args.concurrent_effect_benchmark:
+        try:
+            worker_counts = parse_worker_counts(args.agent_worker_counts)
+        except ValueError as exc:
+            parser.error(str(exc))
+
+        concurrency_report = run_concurrent_effect_benchmark(
+            ConcurrentEffectBenchmarkConfig(
+                oracle_url=args.oracle_url,
+                work_dir=args.work_dir,
+                concurrency_levels=worker_counts,
+                seed=20261230 if args.seed is None else args.seed,
+                provider_delay_seconds=args.provider_delay_seconds,
+                process_timeout_seconds=args.agent_process_timeout,
+                http_timeout_seconds=args.agent_http_timeout,
+                step_timeout_seconds=args.agent_step_timeout,
+            )
+        )
+        print(json.dumps(concurrency_report, indent=2, sort_keys=True))
+        return 0 if concurrency_report["passed"] else 1
 
     if args.agent_session_reliability_benchmark:
         try:

@@ -30,6 +30,16 @@ class ReceiptArguments(BaseModel):
     order_id: str
 
 
+def _provider_reference(value: Any) -> str | None:
+    """Extract a valid string provider reference from a provider response."""
+
+    if not isinstance(value, dict):
+        return None
+
+    reference = value.get("provider_effect_id")
+    return reference if isinstance(reference, str) else None
+
+
 def build_server(args: argparse.Namespace) -> tuple[Any, SQLiteStorage]:
     try:
         from mcp.server import MCPServer
@@ -37,13 +47,18 @@ def build_server(args: argparse.Namespace) -> tuple[Any, SQLiteStorage]:
     except ImportError as exc:
         raise ImportError("MCP recovery benchmark requires the `mcp` optional dependency") from exc
 
-    storage = SQLiteStorage(Path(args.runtime_db_path), settle_window_seconds=0.0)
+    storage = SQLiteStorage(
+        Path(args.runtime_db_path),
+        settle_window_seconds=0.0,
+    )
     storage.initialize()
+
     runtime = EffectRuntime(
         storage,
         worker_id=f"agent-session-benchmark-mcp-{args.mode}",
         lease_ttl=args.lease_ttl,
     )
+
     provider_call, provider_lookup = build_oracle_callbacks(
         args.oracle_url,
         timeout_seconds=args.http_timeout,
@@ -51,6 +66,7 @@ def build_server(args: argparse.Namespace) -> tuple[Any, SQLiteStorage]:
         seed=args.seed,
         crash_after_commit=args.mode == "crash",
     )
+
     managed = ManagedTool(
         runtime,
         name="payments.refund",
@@ -59,10 +75,9 @@ def build_server(args: argparse.Namespace) -> tuple[Any, SQLiteStorage]:
         contract_class=ContractClass.LOOKUP_RECONCILABLE,
         provider_call=provider_call,
         provider_lookup=provider_lookup,
-        provider_reference=lambda value: (
-            value.get("provider_effect_id") if isinstance(value, dict) else None
-        ),
+        provider_reference=_provider_reference,
     )
+
     adapter = MCPManagedTool(
         managed,
         input_model=RefundArguments,
@@ -77,16 +92,23 @@ def build_server(args: argparse.Namespace) -> tuple[Any, SQLiteStorage]:
 
     server = MCPServer(
         "PlugPull Session Recovery Benchmark",
-        instructions="Deterministic benchmark server. Request IDs are not effect identities.",
+        instructions=("Deterministic benchmark server. Request IDs are not effect identities."),
         version="2",
     )
+
     adapter.register(server)
 
-    def send_receipt(payload: ReceiptArguments, ctx: Any) -> dict[str, str]:
+    def send_receipt(
+        payload: ReceiptArguments,
+        ctx: Any,
+    ) -> dict[str, str]:
         """Record a safe, deterministic follow-up step."""
 
         del ctx
-        return {"status": "sent", "order_id": payload.order_id}
+        return {
+            "status": "sent",
+            "order_id": payload.order_id,
+        }
 
     send_receipt.__name__ = "send_receipt"
     send_receipt.__qualname__ = "send_receipt"
@@ -95,6 +117,7 @@ def build_server(args: argparse.Namespace) -> tuple[Any, SQLiteStorage]:
         "ctx": Context,
         "return": dict[str, str],
     }
+
     server.tool(
         name="send_receipt",
         description="Record the benchmark's safe receipt step.",
@@ -103,7 +126,11 @@ def build_server(args: argparse.Namespace) -> tuple[Any, SQLiteStorage]:
 
     pid_file = Path(args.pid_file)
     pid_file.parent.mkdir(parents=True, exist_ok=True)
-    pid_file.write_text(f"{os.getpid()}\n", encoding="utf-8")
+    pid_file.write_text(
+        f"{os.getpid()}\n",
+        encoding="utf-8",
+    )
+
     return server, storage
 
 
@@ -116,15 +143,22 @@ def main() -> int:
     parser.add_argument("--lease-ttl", type=float, required=True)
     parser.add_argument("--http-timeout", type=float, required=True)
     parser.add_argument("--seed", type=int, required=True)
-    parser.add_argument("--mode", choices=("crash", "recover"), required=True)
+    parser.add_argument(
+        "--mode",
+        choices=("crash", "recover"),
+        required=True,
+    )
     parser.add_argument("--pid-file", required=True)
+
     args = parser.parse_args()
 
     server, storage = build_server(args)
+
     try:
         server.run(transport="stdio")
     finally:
         storage.close()
+
     return 0
 
 

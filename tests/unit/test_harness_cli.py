@@ -110,3 +110,48 @@ def test_agent_session_reliability_cli_forwards_framework_selection(
     assert captured["config"].frameworks == ("langgraph", "mcp")
     assert captured["config"].seed == 29
     assert '"passed": true' in capsys.readouterr().out
+
+
+def test_concurrent_effect_benchmark_cli_forwards_configuration(
+    monkeypatch: Any, tmp_path: Path, capsys: Any
+) -> None:
+    cli = importlib.import_module("plugpull.harness.__main__")
+    captured: dict[str, Any] = {}
+
+    def fake_run_concurrent_benchmark(config: Any) -> dict[str, Any]:
+        captured["config"] = config
+        return {"passed": True}
+
+    monkeypatch.setattr(cli, "run_concurrent_effect_benchmark", fake_run_concurrent_benchmark)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "plugpull.harness",
+            "--concurrent-effect-benchmark",
+            "--agent-worker-counts",
+            "2,6",
+            "--provider-delay-seconds",
+            "0.35",
+            "--agent-process-timeout",
+            "90",
+            "--agent-http-timeout",
+            "10",
+            "--agent-step-timeout",
+            "20",
+            "--work-dir",
+            str(tmp_path / "concurrent-runs"),
+            "--seed",
+            "123",
+        ],
+    )
+
+    assert cli.main() == 0
+    config = captured["config"]
+    assert config.concurrency_levels == (2, 6)
+    assert config.provider_delay_seconds == 0.35
+    assert config.process_timeout_seconds == 90.0
+    assert config.http_timeout_seconds == 10.0
+    assert config.step_timeout_seconds == 20.0
+    assert config.seed == 123
+    assert '"passed": true' in capsys.readouterr().out
