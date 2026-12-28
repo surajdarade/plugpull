@@ -23,15 +23,21 @@ from plugpull.harness.scaling import (
     _matrix_config,
     _oracle_truth_summary,
     _run_parallel_workload,
-    _startup_benchmark,
     _summarize_workload,
 )
+from plugpull.harness.scaling import _startup_benchmark as _startup_benchmark
+from plugpull.storage.adaptive import AdaptiveSQLitePolicy
 from plugpull.storage.sqlite import SQLiteStorage
 
 ConnectionMode = Literal["ephemeral", "thread_local"]
 WriterCoordinationMode = Literal["sqlite_native", "process_gate", "dedicated_queue"]
+
 _CONNECTION_MODES = {"ephemeral", "thread_local"}
-_WRITER_COORDINATION_MODES = {"sqlite_native", "process_gate", "dedicated_queue"}
+_WRITER_COORDINATION_MODES = {
+    "sqlite_native",
+    "process_gate",
+    "dedicated_queue",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +73,7 @@ class SQLiteArchitectureBenchmarkConfig:
             for level in self.concurrency_levels
         ):
             raise ValueError("concurrency levels must be integers between 1 and 1000")
+
         for name, values, allowed in (
             ("connection_modes", self.connection_modes, _CONNECTION_MODES),
             (
@@ -82,6 +89,7 @@ class SQLiteArchitectureBenchmarkConfig:
             invalid = set(values) - allowed
             if invalid:
                 raise ValueError(f"unsupported {name}: {sorted(invalid)!r}")
+
         if (
             "ephemeral" not in self.connection_modes
             or "sqlite_native" not in self.writer_coordination_modes
@@ -90,6 +98,7 @@ class SQLiteArchitectureBenchmarkConfig:
                 "benchmark must include ephemeral connections with sqlite_native coordination "
                 "as the comparison baseline"
             )
+
         for name, value, minimum in (
             ("operations_per_worker", self.operations_per_worker, 1),
             ("startup_samples", self.startup_samples, 1),
@@ -98,28 +107,39 @@ class SQLiteArchitectureBenchmarkConfig:
         ):
             if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
                 raise ValueError(f"{name} must be an integer greater than or equal to {minimum}")
+
         if (
             isinstance(self.warmup_operations_per_worker, bool)
             or not isinstance(self.warmup_operations_per_worker, int)
             or self.warmup_operations_per_worker < 0
         ):
             raise ValueError("warmup_operations_per_worker must be a non-negative integer")
+
         if isinstance(self.seed, bool) or not isinstance(self.seed, int):
             raise ValueError("seed must be an integer")
+
         if (
             not math.isfinite(self.writer_queue_admission_timeout_seconds)
             or self.writer_queue_admission_timeout_seconds <= 0
         ):
             raise ValueError("writer queue admission timeout must be finite and positive")
+
         if not math.isfinite(self.lease_ttl_seconds) or self.lease_ttl_seconds <= 0:
             raise ValueError("lease_ttl_seconds must be finite and positive")
+
         if not math.isfinite(self.http_timeout_seconds) or self.http_timeout_seconds <= 0:
             raise ValueError("http_timeout_seconds must be finite and positive")
+
         if not self.oracle_url.startswith(("http://", "https://")):
             raise ValueError("oracle_url must be an HTTP(S) URL")
 
 
-def parse_strategy_values(raw: str, *, allowed: set[str], name: str) -> tuple[str, ...]:
+def parse_strategy_values(
+    raw: str,
+    *,
+    allowed: set[str],
+    name: str,
+) -> tuple[str, ...]:
     """Parse and validate a comma-separated strategy list."""
 
     values = tuple(item.strip() for item in raw.split(",") if item.strip())
@@ -133,7 +153,9 @@ def parse_strategy_values(raw: str, *, allowed: set[str], name: str) -> tuple[st
     return values
 
 
-def _base_config(config: SQLiteArchitectureBenchmarkConfig) -> ScalabilityBenchmarkConfig:
+def _base_config(
+    config: SQLiteArchitectureBenchmarkConfig,
+) -> ScalabilityBenchmarkConfig:
     return ScalabilityBenchmarkConfig(
         oracle_url=config.oracle_url,
         work_dir=config.work_dir,
@@ -162,20 +184,36 @@ def _run_strategy_level(
     writer_queue_capacity: int,
     writer_queue_admission_timeout_seconds: float,
     concurrency: int,
+    adaptive_policy: AdaptiveSQLitePolicy | None = None,
 ) -> dict[str, Any]:
-    strategy = _strategy_name(connection_mode, writer_coordination)
+    strategy = (
+        "adaptive"
+        if adaptive_policy is not None
+        else _strategy_name(connection_mode, writer_coordination)
+    )
     run_root = root / strategy / f"concurrency-{concurrency}"
     run_root.mkdir(parents=True, exist_ok=False)
     database = run_root / "shared-protected.sqlite3"
-    storage = SQLiteStorage(
-        database,
-        busy_timeout_ms=base.sqlite_busy_timeout_ms,
-        settle_window_seconds=0.0,
-        connection_mode=connection_mode,
-        writer_coordination=writer_coordination,
-        writer_queue_capacity=writer_queue_capacity,
-        writer_queue_admission_timeout_seconds=writer_queue_admission_timeout_seconds,
-    )
+
+    if adaptive_policy is None:
+        storage = SQLiteStorage(
+            database,
+            busy_timeout_ms=base.sqlite_busy_timeout_ms,
+            settle_window_seconds=0.0,
+            connection_mode=connection_mode,
+            writer_coordination=writer_coordination,
+            writer_queue_capacity=writer_queue_capacity,
+            writer_queue_admission_timeout_seconds=(writer_queue_admission_timeout_seconds),
+        )
+    else:
+        storage = SQLiteStorage.for_workload(
+            database,
+            expected_concurrency=concurrency,
+            policy=adaptive_policy,
+            busy_timeout_ms=base.sqlite_busy_timeout_ms,
+            settle_window_seconds=0.0,
+        )
+
     matrix_config = _matrix_config(base, run_root)
     strategy_benchmark_id = f"{benchmark_id}:{strategy}"
 
@@ -183,7 +221,9 @@ def _run_strategy_level(
         initialize_started = time.perf_counter()
         storage.initialize()
         initialize_ms = (time.perf_counter() - initialize_started) * 1_000
+
         _configure_oracle(matrix_config, "strong")
+
         if base.warmup_operations_per_worker:
             warmup_results, _, _ = _run_parallel_workload(
                 mode="protected_runtime",
@@ -211,6 +251,7 @@ def _run_strategy_level(
             config=base,
             storage=storage,
         )
+
         truth = _oracle_truth_summary(base)
         summary = _summarize_workload(
             mode="protected_runtime",
@@ -221,16 +262,19 @@ def _run_strategy_level(
             task_ids=task_ids,
             truth=truth,
         )
+
         pragmas = storage.pragma_snapshot()
         diagnostics = storage.diagnostics_snapshot()
         checkpoint = storage.checkpoint_passive()
         database_bytes = database.stat().st_size if database.exists() else 0
+
         summary.update(
             {
                 "architecture": {
-                    "connection_mode": connection_mode,
-                    "writer_coordination": writer_coordination,
+                    "connection_mode": storage.connection_mode,
+                    "writer_coordination": storage.writer_coordination,
                     "strategy": strategy,
+                    "adaptive_decision": storage.adaptive_decision,
                 },
                 "sqlite_initialize_ms": round(initialize_ms, 3),
                 "sqlite_diagnostics": diagnostics,
@@ -239,6 +283,7 @@ def _run_strategy_level(
                 "database_bytes": database_bytes,
             }
         )
+
         summary["passed"] = (
             bool(summary["passed"])
             and (diagnostics["sqlite_busy_errors"] == 0)
@@ -250,7 +295,8 @@ def _run_strategy_level(
 
 
 def _compare_with_baseline(
-    results: list[dict[str, Any]], baseline_strategy: str
+    results: list[dict[str, Any]],
+    baseline_strategy: str,
 ) -> list[dict[str, Any]]:
     by_key = {
         (
@@ -259,6 +305,7 @@ def _compare_with_baseline(
         ): result
         for result in results
     }
+
     comparisons: list[dict[str, Any]] = []
     for result in results:
         strategy = result["architecture"]["strategy"]
@@ -266,32 +313,41 @@ def _compare_with_baseline(
         baseline = by_key.get((baseline_strategy, concurrency))
         if baseline is None:
             continue
+
         baseline_throughput = baseline["throughput_operations_per_second"]
         baseline_p95 = baseline["latency_ms"]["p95"]
         actual_throughput = result["throughput_operations_per_second"]
         actual_p95 = result["latency_ms"]["p95"]
+
         comparisons.append(
             {
                 "strategy": strategy,
                 "concurrency": concurrency,
                 "baseline_strategy": baseline_strategy,
-                "throughput_ratio_vs_baseline": round(actual_throughput / baseline_throughput, 4)
-                if baseline_throughput > 0
-                else None,
-                "p95_latency_ratio_vs_baseline": round(actual_p95 / baseline_p95, 4)
-                if isinstance(actual_p95, (int, float))
-                and isinstance(baseline_p95, (int, float))
-                and baseline_p95 > 0
-                else None,
-                "connection_count_ratio_vs_baseline": round(
-                    result["sqlite_diagnostics"]["connections_opened"]
-                    / baseline["sqlite_diagnostics"]["connections_opened"],
-                    4,
-                )
-                if baseline["sqlite_diagnostics"]["connections_opened"] > 0
-                else None,
+                "throughput_ratio_vs_baseline": (
+                    round(actual_throughput / baseline_throughput, 4)
+                    if baseline_throughput > 0
+                    else None
+                ),
+                "p95_latency_ratio_vs_baseline": (
+                    round(actual_p95 / baseline_p95, 4)
+                    if isinstance(actual_p95, (int, float))
+                    and isinstance(baseline_p95, (int, float))
+                    and baseline_p95 > 0
+                    else None
+                ),
+                "connection_count_ratio_vs_baseline": (
+                    round(
+                        result["sqlite_diagnostics"]["connections_opened"]
+                        / baseline["sqlite_diagnostics"]["connections_opened"],
+                        4,
+                    )
+                    if baseline["sqlite_diagnostics"]["connections_opened"] > 0
+                    else None
+                ),
             }
         )
+
     return comparisons
 
 
@@ -305,6 +361,7 @@ def run_sqlite_architecture_benchmark(
     benchmark_id = uuid.uuid4().hex
     root = config.work_dir / f"sqlite-architecture-benchmark-{benchmark_id}"
     root.mkdir(parents=True, exist_ok=False)
+
     base = _base_config(config)
     startup = _startup_benchmark(base, root)
 
@@ -340,6 +397,7 @@ def run_sqlite_architecture_benchmark(
     high_concurrency = [
         item for item in candidate_results if item["concurrency"] == max_concurrency
     ]
+
     recommended = (
         max(
             high_concurrency,
@@ -348,8 +406,10 @@ def run_sqlite_architecture_benchmark(
         if high_concurrency
         else None
     )
+
     completed_unix = time.time()
     passed = bool(results) and all(item["passed"] for item in results)
+
     report = {
         "schema_version": 1,
         "report_type": "plugpull_sqlite_concurrency_architecture_benchmark",
@@ -375,7 +435,9 @@ def run_sqlite_architecture_benchmark(
         "comparisons": comparisons,
         "fastest_observed_high_concurrency_strategy": recommended,
         "interpretation": {
-            "ephemeral": "Open and close a configured SQLite connection for each storage context.",
+            "ephemeral": (
+                "Open and close a configured SQLite connection for each storage context."
+            ),
             "thread_local": (
                 "Reuse one SQLite connection per worker thread; connections are closed after "
                 "the workload completes."
@@ -412,7 +474,11 @@ def run_sqlite_architecture_benchmark(
         },
         "passed": passed,
     }
+
     report_path = root / "sqlite-architecture-report.json"
     report["report_path"] = str(report_path)
-    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    report_path.write_text(
+        json.dumps(report, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
     return report

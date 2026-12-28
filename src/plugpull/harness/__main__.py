@@ -6,6 +6,10 @@ import argparse
 import json
 from pathlib import Path
 
+from plugpull.harness.adaptive_architecture import (
+    AdaptiveSQLiteBenchmarkConfig,
+    run_adaptive_sqlite_benchmark,
+)
 from plugpull.harness.benchmark import (
     ReliabilityBenchmarkConfig,
     run_reliability_benchmark,
@@ -53,6 +57,11 @@ def main() -> int:
         action="store_true",
         help="compare SQLite connection reuse and writer-coordination architectures",
     )
+    modes.add_argument(
+        "--adaptive-sqlite-benchmark",
+        action="store_true",
+        help="benchmark workload-aware SQLite architecture selection",
+    )
 
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--samples", type=int, default=20)
@@ -77,6 +86,19 @@ def main() -> int:
         type=float,
         default=30.0,
     )
+    parser.add_argument("--adaptive-queue-threshold", type=int, default=10)
+    parser.add_argument(
+        "--adaptive-queue-capacity-per-worker",
+        type=int,
+        default=2,
+    )
+    parser.add_argument("--adaptive-min-queue-capacity", type=int, default=16)
+    parser.add_argument("--adaptive-max-queue-capacity", type=int, default=256)
+    parser.add_argument(
+        "--adaptive-queue-admission-timeout",
+        type=float,
+        default=30.0,
+    )
     parser.add_argument(
         "--sqlite-writer-coordination",
         choices=("sqlite_native", "dedicated_queue"),
@@ -85,6 +107,34 @@ def main() -> int:
     )
 
     args = parser.parse_args()
+
+    if args.adaptive_sqlite_benchmark:
+        try:
+            concurrency_levels = parse_concurrency_levels(args.concurrency_levels)
+        except ValueError as exc:
+            parser.error(str(exc))
+
+        adaptive_report = run_adaptive_sqlite_benchmark(
+            AdaptiveSQLiteBenchmarkConfig(
+                oracle_url=args.oracle_url,
+                work_dir=args.work_dir,
+                concurrency_levels=concurrency_levels,
+                operations_per_worker=args.operations_per_worker,
+                warmup_operations_per_worker=args.warmup_operations_per_worker,
+                startup_samples=args.startup_samples,
+                sqlite_busy_timeout_ms=args.sqlite_busy_timeout_ms,
+                seed=20261228 if args.seed is None else args.seed,
+                lease_ttl_seconds=args.lease_ttl,
+                http_timeout_seconds=args.http_timeout,
+                dedicated_queue_min_concurrency=args.adaptive_queue_threshold,
+                queue_capacity_per_worker=args.adaptive_queue_capacity_per_worker,
+                minimum_queue_capacity=args.adaptive_min_queue_capacity,
+                maximum_queue_capacity=args.adaptive_max_queue_capacity,
+                queue_admission_timeout_seconds=(args.adaptive_queue_admission_timeout),
+            )
+        )
+        print(json.dumps(adaptive_report, indent=2, sort_keys=True))
+        return 0 if adaptive_report["passed"] else 1
 
     if args.sqlite_architecture_benchmark:
         try:

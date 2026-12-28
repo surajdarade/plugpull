@@ -220,11 +220,38 @@ def _request_json(
     except URLError as exc:
         raise FaultMatrixError(f"Cannot reach Oracle at {url}: {exc.reason}") from exc
     with response:
+        status = int(response.status)
+        response_headers = response.headers
         raw = response.read()
-        decoded = json.loads(raw) if raw else {}
+
+        try:
+            decoded = json.loads(raw) if raw else {}
+        except json.JSONDecodeError as exc:
+            body_prefix = raw[:512]
+
+            content_type = response_headers.get("Content-Type")
+            content_length = response_headers.get("Content-Length")
+            server = response_headers.get("Server")
+
+            raise FaultMatrixError(
+                "Oracle returned invalid JSON response: "
+                f"method={method!r}, "
+                f"url={url!r}, "
+                f"http_status={status}, "
+                f"content_type={content_type!r}, "
+                f"content_length={content_length!r}, "
+                f"server={server!r}, "
+                f"body_bytes={len(raw)}, "
+                f"body_prefix={body_prefix!r}, "
+                f"json_error={exc}"
+            ) from exc
+
         if not isinstance(decoded, dict):
-            raise FaultMatrixError(f"Oracle endpoint {url} returned a non-object response")
-        return int(response.status), decoded
+            raise FaultMatrixError(
+                f"Oracle endpoint {url} returned a non-object response"
+            )
+
+        return status, decoded
 
 
 def _admin_headers() -> dict[str, str]:

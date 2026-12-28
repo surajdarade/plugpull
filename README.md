@@ -203,3 +203,34 @@ Run the full crash/reconciliation matrix with the dedicated writer:
 See [Serialized SQLite writer architecture](docs/SQLITE_SERIALIZED_WRITER_V1.md)
 for queue capacity semantics, shutdown behavior, durability guarantees,
 diagnostics, and limitations.
+
+
+## Performance Optimization v4: adaptive SQLite execution architecture
+
+The opt-in `SQLiteStorage.for_workload(...)` factory evaluates a deterministic
+policy once from an expected-concurrency hint. It selects thread-local
+connections with SQLite-native locking below the configured high-contention
+threshold, and thread-local connections with the bounded dedicated writer
+queue at or above that threshold. The decision is immutable for the storage
+instance lifetime and is included in diagnostics. The default `SQLiteStorage`
+constructor remains unchanged.
+
+Compare the policy against the native baseline and a fixed dedicated-writer
+candidate:
+
+```powershell
+.\.venv\Scripts\python.exe -m plugpull.harness --adaptive-sqlite-benchmark `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir .\plugpull-runs `
+    --concurrency-levels 1,10,50,100 `
+    --operations-per-worker 5 `
+    --warmup-operations-per-worker 1 `
+    --startup-samples 5 `
+    --adaptive-queue-threshold 10 `
+    --seed 20261228
+```
+
+See [Adaptive SQLite architecture](docs/ADAPTIVE_SQLITE_ARCHITECTURE_V1.md)
+for policy selection, queue sizing, lifecycle, safety limits, and benchmark
+interpretation. The policy is workload-hint driven, not a live auto-tuner;
+SQLite-native locking remains authoritative across processes.

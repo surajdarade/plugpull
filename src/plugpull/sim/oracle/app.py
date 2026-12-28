@@ -23,7 +23,15 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
     """
 
     db_path = database_path or os.environ.get("PLUGPULL_ORACLE_DB", "oracle.db")
-    store = OracleStore(db_path)
+
+    busy_timeout_ms = int(
+        os.environ.get("PLUGPULL_ORACLE_BUSY_TIMEOUT_MS", "20000")
+    )
+
+    store = OracleStore(
+        db_path,
+        busy_timeout_ms=busy_timeout_ms,
+    )
     app = FastAPI(
         title="PlugPull Effect Oracle",
         version="0.1.0",

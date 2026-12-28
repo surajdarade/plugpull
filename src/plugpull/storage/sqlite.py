@@ -51,6 +51,7 @@ from plugpull.core.types import (
     RunStatus,
 )
 from plugpull.failpoints import fp
+from plugpull.storage.adaptive import AdaptiveSQLiteDecision, AdaptiveSQLitePolicy
 from plugpull.storage.writer_queue import SQLiteWriterQueue
 
 SCHEMA_VERSION = "1"
@@ -319,6 +320,7 @@ class SQLiteStorage(Storage):
         self.writer_coordination = writer_coordination
         self.writer_queue_capacity = writer_queue_capacity
         self.writer_queue_admission_timeout_seconds = writer_queue_admission_timeout_seconds
+        self._adaptive_decision: AdaptiveSQLiteDecision | None = None
         self._writer_queue = (
             SQLiteWriterQueue(
                 self.database,
@@ -361,6 +363,50 @@ class SQLiteStorage(Storage):
             "transaction_duration_ms": [],
         }
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+
+    @classmethod
+    def for_workload(
+        cls,
+        database: str | Path,
+        *,
+        expected_concurrency: int,
+        policy: AdaptiveSQLitePolicy | None = None,
+        busy_timeout_ms: int = 5_000,
+        clock: Clock | None = None,
+        settle_window_seconds: float = 30.0,
+        max_attempts: int = 5,
+    ) -> SQLiteStorage:
+        """Construct storage using a deterministic workload-aware policy.
+
+        Selection is fixed for the lifetime of this instance. Callers must
+        drain/close the instance before creating another one for a different
+        workload profile; active transactions are never migrated.
+        """
+
+        effective_policy = policy or AdaptiveSQLitePolicy()
+        decision = effective_policy.select(expected_concurrency)
+        storage = cls(
+            database,
+            busy_timeout_ms=busy_timeout_ms,
+            clock=clock,
+            settle_window_seconds=settle_window_seconds,
+            max_attempts=max_attempts,
+            connection_mode=decision.connection_mode,
+            writer_coordination=decision.writer_coordination,
+            writer_queue_capacity=decision.writer_queue_capacity,
+            writer_queue_admission_timeout_seconds=(
+                decision.writer_queue_admission_timeout_seconds
+            ),
+        )
+        storage._adaptive_decision = decision
+        return storage
+
+    @property
+    def adaptive_decision(self) -> dict[str, str | int | float] | None:
+        """Return the immutable construction-time policy decision, if adaptive."""
+
+        decision = self._adaptive_decision
+        return None if decision is None else decision.to_dict()
 
     def _open_connection(self) -> sqlite3.Connection:
         open_started = time.perf_counter()
@@ -516,6 +562,8 @@ class SQLiteStorage(Storage):
             "commit_latency_ms": self._sample_summary(samples["commit_latency_ms"]),
             "transaction_duration_ms": self._sample_summary(samples["transaction_duration_ms"]),
         }
+        if self._adaptive_decision is not None:
+            result["adaptive_policy"] = self._adaptive_decision.to_dict()
         if self._writer_queue is not None:
             queue_diagnostics = self._writer_queue.diagnostics_snapshot()
             result["writer_queue"] = queue_diagnostics

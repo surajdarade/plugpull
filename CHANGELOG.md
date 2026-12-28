@@ -89,3 +89,17 @@
 - Added process-kill tests for pre-commit rollback and post-commit durability,
   plus representative dedicated-writer crash/reconciliation integration tests.
 - Kept the default storage strategy unchanged (`sqlite_native`).
+
+
+## Unreleased — Performance Optimization v4
+
+- Added an opt-in `AdaptiveSQLitePolicy` that selects a storage architecture
+  from a declared expected-concurrency hint at storage construction time.
+- Added `SQLiteStorage.for_workload(...)`, immutable decision diagnostics, and
+  bounded queue capacity sizing from concurrency with configured minimum and
+  maximum limits.
+- Kept the default `SQLiteStorage(...)` constructor and native SQLite behavior
+  unchanged; no live transaction migration or automatic provider retry is added.
+- Added an adaptive benchmark comparing thread-local native locking, a fixed
+  thread-local dedicated queue, and the adaptive selection against independent
+  Effect Oracle truth.

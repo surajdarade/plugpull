@@ -1,0 +1,2515 @@
+{
+  "baseline_strategy": "thread_local+sqlite_native",
+  "compared_roles": [
+    "baseline",
+    "fixed_queue",
+    "adaptive"
+  ],
+  "comparisons": [
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 1,
+      "connection_count_ratio_vs_baseline": 1.0,
+      "p95_latency_ratio_vs_baseline": 1.0,
+      "strategy": "thread_local+sqlite_native",
+      "throughput_ratio_vs_baseline": 1.0
+    },
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 1,
+      "connection_count_ratio_vs_baseline": 0.6667,
+      "p95_latency_ratio_vs_baseline": 1.4084,
+      "strategy": "thread_local+dedicated_queue",
+      "throughput_ratio_vs_baseline": 0.8258
+    },
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 1,
+      "connection_count_ratio_vs_baseline": 1.0,
+      "p95_latency_ratio_vs_baseline": 1.4103,
+      "strategy": "adaptive",
+      "throughput_ratio_vs_baseline": 0.8999
+    },
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 10,
+      "connection_count_ratio_vs_baseline": 0.0952,
+      "p95_latency_ratio_vs_baseline": 0.6969,
+      "strategy": "thread_local+dedicated_queue",
+      "throughput_ratio_vs_baseline": 0.9424
+    },
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 10,
+      "connection_count_ratio_vs_baseline": 0.0952,
+      "p95_latency_ratio_vs_baseline": 0.9511,
+      "strategy": "adaptive",
+      "throughput_ratio_vs_baseline": 0.8887
+    },
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 10,
+      "connection_count_ratio_vs_baseline": 1.0,
+      "p95_latency_ratio_vs_baseline": 1.0,
+      "strategy": "thread_local+sqlite_native",
+      "throughput_ratio_vs_baseline": 1.0
+    },
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 50,
+      "connection_count_ratio_vs_baseline": 0.0198,
+      "p95_latency_ratio_vs_baseline": 1.0587,
+      "strategy": "adaptive",
+      "throughput_ratio_vs_baseline": 1.0818
+    },
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 50,
+      "connection_count_ratio_vs_baseline": 1.0,
+      "p95_latency_ratio_vs_baseline": 1.0,
+      "strategy": "thread_local+sqlite_native",
+      "throughput_ratio_vs_baseline": 1.0
+    },
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 50,
+      "connection_count_ratio_vs_baseline": 0.0198,
+      "p95_latency_ratio_vs_baseline": 0.8579,
+      "strategy": "thread_local+dedicated_queue",
+      "throughput_ratio_vs_baseline": 1.0898
+    },
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 100,
+      "connection_count_ratio_vs_baseline": 0.01,
+      "p95_latency_ratio_vs_baseline": 0.5368,
+      "strategy": "thread_local+dedicated_queue",
+      "throughput_ratio_vs_baseline": 0.9531
+    },
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 100,
+      "connection_count_ratio_vs_baseline": 1.0,
+      "p95_latency_ratio_vs_baseline": 1.0,
+      "strategy": "thread_local+sqlite_native",
+      "throughput_ratio_vs_baseline": 1.0
+    },
+    {
+      "baseline_strategy": "thread_local+sqlite_native",
+      "concurrency": 100,
+      "connection_count_ratio_vs_baseline": 0.01,
+      "p95_latency_ratio_vs_baseline": 0.6411,
+      "strategy": "adaptive",
+      "throughput_ratio_vs_baseline": 0.9628
+    }
+  ],
+  "completed_at_unix": 1798453946.5017967,
+  "configuration": {
+    "concurrency_levels": [
+      1,
+      10,
+      50,
+      100
+    ],
+    "dedicated_queue_min_concurrency": 10,
+    "http_timeout_seconds": 30.0,
+    "lease_ttl_seconds": 0.5,
+    "maximum_queue_capacity": 256,
+    "minimum_queue_capacity": 16,
+    "operations_per_worker": 10,
+    "oracle_url": "http://127.0.0.1:8765",
+    "queue_admission_timeout_seconds": 30.0,
+    "queue_capacity_per_worker": 2,
+    "seed": 20261231,
+    "sqlite_busy_timeout_ms": 30000,
+    "startup_samples": 5,
+    "warmup_operations_per_worker": 2,
+    "work_dir": "plugpull-runs\\adaptive-timeout-final-20261231"
+  },
+  "duration_seconds": 73.138,
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.14.3"
+  },
+  "interpretation": {
+    "high_concurrency": "At or above the threshold, select thread-local connections with a bounded dedicated writer queue. SQLite native locking remains authoritative across processes.",
+    "limitations": "This is a same-host workload-hint policy benchmark, not a live auto-tuning controller. Thresholds must be recalibrated for the deployment environment.",
+    "low_concurrency": "Below the threshold, select thread-local connections with SQLite native WAL locking.",
+    "queue_capacity": "Capacity is derived from expected concurrency times queue_capacity_per_worker, clamped between configured minimum and maximum values.",
+    "selection_lifecycle": "The policy is evaluated once when a SQLiteStorage instance is created. It does not switch an active storage instance or migrate live transactions."
+  },
+  "passed": true,
+  "policy_decisions": [
+    {
+      "concurrency": 1,
+      "connection_mode": "thread_local",
+      "dedicated_queue_min_concurrency": 10,
+      "expected_concurrency": 1,
+      "policy_version": "adaptive-sqlite-v1",
+      "reason": "expected concurrency is below the dedicated-writer threshold; avoid serialized-writer overhead for a small workload",
+      "strategy": "thread_local+sqlite_native",
+      "writer_coordination": "sqlite_native",
+      "writer_queue_admission_timeout_seconds": 30.0,
+      "writer_queue_capacity": 16
+    },
+    {
+      "concurrency": 10,
+      "connection_mode": "thread_local",
+      "dedicated_queue_min_concurrency": 10,
+      "expected_concurrency": 10,
+      "policy_version": "adaptive-sqlite-v1",
+      "reason": "expected concurrency meets the configured high-contention threshold; use a bounded dedicated writer while retaining SQLite native locking",
+      "strategy": "thread_local+dedicated_queue",
+      "writer_coordination": "dedicated_queue",
+      "writer_queue_admission_timeout_seconds": 30.0,
+      "writer_queue_capacity": 20
+    },
+    {
+      "concurrency": 50,
+      "connection_mode": "thread_local",
+      "dedicated_queue_min_concurrency": 10,
+      "expected_concurrency": 50,
+      "policy_version": "adaptive-sqlite-v1",
+      "reason": "expected concurrency meets the configured high-contention threshold; use a bounded dedicated writer while retaining SQLite native locking",
+      "strategy": "thread_local+dedicated_queue",
+      "writer_coordination": "dedicated_queue",
+      "writer_queue_admission_timeout_seconds": 30.0,
+      "writer_queue_capacity": 100
+    },
+    {
+      "concurrency": 100,
+      "connection_mode": "thread_local",
+      "dedicated_queue_min_concurrency": 10,
+      "expected_concurrency": 100,
+      "policy_version": "adaptive-sqlite-v1",
+      "reason": "expected concurrency meets the configured high-contention threshold; use a bounded dedicated writer while retaining SQLite native locking",
+      "strategy": "thread_local+dedicated_queue",
+      "writer_coordination": "dedicated_queue",
+      "writer_queue_admission_timeout_seconds": 30.0,
+      "writer_queue_capacity": 200
+    }
+  ],
+  "policy_selection_valid": true,
+  "report_path": "plugpull-runs\\adaptive-timeout-final-20261231\\adaptive-sqlite-benchmark-65b2f466e7954c4c8bcb23bd6bcc98f0\\adaptive-sqlite-report.json",
+  "report_type": "plugpull_adaptive_sqlite_architecture_benchmark",
+  "results": [
+    {
+      "architecture": {
+        "adaptive_decision": null,
+        "connection_mode": "thread_local",
+        "strategy": "thread_local+sqlite_native",
+        "writer_coordination": "sqlite_native"
+      },
+      "benchmark_role": "baseline",
+      "completed_operations": 10,
+      "concurrency": 1,
+      "database_bytes": 172032,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 10,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 24.904,
+        "mean": 15.769,
+        "min": 12.178,
+        "p50": 13.693,
+        "p95": 24.904,
+        "p99": 24.904,
+        "sample_count": 10
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 10,
+        "logical_effect_count_entries": 10,
+        "request_count": 10
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 1.465,
+          "mean": 1.01,
+          "min": 0.786,
+          "p50": 0.938,
+          "p95": 1.465,
+          "p99": 1.465,
+          "sample_count": 10
+        },
+        "complete_ms": {
+          "max": 1.67,
+          "mean": 1.319,
+          "min": 1.094,
+          "p50": 1.318,
+          "p95": 1.67,
+          "p99": 1.67,
+          "sample_count": 10
+        },
+        "prepare_ms": {
+          "max": 3.398,
+          "mean": 1.442,
+          "min": 0.969,
+          "p50": 1.193,
+          "p95": 3.398,
+          "p99": 3.398,
+          "sample_count": 10
+        },
+        "provider_http_ms": {
+          "max": 21.399,
+          "mean": 11.904,
+          "min": 8.721,
+          "p50": 9.909,
+          "p95": 21.399,
+          "p99": 21.399,
+          "sample_count": 10
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "begin_immediate_wait_ms": {
+          "max": 0.066,
+          "mean": 0.031,
+          "p50": 0.025,
+          "p95": 0.065,
+          "p99": 0.066,
+          "sample_count": 36
+        },
+        "commit_latency_ms": {
+          "max": 1.693,
+          "mean": 0.907,
+          "p50": 0.868,
+          "p95": 1.481,
+          "p99": 1.693,
+          "sample_count": 36
+        },
+        "connection_contexts": 38,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 1.539,
+          "mean": 1.059,
+          "p50": 1.036,
+          "p95": 1.539,
+          "p99": 1.539,
+          "sample_count": 3
+        },
+        "connection_reuses": 35,
+        "connections_opened": 3,
+        "max_active_connection_contexts": 1,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 3.673,
+          "mean": 1.284,
+          "p50": 1.139,
+          "p95": 3.374,
+          "p99": 3.673,
+          "sample_count": 36
+        },
+        "transactions_attempted": 36,
+        "transactions_committed": 36,
+        "transactions_rolled_back": 0,
+        "transactions_started": 36,
+        "writer_coordination": "sqlite_native",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        }
+      },
+      "sqlite_initialize_ms": 14.319,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 6.304,
+        "mean": 3.771,
+        "min": 3.12,
+        "p50": 3.503,
+        "p95": 6.304,
+        "p99": 6.304,
+        "sample_count": 10
+      },
+      "throughput_operations_per_second": 63.054,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 480,
+        "log_frames": 480,
+        "wal_bytes_after": 1977632,
+        "wal_bytes_before": 1977632
+      },
+      "wall_time_seconds": 0.158595
+    },
+    {
+      "architecture": {
+        "adaptive_decision": null,
+        "connection_mode": "thread_local",
+        "strategy": "thread_local+dedicated_queue",
+        "writer_coordination": "dedicated_queue"
+      },
+      "benchmark_role": "fixed_queue",
+      "completed_operations": 10,
+      "concurrency": 1,
+      "database_bytes": 172032,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 10,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 35.074,
+        "mean": 19.123,
+        "min": 14.399,
+        "p50": 15.821,
+        "p95": 35.074,
+        "p99": 35.074,
+        "sample_count": 10
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 10,
+        "logical_effect_count_entries": 10,
+        "request_count": 10
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 1.725,
+          "mean": 1.376,
+          "min": 1.082,
+          "p50": 1.321,
+          "p95": 1.725,
+          "p99": 1.725,
+          "sample_count": 10
+        },
+        "complete_ms": {
+          "max": 2.387,
+          "mean": 1.853,
+          "min": 1.631,
+          "p50": 1.77,
+          "p95": 2.387,
+          "p99": 2.387,
+          "sample_count": 10
+        },
+        "prepare_ms": {
+          "max": 2.928,
+          "mean": 2.079,
+          "min": 1.742,
+          "p50": 1.979,
+          "p95": 2.928,
+          "p99": 2.928,
+          "sample_count": 10
+        },
+        "provider_http_ms": {
+          "max": 29.304,
+          "mean": 13.72,
+          "min": 8.964,
+          "p50": 10.512,
+          "p95": 29.304,
+          "p99": 29.304,
+          "sample_count": 10
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "begin_immediate_wait_ms": {
+          "max": 0.08,
+          "mean": 0.034,
+          "p50": 0.034,
+          "p95": 0.065,
+          "p99": 0.08,
+          "sample_count": 36
+        },
+        "commit_latency_ms": {
+          "max": 2.03,
+          "mean": 0.986,
+          "p50": 0.891,
+          "p95": 1.864,
+          "p99": 2.03,
+          "sample_count": 36
+        },
+        "connection_contexts": 2,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 1.861,
+          "mean": 1.497,
+          "p50": 1.133,
+          "p95": 1.861,
+          "p99": 1.861,
+          "sample_count": 2
+        },
+        "connection_reuses": 1,
+        "connections_opened": 2,
+        "max_active_connection_contexts": 1,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 5.791,
+          "mean": 1.898,
+          "p50": 1.735,
+          "p95": 2.904,
+          "p99": 5.791,
+          "sample_count": 36
+        },
+        "transactions_attempted": 36,
+        "transactions_committed": 36,
+        "transactions_rolled_back": 0,
+        "transactions_started": 36,
+        "writer_coordination": "dedicated_queue",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        },
+        "writer_queue": {
+          "active_transaction": false,
+          "admission_wait_ms": {
+            "max": null,
+            "mean": null,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "sample_count": 0
+          },
+          "backpressure_events": 0,
+          "capacity": 16,
+          "commands_completed": 312,
+          "commands_submitted": 312,
+          "connection_open_ms": {
+            "max": 1.861,
+            "mean": 1.861,
+            "p50": 1.861,
+            "p95": 1.861,
+            "p99": 1.861,
+            "sample_count": 1
+          },
+          "connection_open_ms_samples": [
+            1.8609000107971951
+          ],
+          "enabled": true,
+          "executemany_calls": 0,
+          "executemany_rows": 0,
+          "max_queue_depth": 1,
+          "queue_depth": 0,
+          "queue_wait_ms": {
+            "max": 0.073,
+            "mean": 0.032,
+            "p50": 0.028,
+            "p95": 0.054,
+            "p99": 0.066,
+            "sample_count": 312
+          },
+          "service_ms": {
+            "max": 1.948,
+            "mean": 0.133,
+            "p50": 0.028,
+            "p95": 0.881,
+            "p99": 1.179,
+            "sample_count": 312
+          },
+          "transactions_begun": 36,
+          "transactions_committed": 36,
+          "transactions_rolled_back": 0,
+          "worker_thread_ident": 44988,
+          "worker_thread_name": "plugpull-sqlite-writer",
+          "writer_connections_opened": 1
+        }
+      },
+      "sqlite_initialize_ms": 21.797,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 6.538,
+        "mean": 5.308,
+        "min": 4.739,
+        "p50": 5.093,
+        "p95": 6.538,
+        "p99": 6.538,
+        "sample_count": 10
+      },
+      "throughput_operations_per_second": 52.07,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 482,
+        "log_frames": 482,
+        "wal_bytes_after": 1985872,
+        "wal_bytes_before": 1985872
+      },
+      "wall_time_seconds": 0.192049
+    },
+    {
+      "architecture": {
+        "adaptive_decision": {
+          "connection_mode": "thread_local",
+          "dedicated_queue_min_concurrency": 10,
+          "expected_concurrency": 1,
+          "policy_version": "adaptive-sqlite-v1",
+          "reason": "expected concurrency is below the dedicated-writer threshold; avoid serialized-writer overhead for a small workload",
+          "strategy": "thread_local+sqlite_native",
+          "writer_coordination": "sqlite_native",
+          "writer_queue_admission_timeout_seconds": 30.0,
+          "writer_queue_capacity": 16
+        },
+        "connection_mode": "thread_local",
+        "strategy": "adaptive",
+        "writer_coordination": "sqlite_native"
+      },
+      "benchmark_role": "adaptive",
+      "completed_operations": 10,
+      "concurrency": 1,
+      "database_bytes": 155648,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 10,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 35.121,
+        "mean": 17.526,
+        "min": 12.527,
+        "p50": 13.953,
+        "p95": 35.121,
+        "p99": 35.121,
+        "sample_count": 10
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 10,
+        "logical_effect_count_entries": 10,
+        "request_count": 10
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 1.492,
+          "mean": 1.139,
+          "min": 0.962,
+          "p50": 1.037,
+          "p95": 1.492,
+          "p99": 1.492,
+          "sample_count": 10
+        },
+        "complete_ms": {
+          "max": 1.566,
+          "mean": 1.18,
+          "min": 0.933,
+          "p50": 1.187,
+          "p95": 1.566,
+          "p99": 1.566,
+          "sample_count": 10
+        },
+        "prepare_ms": {
+          "max": 3.821,
+          "mean": 1.433,
+          "min": 0.966,
+          "p50": 1.154,
+          "p95": 3.821,
+          "p99": 3.821,
+          "sample_count": 10
+        },
+        "provider_http_ms": {
+          "max": 31.315,
+          "mean": 13.676,
+          "min": 9.3,
+          "p50": 10.137,
+          "p95": 31.315,
+          "p99": 31.315,
+          "sample_count": 10
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "adaptive_policy": {
+          "connection_mode": "thread_local",
+          "dedicated_queue_min_concurrency": 10,
+          "expected_concurrency": 1,
+          "policy_version": "adaptive-sqlite-v1",
+          "reason": "expected concurrency is below the dedicated-writer threshold; avoid serialized-writer overhead for a small workload",
+          "strategy": "thread_local+sqlite_native",
+          "writer_coordination": "sqlite_native",
+          "writer_queue_admission_timeout_seconds": 30.0,
+          "writer_queue_capacity": 16
+        },
+        "begin_immediate_wait_ms": {
+          "max": 0.083,
+          "mean": 0.034,
+          "p50": 0.03,
+          "p95": 0.063,
+          "p99": 0.083,
+          "sample_count": 36
+        },
+        "commit_latency_ms": {
+          "max": 1.533,
+          "mean": 0.885,
+          "p50": 0.819,
+          "p95": 1.492,
+          "p99": 1.533,
+          "sample_count": 36
+        },
+        "connection_contexts": 38,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 1.662,
+          "mean": 1.348,
+          "p50": 1.461,
+          "p95": 1.662,
+          "p99": 1.662,
+          "sample_count": 3
+        },
+        "connection_reuses": 35,
+        "connections_opened": 3,
+        "max_active_connection_contexts": 1,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 3.79,
+          "mean": 1.295,
+          "p50": 1.131,
+          "p95": 3.744,
+          "p99": 3.79,
+          "sample_count": 36
+        },
+        "transactions_attempted": 36,
+        "transactions_committed": 36,
+        "transactions_rolled_back": 0,
+        "transactions_started": 36,
+        "writer_coordination": "sqlite_native",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        }
+      },
+      "sqlite_initialize_ms": 17.889,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 6.873,
+        "mean": 3.752,
+        "min": 3.013,
+        "p50": 3.257,
+        "p95": 6.873,
+        "p99": 6.873,
+        "sample_count": 10
+      },
+      "throughput_operations_per_second": 56.74,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 465,
+        "log_frames": 465,
+        "wal_bytes_after": 1915832,
+        "wal_bytes_before": 1915832
+      },
+      "wall_time_seconds": 0.176244
+    },
+    {
+      "architecture": {
+        "adaptive_decision": null,
+        "connection_mode": "thread_local",
+        "strategy": "thread_local+dedicated_queue",
+        "writer_coordination": "dedicated_queue"
+      },
+      "benchmark_role": "fixed_queue",
+      "completed_operations": 100,
+      "concurrency": 10,
+      "database_bytes": 860160,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 100,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 766.433,
+        "mean": 66.053,
+        "min": 14.426,
+        "p50": 38.265,
+        "p95": 165.919,
+        "p99": 414.822,
+        "sample_count": 100
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 100,
+        "logical_effect_count_entries": 100,
+        "request_count": 100
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 27.391,
+          "mean": 6.603,
+          "min": 1.13,
+          "p50": 5.269,
+          "p95": 22.138,
+          "p99": 25.427,
+          "sample_count": 100
+        },
+        "complete_ms": {
+          "max": 12.713,
+          "mean": 4.923,
+          "min": 1.659,
+          "p50": 4.553,
+          "p95": 9.559,
+          "p99": 11.7,
+          "sample_count": 100
+        },
+        "prepare_ms": {
+          "max": 18.514,
+          "mean": 6.459,
+          "min": 1.877,
+          "p50": 6.294,
+          "p95": 12.044,
+          "p99": 16.776,
+          "sample_count": 100
+        },
+        "provider_http_ms": {
+          "max": 751.761,
+          "mean": 47.967,
+          "min": 9.037,
+          "p50": 20.658,
+          "p95": 147.302,
+          "p99": 385.98,
+          "sample_count": 100
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "begin_immediate_wait_ms": {
+          "max": 0.98,
+          "mean": 0.156,
+          "p50": 0.133,
+          "p95": 0.359,
+          "p99": 0.567,
+          "sample_count": 360
+        },
+        "commit_latency_ms": {
+          "max": 6.514,
+          "mean": 1.009,
+          "p50": 0.911,
+          "p95": 1.381,
+          "p99": 3.689,
+          "sample_count": 360
+        },
+        "connection_contexts": 2,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 1.707,
+          "mean": 1.305,
+          "p50": 0.904,
+          "p95": 1.707,
+          "p99": 1.707,
+          "sample_count": 2
+        },
+        "connection_reuses": 1,
+        "connections_opened": 2,
+        "max_active_connection_contexts": 1,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 27.376,
+          "mean": 6.191,
+          "p50": 5.484,
+          "p95": 17.218,
+          "p99": 23.484,
+          "sample_count": 360
+        },
+        "transactions_attempted": 360,
+        "transactions_committed": 360,
+        "transactions_rolled_back": 0,
+        "transactions_started": 360,
+        "writer_coordination": "dedicated_queue",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        },
+        "writer_queue": {
+          "active_transaction": false,
+          "admission_wait_ms": {
+            "max": null,
+            "mean": null,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "sample_count": 0
+          },
+          "backpressure_events": 0,
+          "capacity": 20,
+          "commands_completed": 3120,
+          "commands_submitted": 3120,
+          "connection_open_ms": {
+            "max": 1.707,
+            "mean": 1.707,
+            "p50": 1.707,
+            "p95": 1.707,
+            "p99": 1.707,
+            "sample_count": 1
+          },
+          "connection_open_ms_samples": [
+            1.7067000007955357
+          ],
+          "enabled": true,
+          "executemany_calls": 0,
+          "executemany_rows": 0,
+          "max_queue_depth": 10,
+          "queue_depth": 0,
+          "queue_wait_ms": {
+            "max": 23.319,
+            "mean": 0.496,
+            "p50": 0.037,
+            "p95": 3.759,
+            "p99": 9.525,
+            "sample_count": 3120
+          },
+          "service_ms": {
+            "max": 6.43,
+            "mean": 0.155,
+            "p50": 0.037,
+            "p95": 0.864,
+            "p99": 1.145,
+            "sample_count": 3120
+          },
+          "transactions_begun": 360,
+          "transactions_committed": 360,
+          "transactions_rolled_back": 0,
+          "worker_thread_ident": 40496,
+          "worker_thread_name": "plugpull-sqlite-writer",
+          "writer_connections_opened": 1
+        }
+      },
+      "sqlite_initialize_ms": 18.057,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 52.546,
+        "mean": 17.985,
+        "min": 4.972,
+        "p50": 16.662,
+        "p95": 39.496,
+        "p99": 52.119,
+        "sample_count": 100
+      },
+      "throughput_operations_per_second": 104.924,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 116,
+        "log_frames": 116,
+        "wal_bytes_after": 4198312,
+        "wal_bytes_before": 4198312
+      },
+      "wall_time_seconds": 0.953075
+    },
+    {
+      "architecture": {
+        "adaptive_decision": {
+          "connection_mode": "thread_local",
+          "dedicated_queue_min_concurrency": 10,
+          "expected_concurrency": 10,
+          "policy_version": "adaptive-sqlite-v1",
+          "reason": "expected concurrency meets the configured high-contention threshold; use a bounded dedicated writer while retaining SQLite native locking",
+          "strategy": "thread_local+dedicated_queue",
+          "writer_coordination": "dedicated_queue",
+          "writer_queue_admission_timeout_seconds": 30.0,
+          "writer_queue_capacity": 20
+        },
+        "connection_mode": "thread_local",
+        "strategy": "adaptive",
+        "writer_coordination": "dedicated_queue"
+      },
+      "benchmark_role": "adaptive",
+      "completed_operations": 100,
+      "concurrency": 10,
+      "database_bytes": 724992,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 100,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 624.019,
+        "mean": 60.703,
+        "min": 12.747,
+        "p50": 33.192,
+        "p95": 226.45,
+        "p99": 486.464,
+        "sample_count": 100
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 100,
+        "logical_effect_count_entries": 100,
+        "request_count": 100
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 25.399,
+          "mean": 6.542,
+          "min": 1.072,
+          "p50": 2.073,
+          "p95": 22.208,
+          "p99": 24.583,
+          "sample_count": 100
+        },
+        "complete_ms": {
+          "max": 25.702,
+          "mean": 4.842,
+          "min": 1.313,
+          "p50": 2.189,
+          "p95": 14.483,
+          "p99": 24.691,
+          "sample_count": 100
+        },
+        "prepare_ms": {
+          "max": 27.31,
+          "mean": 6.646,
+          "min": 1.514,
+          "p50": 3.524,
+          "p95": 20.232,
+          "p99": 26.155,
+          "sample_count": 100
+        },
+        "provider_http_ms": {
+          "max": 581.912,
+          "mean": 42.581,
+          "min": 7.78,
+          "p50": 12.657,
+          "p95": 167.466,
+          "p99": 458.14,
+          "sample_count": 100
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "adaptive_policy": {
+          "connection_mode": "thread_local",
+          "dedicated_queue_min_concurrency": 10,
+          "expected_concurrency": 10,
+          "policy_version": "adaptive-sqlite-v1",
+          "reason": "expected concurrency meets the configured high-contention threshold; use a bounded dedicated writer while retaining SQLite native locking",
+          "strategy": "thread_local+dedicated_queue",
+          "writer_coordination": "dedicated_queue",
+          "writer_queue_admission_timeout_seconds": 30.0,
+          "writer_queue_capacity": 20
+        },
+        "begin_immediate_wait_ms": {
+          "max": 0.855,
+          "mean": 0.107,
+          "p50": 0.057,
+          "p95": 0.279,
+          "p99": 0.391,
+          "sample_count": 360
+        },
+        "commit_latency_ms": {
+          "max": 8.246,
+          "mean": 0.974,
+          "p50": 0.858,
+          "p95": 1.536,
+          "p99": 3.44,
+          "sample_count": 360
+        },
+        "connection_contexts": 2,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 2.066,
+          "mean": 1.508,
+          "p50": 0.949,
+          "p95": 2.066,
+          "p99": 2.066,
+          "sample_count": 2
+        },
+        "connection_reuses": 1,
+        "connections_opened": 2,
+        "max_active_connection_contexts": 1,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 27.283,
+          "mean": 6.197,
+          "p50": 2.489,
+          "p95": 21.373,
+          "p99": 25.677,
+          "sample_count": 360
+        },
+        "transactions_attempted": 360,
+        "transactions_committed": 360,
+        "transactions_rolled_back": 0,
+        "transactions_started": 360,
+        "writer_coordination": "dedicated_queue",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        },
+        "writer_queue": {
+          "active_transaction": false,
+          "admission_wait_ms": {
+            "max": null,
+            "mean": null,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "sample_count": 0
+          },
+          "backpressure_events": 0,
+          "capacity": 20,
+          "commands_completed": 3120,
+          "commands_submitted": 3120,
+          "connection_open_ms": {
+            "max": 2.066,
+            "mean": 2.066,
+            "p50": 2.066,
+            "p95": 2.066,
+            "p99": 2.066,
+            "sample_count": 1
+          },
+          "connection_open_ms_samples": [
+            2.066399989416823
+          ],
+          "enabled": true,
+          "executemany_calls": 0,
+          "executemany_rows": 0,
+          "max_queue_depth": 10,
+          "queue_depth": 0,
+          "queue_wait_ms": {
+            "max": 25.242,
+            "mean": 0.512,
+            "p50": 0.033,
+            "p95": 1.163,
+            "p99": 16.502,
+            "sample_count": 3120
+          },
+          "service_ms": {
+            "max": 8.151,
+            "mean": 0.143,
+            "p50": 0.033,
+            "p95": 0.811,
+            "p99": 1.121,
+            "sample_count": 3120
+          },
+          "transactions_begun": 360,
+          "transactions_committed": 360,
+          "transactions_rolled_back": 0,
+          "worker_thread_ident": 17564,
+          "worker_thread_name": "plugpull-sqlite-writer",
+          "writer_connections_opened": 1
+        }
+      },
+      "sqlite_initialize_ms": 18.17,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 58.902,
+        "mean": 18.03,
+        "min": 4.515,
+        "p50": 8.831,
+        "p95": 44.799,
+        "p99": 57.967,
+        "sample_count": 100
+      },
+      "throughput_operations_per_second": 98.942,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 933,
+        "log_frames": 933,
+        "wal_bytes_after": 4181832,
+        "wal_bytes_before": 4181832
+      },
+      "wall_time_seconds": 1.010691
+    },
+    {
+      "architecture": {
+        "adaptive_decision": null,
+        "connection_mode": "thread_local",
+        "strategy": "thread_local+sqlite_native",
+        "writer_coordination": "sqlite_native"
+      },
+      "benchmark_role": "baseline",
+      "completed_operations": 100,
+      "concurrency": 10,
+      "database_bytes": 860160,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 100,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 676.904,
+        "mean": 59.178,
+        "min": 11.814,
+        "p50": 25.514,
+        "p95": 238.092,
+        "p99": 575.168,
+        "sample_count": 100
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 100,
+        "logical_effect_count_entries": 100,
+        "request_count": 100
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 636.435,
+          "mean": 13.309,
+          "min": 0.73,
+          "p50": 0.977,
+          "p95": 30.807,
+          "p99": 205.194,
+          "sample_count": 100
+        },
+        "complete_ms": {
+          "max": 286.979,
+          "mean": 10.026,
+          "min": 0.947,
+          "p50": 1.302,
+          "p95": 41.104,
+          "p99": 160.752,
+          "sample_count": 100
+        },
+        "prepare_ms": {
+          "max": 547.584,
+          "mean": 11.92,
+          "min": 0.927,
+          "p50": 1.299,
+          "p95": 23.53,
+          "p99": 195.427,
+          "sample_count": 100
+        },
+        "provider_http_ms": {
+          "max": 110.005,
+          "mean": 23.831,
+          "min": 8.07,
+          "p50": 13.035,
+          "p95": 73.268,
+          "p99": 108.073,
+          "sample_count": 100
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "begin_immediate_wait_ms": {
+          "max": 635.215,
+          "mean": 12.957,
+          "p50": 0.03,
+          "p95": 46.78,
+          "p99": 320.077,
+          "sample_count": 360
+        },
+        "commit_latency_ms": {
+          "max": 4.779,
+          "mean": 0.904,
+          "p50": 0.798,
+          "p95": 1.488,
+          "p99": 3.102,
+          "sample_count": 360
+        },
+        "connection_contexts": 362,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 2.2,
+          "mean": 1.383,
+          "p50": 1.299,
+          "p95": 1.93,
+          "p99": 2.2,
+          "sample_count": 21
+        },
+        "connection_reuses": 341,
+        "connections_opened": 21,
+        "max_active_connection_contexts": 10,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 636.418,
+          "mean": 14.828,
+          "p50": 1.238,
+          "p95": 48.061,
+          "p99": 321.464,
+          "sample_count": 360
+        },
+        "transactions_attempted": 360,
+        "transactions_committed": 360,
+        "transactions_rolled_back": 0,
+        "transactions_started": 360,
+        "writer_coordination": "sqlite_native",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        }
+      },
+      "sqlite_initialize_ms": 17.341,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 651.713,
+        "mean": 35.254,
+        "min": 2.973,
+        "p50": 3.783,
+        "p95": 198.301,
+        "p99": 550.269,
+        "sample_count": 100
+      },
+      "throughput_operations_per_second": 111.339,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 150,
+        "log_frames": 150,
+        "wal_bytes_after": 4214792,
+        "wal_bytes_before": 4214792
+      },
+      "wall_time_seconds": 0.898159
+    },
+    {
+      "architecture": {
+        "adaptive_decision": {
+          "connection_mode": "thread_local",
+          "dedicated_queue_min_concurrency": 10,
+          "expected_concurrency": 50,
+          "policy_version": "adaptive-sqlite-v1",
+          "reason": "expected concurrency meets the configured high-contention threshold; use a bounded dedicated writer while retaining SQLite native locking",
+          "strategy": "thread_local+dedicated_queue",
+          "writer_coordination": "dedicated_queue",
+          "writer_queue_admission_timeout_seconds": 30.0,
+          "writer_queue_capacity": 100
+        },
+        "connection_mode": "thread_local",
+        "strategy": "adaptive",
+        "writer_coordination": "dedicated_queue"
+      },
+      "benchmark_role": "adaptive",
+      "completed_operations": 500,
+      "concurrency": 50,
+      "database_bytes": 3133440,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 500,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 4584.644,
+        "mean": 269.994,
+        "min": 13.499,
+        "p50": 54.004,
+        "p95": 1901.994,
+        "p99": 3907.853,
+        "sample_count": 500
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 500,
+        "logical_effect_count_entries": 500,
+        "request_count": 500
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 128.91,
+          "mean": 18.96,
+          "min": 1.073,
+          "p50": 3.874,
+          "p95": 116.8,
+          "p99": 128.063,
+          "sample_count": 500
+        },
+        "complete_ms": {
+          "max": 104.784,
+          "mean": 8.682,
+          "min": 1.408,
+          "p50": 3.309,
+          "p95": 26.814,
+          "p99": 46.827,
+          "sample_count": 500
+        },
+        "prepare_ms": {
+          "max": 115.47,
+          "mean": 13.964,
+          "min": 1.588,
+          "p50": 4.972,
+          "p95": 60.112,
+          "p99": 106.07,
+          "sample_count": 500
+        },
+        "provider_http_ms": {
+          "max": 4430.215,
+          "mean": 228.286,
+          "min": 7.481,
+          "p50": 26.544,
+          "p95": 1794.982,
+          "p99": 3722.094,
+          "sample_count": 500
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "adaptive_policy": {
+          "connection_mode": "thread_local",
+          "dedicated_queue_min_concurrency": 10,
+          "expected_concurrency": 50,
+          "policy_version": "adaptive-sqlite-v1",
+          "reason": "expected concurrency meets the configured high-contention threshold; use a bounded dedicated writer while retaining SQLite native locking",
+          "strategy": "thread_local+dedicated_queue",
+          "writer_coordination": "dedicated_queue",
+          "writer_queue_admission_timeout_seconds": 30.0,
+          "writer_queue_capacity": 100
+        },
+        "begin_immediate_wait_ms": {
+          "max": 3.933,
+          "mean": 0.148,
+          "p50": 0.111,
+          "p95": 0.369,
+          "p99": 0.519,
+          "sample_count": 1800
+        },
+        "commit_latency_ms": {
+          "max": 17.252,
+          "mean": 1.109,
+          "p50": 0.902,
+          "p95": 1.831,
+          "p99": 7.802,
+          "sample_count": 1800
+        },
+        "connection_contexts": 2,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 2.397,
+          "mean": 1.639,
+          "p50": 0.881,
+          "p95": 2.397,
+          "p99": 2.397,
+          "sample_count": 2
+        },
+        "connection_reuses": 1,
+        "connections_opened": 2,
+        "max_active_connection_contexts": 1,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 128.897,
+          "mean": 16.863,
+          "p50": 4.462,
+          "p95": 87.668,
+          "p99": 117.406,
+          "sample_count": 1800
+        },
+        "transactions_attempted": 1800,
+        "transactions_committed": 1800,
+        "transactions_rolled_back": 0,
+        "transactions_started": 1800,
+        "writer_coordination": "dedicated_queue",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        },
+        "writer_queue": {
+          "active_transaction": false,
+          "admission_wait_ms": {
+            "max": null,
+            "mean": null,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "sample_count": 0
+          },
+          "backpressure_events": 0,
+          "capacity": 100,
+          "commands_completed": 15600,
+          "commands_submitted": 15600,
+          "connection_open_ms": {
+            "max": 2.397,
+            "mean": 2.397,
+            "p50": 2.397,
+            "p95": 2.397,
+            "p99": 2.397,
+            "sample_count": 1
+          },
+          "connection_open_ms_samples": [
+            2.3973999923327938
+          ],
+          "enabled": true,
+          "executemany_calls": 0,
+          "executemany_rows": 0,
+          "max_queue_depth": 50,
+          "queue_depth": 0,
+          "queue_wait_ms": {
+            "max": 127.242,
+            "mean": 1.706,
+            "p50": 0.038,
+            "p95": 4.863,
+            "p99": 52.67,
+            "sample_count": 15600
+          },
+          "service_ms": {
+            "max": 17.119,
+            "mean": 0.168,
+            "p50": 0.038,
+            "p95": 0.852,
+            "p99": 1.263,
+            "sample_count": 15600
+          },
+          "transactions_begun": 1800,
+          "transactions_committed": 1800,
+          "transactions_rolled_back": 0,
+          "worker_thread_ident": 50636,
+          "worker_thread_name": "plugpull-sqlite-writer",
+          "writer_connections_opened": 1
+        }
+      },
+      "sqlite_initialize_ms": 16.927,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 253.692,
+        "mean": 41.605,
+        "min": 4.469,
+        "p50": 14.572,
+        "p95": 191.059,
+        "p99": 227.812,
+        "sample_count": 500
+      },
+      "throughput_operations_per_second": 104.486,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 283,
+        "log_frames": 283,
+        "wal_bytes_after": 4210672,
+        "wal_bytes_before": 4210672
+      },
+      "wall_time_seconds": 4.785325
+    },
+    {
+      "architecture": {
+        "adaptive_decision": null,
+        "connection_mode": "thread_local",
+        "strategy": "thread_local+sqlite_native",
+        "writer_coordination": "sqlite_native"
+      },
+      "benchmark_role": "baseline",
+      "completed_operations": 500,
+      "concurrency": 50,
+      "database_bytes": 3846144,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 500,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 4895.155,
+        "mean": 259.508,
+        "min": 11.806,
+        "p50": 31.311,
+        "p95": 1796.586,
+        "p99": 4273.503,
+        "sample_count": 500
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 500,
+        "logical_effect_count_entries": 500,
+        "request_count": 500
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 4826.944,
+          "mean": 126.051,
+          "min": 0.686,
+          "p50": 1.121,
+          "p95": 116.073,
+          "p99": 4187.98,
+          "sample_count": 500
+        },
+        "complete_ms": {
+          "max": 3187.014,
+          "mean": 26.352,
+          "min": 0.907,
+          "p50": 1.647,
+          "p95": 65.245,
+          "p99": 284.615,
+          "sample_count": 500
+        },
+        "prepare_ms": {
+          "max": 4014.104,
+          "mean": 83.145,
+          "min": 1.006,
+          "p50": 1.618,
+          "p95": 117.575,
+          "p99": 2627.962,
+          "sample_count": 500
+        },
+        "provider_http_ms": {
+          "max": 456.964,
+          "mean": 23.848,
+          "min": 8.274,
+          "p50": 17.37,
+          "p95": 52.196,
+          "p99": 95.591,
+          "sample_count": 500
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "begin_immediate_wait_ms": {
+          "max": 4821.885,
+          "mean": 89.643,
+          "p50": 0.037,
+          "p95": 270.027,
+          "p99": 2570.592,
+          "sample_count": 1800
+        },
+        "commit_latency_ms": {
+          "max": 18.065,
+          "mean": 1.126,
+          "p50": 0.869,
+          "p95": 2.23,
+          "p99": 6.955,
+          "sample_count": 1800
+        },
+        "connection_contexts": 1802,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 4.61,
+          "mean": 1.107,
+          "p50": 0.976,
+          "p95": 1.62,
+          "p99": 3.497,
+          "sample_count": 101
+        },
+        "connection_reuses": 1701,
+        "connections_opened": 101,
+        "max_active_connection_contexts": 50,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 4826.93,
+          "mean": 93.796,
+          "p50": 1.469,
+          "p95": 284.594,
+          "p99": 2627.941,
+          "sample_count": 1800
+        },
+        "transactions_attempted": 1800,
+        "transactions_committed": 1800,
+        "transactions_rolled_back": 0,
+        "transactions_started": 1800,
+        "writer_coordination": "sqlite_native",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        }
+      },
+      "sqlite_initialize_ms": 17.28,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 4885.409,
+        "mean": 235.548,
+        "min": 2.961,
+        "p50": 4.989,
+        "p95": 1783.0,
+        "p99": 4256.927,
+        "sample_count": 500
+      },
+      "throughput_operations_per_second": 96.587,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 811,
+        "log_frames": 811,
+        "wal_bytes_after": 4610312,
+        "wal_bytes_before": 4610312
+      },
+      "wall_time_seconds": 5.176675
+    },
+    {
+      "architecture": {
+        "adaptive_decision": null,
+        "connection_mode": "thread_local",
+        "strategy": "thread_local+dedicated_queue",
+        "writer_coordination": "dedicated_queue"
+      },
+      "benchmark_role": "fixed_queue",
+      "completed_operations": 500,
+      "concurrency": 50,
+      "database_bytes": 3874816,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 500,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 4523.075,
+        "mean": 254.28,
+        "min": 14.401,
+        "p50": 71.225,
+        "p95": 1541.362,
+        "p99": 3466.167,
+        "sample_count": 500
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 500,
+        "logical_effect_count_entries": 500,
+        "request_count": 500
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 102.238,
+          "mean": 21.925,
+          "min": 1.002,
+          "p50": 10.647,
+          "p95": 100.31,
+          "p99": 101.282,
+          "sample_count": 500
+        },
+        "complete_ms": {
+          "max": 73.198,
+          "mean": 13.402,
+          "min": 1.38,
+          "p50": 7.703,
+          "p95": 36.376,
+          "p99": 46.983,
+          "sample_count": 500
+        },
+        "prepare_ms": {
+          "max": 103.467,
+          "mean": 17.838,
+          "min": 1.656,
+          "p50": 10.93,
+          "p95": 48.546,
+          "p99": 91.787,
+          "sample_count": 500
+        },
+        "provider_http_ms": {
+          "max": 4397.587,
+          "mean": 201.02,
+          "min": 8.592,
+          "p50": 19.052,
+          "p95": 1371.762,
+          "p99": 3395.943,
+          "sample_count": 500
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "begin_immediate_wait_ms": {
+          "max": 1.384,
+          "mean": 0.146,
+          "p50": 0.123,
+          "p95": 0.33,
+          "p99": 0.417,
+          "sample_count": 1800
+        },
+        "commit_latency_ms": {
+          "max": 16.227,
+          "mean": 1.111,
+          "p50": 0.889,
+          "p95": 1.934,
+          "p99": 9.367,
+          "sample_count": 1800
+        },
+        "connection_contexts": 2,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 2.217,
+          "mean": 1.623,
+          "p50": 1.03,
+          "p95": 2.217,
+          "p99": 2.217,
+          "sample_count": 2
+        },
+        "connection_reuses": 1,
+        "connections_opened": 2,
+        "max_active_connection_contexts": 1,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 145.279,
+          "mean": 21.384,
+          "p50": 8.523,
+          "p95": 100.307,
+          "p99": 138.612,
+          "sample_count": 1800
+        },
+        "transactions_attempted": 1800,
+        "transactions_committed": 1800,
+        "transactions_rolled_back": 0,
+        "transactions_started": 1800,
+        "writer_coordination": "dedicated_queue",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        },
+        "writer_queue": {
+          "active_transaction": false,
+          "admission_wait_ms": {
+            "max": null,
+            "mean": null,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "sample_count": 0
+          },
+          "backpressure_events": 0,
+          "capacity": 100,
+          "commands_completed": 15600,
+          "commands_submitted": 15600,
+          "connection_open_ms": {
+            "max": 2.217,
+            "mean": 2.217,
+            "p50": 2.217,
+            "p95": 2.217,
+            "p99": 2.217,
+            "sample_count": 1
+          },
+          "connection_open_ms_samples": [
+            2.216599998064339
+          ],
+          "enabled": true,
+          "executemany_calls": 0,
+          "executemany_rows": 0,
+          "max_queue_depth": 50,
+          "queue_depth": 0,
+          "queue_wait_ms": {
+            "max": 143.076,
+            "mean": 2.231,
+            "p50": 0.036,
+            "p95": 12.037,
+            "p99": 59.894,
+            "sample_count": 15600
+          },
+          "service_ms": {
+            "max": 16.136,
+            "mean": 0.166,
+            "p50": 0.036,
+            "p95": 0.836,
+            "p99": 1.173,
+            "sample_count": 15600
+          },
+          "transactions_begun": 1800,
+          "transactions_committed": 1800,
+          "transactions_rolled_back": 0,
+          "worker_thread_ident": 27868,
+          "worker_thread_name": "plugpull-sqlite-writer",
+          "writer_connections_opened": 1
+        }
+      },
+      "sqlite_initialize_ms": 29.935,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 218.742,
+        "mean": 53.165,
+        "min": 4.523,
+        "p50": 28.3,
+        "p95": 173.232,
+        "p99": 206.594,
+        "sample_count": 500
+      },
+      "throughput_operations_per_second": 105.262,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 476,
+        "log_frames": 476,
+        "wal_bytes_after": 4214792,
+        "wal_bytes_before": 4214792
+      },
+      "wall_time_seconds": 4.750048
+    },
+    {
+      "architecture": {
+        "adaptive_decision": null,
+        "connection_mode": "thread_local",
+        "strategy": "thread_local+dedicated_queue",
+        "writer_coordination": "dedicated_queue"
+      },
+      "benchmark_role": "fixed_queue",
+      "completed_operations": 1000,
+      "concurrency": 100,
+      "database_bytes": 7626752,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 1000,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 6629.585,
+        "mean": 956.759,
+        "min": 18.738,
+        "p50": 843.205,
+        "p95": 2424.784,
+        "p99": 4106.759,
+        "sample_count": 1000
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 1000,
+        "logical_effect_count_entries": 1000,
+        "request_count": 1000
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 506.279,
+          "mean": 216.486,
+          "min": 1.459,
+          "p50": 249.361,
+          "p95": 342.83,
+          "p99": 429.874,
+          "sample_count": 1000
+        },
+        "complete_ms": {
+          "max": 487.34,
+          "mean": 200.498,
+          "min": 1.717,
+          "p50": 227.124,
+          "p95": 352.473,
+          "p99": 428.051,
+          "sample_count": 1000
+        },
+        "prepare_ms": {
+          "max": 505.852,
+          "mean": 204.192,
+          "min": 2.398,
+          "p50": 233.914,
+          "p95": 347.83,
+          "p99": 421.647,
+          "sample_count": 1000
+        },
+        "provider_http_ms": {
+          "max": 5999.567,
+          "mean": 335.439,
+          "min": 11.073,
+          "p50": 63.371,
+          "p95": 1748.528,
+          "p99": 3308.963,
+          "sample_count": 1000
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "begin_immediate_wait_ms": {
+          "max": 13.35,
+          "mean": 0.267,
+          "p50": 0.235,
+          "p95": 0.535,
+          "p99": 0.764,
+          "sample_count": 3600
+        },
+        "commit_latency_ms": {
+          "max": 65.046,
+          "mean": 1.631,
+          "p50": 1.18,
+          "p95": 2.089,
+          "p99": 18.134,
+          "sample_count": 3600
+        },
+        "connection_contexts": 2,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 2.562,
+          "mean": 1.923,
+          "p50": 1.283,
+          "p95": 2.562,
+          "p99": 2.562,
+          "sample_count": 2
+        },
+        "connection_reuses": 1,
+        "connections_opened": 2,
+        "max_active_connection_contexts": 1,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 506.24,
+          "mean": 188.217,
+          "p50": 213.586,
+          "p95": 330.749,
+          "p99": 423.104,
+          "sample_count": 3600
+        },
+        "transactions_attempted": 3600,
+        "transactions_committed": 3600,
+        "transactions_rolled_back": 0,
+        "transactions_started": 3600,
+        "writer_coordination": "dedicated_queue",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        },
+        "writer_queue": {
+          "active_transaction": false,
+          "admission_wait_ms": {
+            "max": null,
+            "mean": null,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "sample_count": 0
+          },
+          "backpressure_events": 0,
+          "capacity": 200,
+          "commands_completed": 31200,
+          "commands_submitted": 31200,
+          "connection_open_ms": {
+            "max": 2.562,
+            "mean": 2.562,
+            "p50": 2.562,
+            "p95": 2.562,
+            "p99": 2.562,
+            "sample_count": 1
+          },
+          "connection_open_ms_samples": [
+            2.561799992690794
+          ],
+          "enabled": true,
+          "executemany_calls": 0,
+          "executemany_rows": 0,
+          "max_queue_depth": 100,
+          "queue_depth": 0,
+          "queue_wait_ms": {
+            "max": 502.237,
+            "mean": 21.348,
+            "p50": 0.062,
+            "p95": 233.028,
+            "p99": 314.643,
+            "sample_count": 31200
+          },
+          "service_ms": {
+            "max": 64.871,
+            "mean": 0.253,
+            "p50": 0.058,
+            "p95": 1.112,
+            "p99": 1.619,
+            "sample_count": 31200
+          },
+          "transactions_begun": 3600,
+          "transactions_committed": 3600,
+          "transactions_rolled_back": 0,
+          "worker_thread_ident": 18512,
+          "worker_thread_name": "plugpull-sqlite-writer",
+          "writer_connections_opened": 1
+        }
+      },
+      "sqlite_initialize_ms": 22.787,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 1105.137,
+        "mean": 621.176,
+        "min": 6.164,
+        "p50": 706.473,
+        "p95": 987.8,
+        "p99": 1077.392,
+        "sample_count": 1000
+      },
+      "throughput_operations_per_second": 87.465,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 388,
+        "log_frames": 388,
+        "wal_bytes_after": 4214792,
+        "wal_bytes_before": 4214792
+      },
+      "wall_time_seconds": 11.433141
+    },
+    {
+      "architecture": {
+        "adaptive_decision": null,
+        "connection_mode": "thread_local",
+        "strategy": "thread_local+sqlite_native",
+        "writer_coordination": "sqlite_native"
+      },
+      "benchmark_role": "baseline",
+      "completed_operations": 1000,
+      "concurrency": 100,
+      "database_bytes": 7639040,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 1000,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 10445.287,
+        "mean": 598.58,
+        "min": 12.695,
+        "p50": 35.012,
+        "p95": 4516.752,
+        "p99": 8848.597,
+        "sample_count": 1000
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 1000,
+        "logical_effect_count_entries": 1000,
+        "request_count": 1000
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 10287.846,
+          "mean": 215.563,
+          "min": 0.744,
+          "p50": 1.224,
+          "p95": 178.318,
+          "p99": 7467.121,
+          "sample_count": 1000
+        },
+        "complete_ms": {
+          "max": 10210.27,
+          "mean": 125.361,
+          "min": 0.94,
+          "p50": 1.805,
+          "p95": 396.946,
+          "p99": 3519.196,
+          "sample_count": 1000
+        },
+        "prepare_ms": {
+          "max": 10211.696,
+          "mean": 234.476,
+          "min": 0.864,
+          "p50": 1.803,
+          "p95": 957.431,
+          "p99": 6461.039,
+          "sample_count": 1000
+        },
+        "provider_http_ms": {
+          "max": 226.544,
+          "mean": 23.063,
+          "min": 8.808,
+          "p50": 15.299,
+          "p95": 54.035,
+          "p99": 86.976,
+          "sample_count": 1000
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "begin_immediate_wait_ms": {
+          "max": 10283.831,
+          "mean": 219.994,
+          "p50": 0.039,
+          "p95": 1130.904,
+          "p99": 5888.444,
+          "sample_count": 3600
+        },
+        "commit_latency_ms": {
+          "max": 27.269,
+          "mean": 1.253,
+          "p50": 0.925,
+          "p95": 2.491,
+          "p99": 9.976,
+          "sample_count": 3600
+        },
+        "connection_contexts": 3602,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 7.777,
+          "mean": 1.375,
+          "p50": 1.225,
+          "p95": 2.05,
+          "p99": 4.111,
+          "sample_count": 201
+        },
+        "connection_reuses": 3401,
+        "connections_opened": 201,
+        "max_active_connection_contexts": 100,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 10287.831,
+          "mean": 227.922,
+          "p50": 1.561,
+          "p95": 1179.702,
+          "p99": 5894.716,
+          "sample_count": 3600
+        },
+        "transactions_attempted": 3600,
+        "transactions_committed": 3600,
+        "transactions_rolled_back": 0,
+        "transactions_started": 3600,
+        "writer_coordination": "sqlite_native",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        }
+      },
+      "sqlite_initialize_ms": 19.574,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 10432.061,
+        "mean": 575.4,
+        "min": 3.011,
+        "p50": 6.265,
+        "p95": 4506.936,
+        "p99": 8829.989,
+        "sample_count": 1000
+      },
+      "throughput_operations_per_second": 91.765,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 677,
+        "log_frames": 677,
+        "wal_bytes_after": 5891632,
+        "wal_bytes_before": 5891632
+      },
+      "wall_time_seconds": 10.89739
+    },
+    {
+      "architecture": {
+        "adaptive_decision": {
+          "connection_mode": "thread_local",
+          "dedicated_queue_min_concurrency": 10,
+          "expected_concurrency": 100,
+          "policy_version": "adaptive-sqlite-v1",
+          "reason": "expected concurrency meets the configured high-contention threshold; use a bounded dedicated writer while retaining SQLite native locking",
+          "strategy": "thread_local+dedicated_queue",
+          "writer_coordination": "dedicated_queue",
+          "writer_queue_admission_timeout_seconds": 30.0,
+          "writer_queue_capacity": 200
+        },
+        "connection_mode": "thread_local",
+        "strategy": "adaptive",
+        "writer_coordination": "dedicated_queue"
+      },
+      "benchmark_role": "adaptive",
+      "completed_operations": 1000,
+      "concurrency": 100,
+      "database_bytes": 6172672,
+      "duplicate_logical_effects": 0,
+      "error_rate": 0.0,
+      "errors": [],
+      "expected_operations": 1000,
+      "failed_operations": 0,
+      "latency_ms": {
+        "max": 6354.934,
+        "mean": 875.589,
+        "min": 14.76,
+        "p50": 545.191,
+        "p95": 2895.588,
+        "p99": 5128.868,
+        "sample_count": 1000
+      },
+      "mode": "protected_runtime",
+      "operations_per_worker": 10,
+      "oracle_truth": {
+        "effect_instance_count": 1000,
+        "logical_effect_count_entries": 1000,
+        "request_count": 1000
+      },
+      "passed": true,
+      "phase_latency_ms": {
+        "claim_ms": {
+          "max": 491.75,
+          "mean": 144.753,
+          "min": 1.079,
+          "p50": 145.126,
+          "p95": 363.768,
+          "p99": 464.925,
+          "sample_count": 1000
+        },
+        "complete_ms": {
+          "max": 497.505,
+          "mean": 126.363,
+          "min": 1.318,
+          "p50": 72.752,
+          "p95": 394.572,
+          "p99": 466.948,
+          "sample_count": 1000
+        },
+        "prepare_ms": {
+          "max": 501.787,
+          "mean": 135.341,
+          "min": 1.71,
+          "p50": 90.828,
+          "p95": 376.125,
+          "p99": 471.281,
+          "sample_count": 1000
+        },
+        "provider_http_ms": {
+          "max": 5724.825,
+          "mean": 469.007,
+          "min": 9.799,
+          "p50": 125.759,
+          "p95": 2241.093,
+          "p99": 4403.132,
+          "sample_count": 1000
+        }
+      },
+      "provider_request_amplification": 1.0,
+      "sqlite_busy_error_count": 0,
+      "sqlite_diagnostics": {
+        "adaptive_policy": {
+          "connection_mode": "thread_local",
+          "dedicated_queue_min_concurrency": 10,
+          "expected_concurrency": 100,
+          "policy_version": "adaptive-sqlite-v1",
+          "reason": "expected concurrency meets the configured high-contention threshold; use a bounded dedicated writer while retaining SQLite native locking",
+          "strategy": "thread_local+dedicated_queue",
+          "writer_coordination": "dedicated_queue",
+          "writer_queue_admission_timeout_seconds": 30.0,
+          "writer_queue_capacity": 200
+        },
+        "begin_immediate_wait_ms": {
+          "max": 3.582,
+          "mean": 0.224,
+          "p50": 0.2,
+          "p95": 0.467,
+          "p99": 0.614,
+          "sample_count": 3600
+        },
+        "commit_latency_ms": {
+          "max": 58.444,
+          "mean": 1.387,
+          "p50": 1.023,
+          "p95": 2.056,
+          "p99": 14.3,
+          "sample_count": 3600
+        },
+        "connection_contexts": 2,
+        "connection_mode": "thread_local",
+        "connection_open_ms": {
+          "max": 2.512,
+          "mean": 1.765,
+          "p50": 1.017,
+          "p95": 2.512,
+          "p99": 2.512,
+          "sample_count": 2
+        },
+        "connection_reuses": 1,
+        "connections_opened": 2,
+        "max_active_connection_contexts": 1,
+        "sqlite_busy_errors": 0,
+        "transaction_duration_ms": {
+          "max": 501.735,
+          "mean": 130.775,
+          "p50": 105.14,
+          "p95": 362.509,
+          "p99": 466.749,
+          "sample_count": 3600
+        },
+        "transactions_attempted": 3600,
+        "transactions_committed": 3600,
+        "transactions_rolled_back": 0,
+        "transactions_started": 3600,
+        "writer_coordination": "dedicated_queue",
+        "writer_gate_wait_ms": {
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "sample_count": 0
+        },
+        "writer_queue": {
+          "active_transaction": false,
+          "admission_wait_ms": {
+            "max": null,
+            "mean": null,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "sample_count": 0
+          },
+          "backpressure_events": 0,
+          "capacity": 200,
+          "commands_completed": 31200,
+          "commands_submitted": 31200,
+          "connection_open_ms": {
+            "max": 2.512,
+            "mean": 2.512,
+            "p50": 2.512,
+            "p95": 2.512,
+            "p99": 2.512,
+            "sample_count": 1
+          },
+          "connection_open_ms_samples": [
+            2.512499995646067
+          ],
+          "enabled": true,
+          "executemany_calls": 0,
+          "executemany_rows": 0,
+          "max_queue_depth": 100,
+          "queue_depth": 0,
+          "queue_wait_ms": {
+            "max": 494.122,
+            "mean": 14.778,
+            "p50": 0.05,
+            "p95": 128.276,
+            "p99": 329.775,
+            "sample_count": 31200
+          },
+          "service_ms": {
+            "max": 58.16,
+            "mean": 0.214,
+            "p50": 0.047,
+            "p95": 0.96,
+            "p99": 1.434,
+            "sample_count": 31200
+          },
+          "transactions_begun": 3600,
+          "transactions_committed": 3600,
+          "transactions_rolled_back": 0,
+          "worker_thread_ident": 32640,
+          "worker_thread_name": "plugpull-sqlite-writer",
+          "writer_connections_opened": 1
+        }
+      },
+      "sqlite_initialize_ms": 20.186,
+      "sqlite_pragmas": {
+        "busy_timeout_ms": 30000,
+        "journal_mode": "wal",
+        "page_size_bytes": 4096,
+        "synchronous": 2,
+        "wal_autocheckpoint_pages": 1000
+      },
+      "sqlite_state_transition_latency_ms": {
+        "max": 1238.197,
+        "mean": 406.458,
+        "min": 4.223,
+        "p50": 387.738,
+        "p95": 1136.407,
+        "p99": 1224.555,
+        "sample_count": 1000
+      },
+      "throughput_operations_per_second": 88.347,
+      "unexpected_logical_effect_ids": 0,
+      "wal_checkpoint": {
+        "busy": 0,
+        "checkpointed_frames": 201,
+        "log_frames": 201,
+        "wal_bytes_after": 4223032,
+        "wal_bytes_before": 4223032
+      },
+      "wall_time_seconds": 11.318954
+    }
+  ],
+  "schema_version": 1,
+  "started_at_unix": 1798453873.3633592,
+  "startup": {
+    "initialize_latency_ms": {
+      "max": 26.248,
+      "mean": 22.827,
+      "min": 21.184,
+      "p50": 21.646,
+      "p95": 26.248,
+      "p99": 26.248,
+      "sample_count": 5
+    },
+    "interpretation": "Cold file-backed SQLite schema initialization on this host; measured separately from steady-state operation latency.",
+    "sample_count": 5
+  }
+}
