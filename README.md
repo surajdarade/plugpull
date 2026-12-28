@@ -136,14 +136,14 @@ This replaces four sequential `BEGIN IMMEDIATE` boundaries while retaining
 FULL-synchronous durability. See [`docs/PERFORMANCE_OPTIMIZATION_V1.md`](docs/PERFORMANCE_OPTIMIZATION_V1.md)
 for the rationale and validation methodology.
 
-## SQLite concurrency architecture benchmark (Performance Optimization v2)
+## SQLite concurrency architecture benchmark (Performance Optimization v2–v3)
 
 This benchmark compares per-context connections against per-thread connection
-reuse, combined with SQLite-native writer locking or a process-wide per-database
-writer gate. It reports connection setup, gate wait, `BEGIN IMMEDIATE` wait,
-commit/transaction latency, busy errors, effective PRAGMAs, and WAL checkpoint
-state. Every strategy retains WAL + `synchronous=FULL` and the same durable
-runtime operations.
+reuse, combined with SQLite-native writer locking, a process-wide per-database
+writer gate, or a bounded dedicated writer queue. It reports connection setup,
+gate/queue wait, `BEGIN IMMEDIATE` wait, commit/transaction latency, busy errors,
+effective PRAGMAs, and WAL checkpoint state. Every strategy retains WAL +
+`synchronous=FULL` and the same durable runtime operations.
 
 ```powershell
 .\.venv\Scripts\python.exe -m plugpull.harness --sqlite-architecture-benchmark `
@@ -154,10 +154,52 @@ runtime operations.
     --warmup-operations-per-worker 1 `
     --startup-samples 5 `
     --sqlite-connection-modes ephemeral,thread_local `
-    --sqlite-writer-coordinations sqlite_native,process_gate `
+    --sqlite-writer-coordinations sqlite_native,process_gate,dedicated_queue `
+    --sqlite-writer-queue-capacity 128 `
+    --sqlite-writer-queue-admission-timeout 30 `
     --seed 20261228
 ```
 
 See [SQLite concurrency architecture benchmark](docs/SQLITE_CONCURRENCY_ARCHITECTURE_V1.md)
 for methodology and limitations. The process-local writer gate does not coordinate
 other processes or hosts; SQLite's own locks remain authoritative.
+
+## Performance Optimization v3: serialized SQLite writer
+
+The optional `dedicated_queue` writer strategy sends SQLite transaction
+commands to one dedicated writer thread and one writer-owned connection. The
+queue is bounded, applies backpressure, and preserves transaction ownership
+from `BEGIN IMMEDIATE` through commit or rollback. Independent transactions
+retain independent `synchronous=FULL` commit boundaries; this version does not
+batch separate transactions. SQLite WAL locking remains authoritative across
+processes, and the default storage strategy is still `sqlite_native`.
+
+Compare all six connection/writer combinations:
+
+```powershell
+.\.venv\Scripts\python.exe -m plugpull.harness --sqlite-architecture-benchmark `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir .\plugpull-runs `
+    --concurrency-levels 1,10,50,100 `
+    --operations-per-worker 5 `
+    --warmup-operations-per-worker 1 `
+    --startup-samples 5 `
+    --sqlite-connection-modes ephemeral,thread_local `
+    --sqlite-writer-coordinations sqlite_native,process_gate,dedicated_queue `
+    --sqlite-writer-queue-capacity 128 `
+    --sqlite-writer-queue-admission-timeout 30 `
+    --seed 20261229
+```
+
+Run the full crash/reconciliation matrix with the dedicated writer:
+
+```powershell
+.\.venv\Scripts\python.exe -m plugpull.harness --fault-matrix `
+    --sqlite-writer-coordination dedicated_queue `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir .\plugpull-runs
+```
+
+See [Serialized SQLite writer architecture](docs/SQLITE_SERIALIZED_WRITER_V1.md)
+for queue capacity semantics, shutdown behavior, durability guarantees,
+diagnostics, and limitations.

@@ -8,11 +8,15 @@ from plugpull.harness.sqlite_architecture import (
 )
 
 
-def test_architecture_config_defaults_to_four_combinations() -> None:
+def test_architecture_config_defaults_to_six_combinations() -> None:
     config = SQLiteArchitectureBenchmarkConfig()
     assert config.connection_modes == ("ephemeral", "thread_local")
-    assert config.writer_coordination_modes == ("sqlite_native", "process_gate")
-    assert len(config.connection_modes) * len(config.writer_coordination_modes) == 4
+    assert config.writer_coordination_modes == (
+        "sqlite_native",
+        "process_gate",
+        "dedicated_queue",
+    )
+    assert len(config.connection_modes) * len(config.writer_coordination_modes) == 6
 
 
 @pytest.mark.parametrize(
@@ -24,6 +28,9 @@ def test_architecture_config_defaults_to_four_combinations() -> None:
         {"writer_coordination_modes": ()},
         {"writer_coordination_modes": ("global_queue",)},
         {"writer_coordination_modes": ("process_gate", "process_gate")},
+        {"writer_coordination_modes": ("dedicated_queue",), "connection_modes": ("thread_local",)},
+        {"writer_queue_capacity": 0},
+        {"writer_queue_admission_timeout_seconds": 0},
         {"connection_modes": ("thread_local",)},
         {"writer_coordination_modes": ("process_gate",)},
         {"concurrency_levels": ()},

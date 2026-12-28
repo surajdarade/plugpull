@@ -71,3 +71,21 @@
 - Added regression tests for thread-local connection ownership/cleanup, gate sharing
   across storage instances, durability PRAGMAs, transaction metrics, and benchmark
   scoring.
+
+## Unreleased — Performance Optimization v3
+
+- Added an opt-in bounded SQLite writer queue with one writer-owned connection
+  and a dedicated non-daemon writer thread.
+- Added FIFO transaction ownership from `BEGIN IMMEDIATE` through commit or
+  rollback; transactions from different callers cannot interleave.
+- Added bounded queue admission, a reserved active-transaction continuation
+  slot, backpressure timeouts, queue-wait/service diagnostics, and explicit
+  drain-and-close lifecycle handling.
+- Added queued `executemany` command support without combining independent
+  transaction commit boundaries.
+- Extended the SQLite architecture benchmark to compare the dedicated queue
+  against SQLite-native and process-gate coordination across ephemeral and
+  thread-local connection configurations.
+- Added process-kill tests for pre-commit rollback and post-commit durability,
+  plus representative dedicated-writer crash/reconciliation integration tests.
+- Kept the default storage strategy unchanged (`sqlite_native`).

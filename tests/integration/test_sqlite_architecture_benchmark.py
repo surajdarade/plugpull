@@ -38,7 +38,7 @@ def _wait_for_oracle(url: str, process: subprocess.Popen[str], timeout: float = 
 
 
 @pytest.mark.integration
-def test_sqlite_architecture_benchmark_compares_four_strategies(tmp_path: Path) -> None:
+def test_sqlite_architecture_benchmark_compares_six_strategies(tmp_path: Path) -> None:
     pytest.importorskip("fastapi")
     pytest.importorskip("uvicorn")
     source_root = Path(__file__).resolve().parents[2] / "src"
@@ -87,8 +87,8 @@ def test_sqlite_architecture_benchmark_compares_four_strategies(tmp_path: Path) 
         assert report["schema_version"] == 1
         assert report["report_type"] == "plugpull_sqlite_concurrency_architecture_benchmark"
         assert report["passed"] is True
-        assert len(report["architecture_strategies"]) == 4
-        assert len(report["results"]) == 8
+        assert len(report["architecture_strategies"]) == 6
+        assert len(report["results"]) == 12
         for result in report["results"]:
             expected = result["concurrency"]
             assert result["passed"] is True
@@ -103,7 +103,11 @@ def test_sqlite_architecture_benchmark_compares_four_strategies(tmp_path: Path) 
                 == diagnostics["connections_opened"]
             )
             assert diagnostics["connection_mode"] in {"ephemeral", "thread_local"}
-            assert diagnostics["writer_coordination"] in {"sqlite_native", "process_gate"}
+            assert diagnostics["writer_coordination"] in {
+                "sqlite_native",
+                "process_gate",
+                "dedicated_queue",
+            }
             pragmas = result["sqlite_pragmas"]
             assert pragmas["journal_mode"] == "wal"
             assert pragmas["synchronous"] == 2
@@ -114,6 +118,14 @@ def test_sqlite_architecture_benchmark_compares_four_strategies(tmp_path: Path) 
                 assert diagnostics["writer_gate_wait_ms"]["sample_count"] == expected * 3
             else:
                 assert diagnostics["writer_gate_wait_ms"]["sample_count"] == 0
+            if diagnostics["writer_coordination"] == "dedicated_queue":
+                queue_metrics = diagnostics["writer_queue"]
+                assert queue_metrics["writer_connections_opened"] == 1
+                assert queue_metrics["transactions_committed"] == expected * 3
+                assert queue_metrics["capacity"] == 128
+                assert queue_metrics["max_queue_depth"] <= 129
+            else:
+                assert "writer_queue" not in diagnostics
             assert result["wal_checkpoint"]["busy"] == 0
         report_path = Path(report["report_path"])
         assert report_path.exists()

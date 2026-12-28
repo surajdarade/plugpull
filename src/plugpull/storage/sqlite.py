@@ -51,6 +51,7 @@ from plugpull.core.types import (
     RunStatus,
 )
 from plugpull.failpoints import fp
+from plugpull.storage.writer_queue import SQLiteWriterQueue
 
 SCHEMA_VERSION = "1"
 # This namespace is an immutable part of the effect-id derivation contract.
@@ -283,7 +284,11 @@ class SQLiteStorage(Storage):
         settle_window_seconds: float = 30.0,
         max_attempts: int = 5,
         connection_mode: Literal["ephemeral", "thread_local"] = "ephemeral",
-        writer_coordination: Literal["sqlite_native", "process_gate"] = "sqlite_native",
+        writer_coordination: Literal["sqlite_native", "process_gate", "dedicated_queue"] = (
+            "sqlite_native"
+        ),
+        writer_queue_capacity: int = 128,
+        writer_queue_admission_timeout_seconds: float = 30.0,
     ) -> None:
         if busy_timeout_ms < 0:
             raise ValueError("busy_timeout_ms must be non-negative")
@@ -296,14 +301,34 @@ class SQLiteStorage(Storage):
             raise ValueError("PlugPull's initial SQLite backend requires a file-backed database")
         if connection_mode not in {"ephemeral", "thread_local"}:
             raise ValueError("connection_mode must be 'ephemeral' or 'thread_local'")
-        if writer_coordination not in {"sqlite_native", "process_gate"}:
-            raise ValueError("writer_coordination must be 'sqlite_native' or 'process_gate'")
+        if writer_coordination not in {"sqlite_native", "process_gate", "dedicated_queue"}:
+            raise ValueError(
+                "writer_coordination must be 'sqlite_native', 'process_gate', or 'dedicated_queue'"
+            )
+        if writer_queue_capacity < 1:
+            raise ValueError("writer_queue_capacity must be at least 1")
+        if not math.isfinite(writer_queue_admission_timeout_seconds) or (
+            writer_queue_admission_timeout_seconds <= 0
+        ):
+            raise ValueError("writer_queue_admission_timeout_seconds must be finite and positive")
         self.busy_timeout_ms = busy_timeout_ms
         self.clock = clock or SystemClock()
         self.settle_window_seconds = settle_window_seconds
         self.max_attempts = max_attempts
         self.connection_mode = connection_mode
         self.writer_coordination = writer_coordination
+        self.writer_queue_capacity = writer_queue_capacity
+        self.writer_queue_admission_timeout_seconds = writer_queue_admission_timeout_seconds
+        self._writer_queue = (
+            SQLiteWriterQueue(
+                self.database,
+                busy_timeout_ms=self.busy_timeout_ms,
+                capacity=writer_queue_capacity,
+                admission_timeout_seconds=writer_queue_admission_timeout_seconds,
+            )
+            if writer_coordination == "dedicated_queue"
+            else None
+        )
         self._thread_connections = threading.local()
         self._lifecycle_lock = threading.Lock()
         self._connection_registry_lock = threading.Lock()
@@ -316,6 +341,7 @@ class SQLiteStorage(Storage):
         self._diagnostics_lock = threading.Lock()
         self._closed = False
         self._active_connection_contexts = 0
+        self._active_transaction_contexts = 0
         self._diagnostic_counters: dict[str, int] = {
             "connections_opened": 0,
             "connection_contexts": 0,
@@ -402,25 +428,22 @@ class SQLiteStorage(Storage):
                 connection.close()
 
     def close(self) -> None:
-        """Close all thread-local connections after callers have stopped using storage."""
+        """Stop new work and release all managed SQLite connections."""
 
-        if self.connection_mode != "thread_local":
-            with self._lifecycle_lock:
-                if self._active_connection_contexts:
-                    raise RuntimeError(
-                        "Cannot close SQLiteStorage while connection contexts are active"
-                    )
-                self._closed = True
-            return
         with self._lifecycle_lock:
-            if self._active_connection_contexts:
+            if self._closed:
+                return
+            if self._active_connection_contexts or self._active_transaction_contexts:
                 raise RuntimeError(
-                    "Cannot close SQLiteStorage while connection contexts are active"
+                    "Cannot close SQLiteStorage while connection or transaction contexts are active"
                 )
             self._closed = True
             with self._connection_registry_lock:
                 connections = list(self._managed_connections)
                 self._managed_connections.clear()
+
+        if self._writer_queue is not None:
+            self._writer_queue.close(self.writer_queue_admission_timeout_seconds)
         for connection in connections:
             connection.close()
 
@@ -483,7 +506,7 @@ class SQLiteStorage(Storage):
         with self._diagnostics_lock:
             counters = dict(self._diagnostic_counters)
             samples = {name: list(values) for name, values in self._diagnostic_samples.items()}
-        return {
+        result: dict[str, Any] = {
             **counters,
             "connection_mode": self.connection_mode,
             "writer_coordination": self.writer_coordination,
@@ -493,6 +516,17 @@ class SQLiteStorage(Storage):
             "commit_latency_ms": self._sample_summary(samples["commit_latency_ms"]),
             "transaction_duration_ms": self._sample_summary(samples["transaction_duration_ms"]),
         }
+        if self._writer_queue is not None:
+            queue_diagnostics = self._writer_queue.diagnostics_snapshot()
+            result["writer_queue"] = queue_diagnostics
+            writer_open_samples = queue_diagnostics["connection_open_ms_samples"]
+            result["connections_opened"] = counters["connections_opened"] + int(
+                queue_diagnostics["writer_connections_opened"]
+            )
+            result["connection_open_ms"] = self._sample_summary(
+                samples["connection_open_ms"] + list(writer_open_samples)
+            )
+        return result
 
     def checkpoint_passive(self) -> dict[str, int | None]:
         """Collect WAL checkpoint state using a non-blocking PASSIVE checkpoint."""
@@ -522,7 +556,7 @@ class SQLiteStorage(Storage):
 
     @contextmanager
     def _writer_reservation(self) -> Iterator[None]:
-        if self.writer_coordination == "sqlite_native":
+        if self.writer_coordination != "process_gate":
             yield
             return
         started = time.perf_counter()
@@ -588,6 +622,57 @@ class SQLiteStorage(Storage):
                 )
 
     @contextmanager
+    def _dedicated_writer_transaction(
+        self, *, failpoint_operation: str | None
+    ) -> Iterator[sqlite3.Connection]:
+        """Execute a transaction through the dedicated writer thread."""
+
+        writer = self._writer_queue
+        if writer is None:
+            raise RuntimeError("dedicated writer queue is not configured")
+        if failpoint_operation is not None:
+            _hit_transaction_failpoint(failpoint_operation, "before_txn")
+        try:
+            queued_connection, begin_wait_ms = writer.begin_transaction()
+        except sqlite3.OperationalError as exc:
+            message = str(exc).lower()
+            if "locked" in message or "busy" in message:
+                self._increment_counter("sqlite_busy_errors")
+            raise
+        self._record_sample("begin_immediate_wait_ms", begin_wait_ms)
+        self._increment_counter("transactions_started")
+        try:
+            yield cast(sqlite3.Connection, queued_connection)
+            if failpoint_operation is not None:
+                _hit_transaction_failpoint(failpoint_operation, "mid_txn")
+        except BaseException as exc:
+            if isinstance(exc, sqlite3.OperationalError):
+                message = str(exc).lower()
+                if "locked" in message or "busy" in message:
+                    self._increment_counter("sqlite_busy_errors")
+            if queued_connection.in_transaction:
+                queued_connection.rollback()
+            self._increment_counter("transactions_rolled_back")
+            raise
+        else:
+            commit_started = time.perf_counter()
+            try:
+                queued_connection.commit()
+            except BaseException as exc:
+                if isinstance(exc, sqlite3.OperationalError):
+                    message = str(exc).lower()
+                    if "locked" in message or "busy" in message:
+                        self._increment_counter("sqlite_busy_errors")
+                if queued_connection.in_transaction:
+                    queued_connection.rollback()
+                self._increment_counter("transactions_rolled_back")
+                raise
+            self._record_sample("commit_latency_ms", (time.perf_counter() - commit_started) * 1_000)
+            self._increment_counter("transactions_committed")
+        if failpoint_operation is not None:
+            _hit_transaction_failpoint(failpoint_operation, "after_commit")
+
+    @contextmanager
     def transaction(
         self,
         *,
@@ -601,8 +686,18 @@ class SQLiteStorage(Storage):
         """
 
         transaction_started = time.perf_counter()
+        with self._lifecycle_lock:
+            if self._closed:
+                raise RuntimeError("SQLiteStorage is closed")
+            self._active_transaction_contexts += 1
         self._increment_counter("transactions_attempted")
         try:
+            if self.writer_coordination == "dedicated_queue":
+                with self._dedicated_writer_transaction(
+                    failpoint_operation=failpoint_operation
+                ) as connection:
+                    yield connection
+                return
             with self._writer_reservation(), self.connection() as connection:
                 if failpoint_operation is not None:
                     _hit_transaction_failpoint(failpoint_operation, "before_txn")
@@ -650,6 +745,8 @@ class SQLiteStorage(Storage):
             self._record_sample(
                 "transaction_duration_ms", (time.perf_counter() - transaction_started) * 1_000
             )
+            with self._lifecycle_lock:
+                self._active_transaction_contexts -= 1
 
     def begin_run(self, run_id: str, input_fingerprint: str | None = None) -> RunRecord:
         self._require_text(run_id, "run_id")

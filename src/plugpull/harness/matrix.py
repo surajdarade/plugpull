@@ -14,7 +14,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -31,6 +31,7 @@ class FaultMatrixConfig:
     http_timeout_seconds: float = 5.0
     eventual_lookup_lag_seconds: float = 60.0
     seed: int | None = None
+    storage_writer_coordination: Literal["sqlite_native", "dedicated_queue"] = "sqlite_native"
 
     def __post_init__(self) -> None:
         values = (
@@ -45,6 +46,8 @@ class FaultMatrixConfig:
             isinstance(self.seed, bool) or not isinstance(self.seed, int)
         ):
             raise ValueError("matrix seed must be an integer or None")
+        if self.storage_writer_coordination not in {"sqlite_native", "dedicated_queue"}:
+            raise ValueError("unsupported matrix writer coordination")
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +110,7 @@ class FaultMatrixReport:
     completed_at_unix: float
     oracle_url: str
     execution_seed: int | None
+    storage_writer_coordination: str
     results: tuple[FaultMatrixResult, ...]
     report_path: Path
 
@@ -122,6 +126,7 @@ class FaultMatrixReport:
             "completed_at_unix": self.completed_at_unix,
             "oracle_url": self.oracle_url,
             "execution_seed": self.execution_seed,
+            "storage_writer_coordination": self.storage_writer_coordination,
             "passed": self.passed,
             "case_count": len(self.results),
             "results": [item.to_dict() for item in self.results],
@@ -283,6 +288,7 @@ def _start_worker(
     crash_point: str,
     source_root: Path,
     failpoint_plan: Path | None = None,
+    writer_coordination: str = "sqlite_native",
 ) -> tuple[subprocess.Popen[str], queue.Queue[str | None]]:
     environment = os.environ.copy()
     environment.pop("PLUGPULL_FAILPOINTS", None)
@@ -309,6 +315,8 @@ def _start_worker(
         str(lease_ttl),
         "--crash-point",
         crash_point,
+        "--writer-coordination",
+        writer_coordination,
     ]
     process = subprocess.Popen(
         command,
@@ -424,6 +432,7 @@ def _run_initial_worker(
         crash_point=case.crash_point,
         source_root=Path(__file__).resolve().parents[2],
         failpoint_plan=plan_path,
+        writer_coordination=config.storage_writer_coordination,
     )
 
     if case.crash_point in {
@@ -487,6 +496,7 @@ def _run_recovery_worker(
         lease_ttl=config.lease_ttl_seconds,
         crash_point=case.crash_point,
         source_root=Path(__file__).resolve().parents[2],
+        writer_coordination=config.storage_writer_coordination,
     )
     event = _wait_event(
         process,
@@ -494,7 +504,23 @@ def _run_recovery_worker(
         event_name="completed",
         timeout=config.process_timeout_seconds,
     )
-    exit_code = process.wait(timeout=5)
+    try:
+        exit_code = process.wait(timeout=5)
+    except subprocess.TimeoutExpired as exc:
+        diagnostics: list[str] = []
+        while True:
+            try:
+                line = output.get_nowait()
+            except queue.Empty:
+                break
+            if line is not None:
+                diagnostics.append(line)
+        process.kill()
+        process.wait(timeout=5)
+        raise FaultMatrixError(
+            f"Recovery worker PID {process.pid} emitted completion but did not exit; "
+            f"output={diagnostics!r}"
+        ) from exc
     if exit_code != 0:
         raise FaultMatrixError(f"Recovery worker exited {exit_code}: {event!r}")
     return process.pid, exit_code, event
@@ -706,6 +732,7 @@ def run_fault_matrix(config: FaultMatrixConfig) -> FaultMatrixReport:
         completed_at_unix=time.time(),
         oracle_url=config.oracle_url,
         execution_seed=config.seed,
+        storage_writer_coordination=config.storage_writer_coordination,
         results=tuple(results),
         report_path=report_path,
     )

@@ -1,0 +1,2120 @@
+{
+  "case_count": 9,
+  "completed_at_unix": 1798444693.786636,
+  "execution_seed": null,
+  "oracle_url": "http://127.0.0.1:8765",
+  "passed": true,
+  "report_type": "crash_point_reconciliation_matrix",
+  "results": [
+    {
+      "case": {
+        "case_id": "before_dispatch_strong_lookup",
+        "crash_point": "before_dispatch",
+        "expected_effect_instances": 0,
+        "expected_local_state": "NEEDS_HUMAN",
+        "expected_provider_requests": 0,
+        "lookup_mode": "strong"
+      },
+      "initial_worker_exit_code": 1,
+      "logical_id": "plugpull-fault-matrix:before_dispatch_strong_lookup:dc6f11a273834c98b8ff38beef6cb57b",
+      "oracle_truth": {
+        "effect_instance_count": 0,
+        "effects": [],
+        "logical_effect_counts": {},
+        "request_count": 0,
+        "requests": []
+      },
+      "recovery_event": {
+        "controller_recovery_latency_ms": 1015.255,
+        "effect_id": "f1af356b-aa1d-56d6-875f-c91331d1b7fe",
+        "event": "completed",
+        "local_state": "NEEDS_HUMAN",
+        "logical_id": "plugpull-fault-matrix:before_dispatch_strong_lookup:dc6f11a273834c98b8ff38beef6cb57b",
+        "lookup_http_status": 200,
+        "lookup_observation": {
+          "consistency": "strong",
+          "effects": [],
+          "lookup_supported": true,
+          "status": "NOT_FOUND"
+        },
+        "phase": "recover",
+        "reconciliation_trace": [
+          {
+            "event": "lease_recovery",
+            "expired_lease_count": 1,
+            "state_after_lease_recovery": "UNKNOWN"
+          },
+          {
+            "event": "provider_lookup_started",
+            "local_effect_id": "f1af356b-aa1d-56d6-875f-c91331d1b7fe",
+            "local_state": "UNKNOWN",
+            "logical_id": "plugpull-fault-matrix:before_dispatch_strong_lookup:dc6f11a273834c98b8ff38beef6cb57b",
+            "method": "GET"
+          },
+          {
+            "consistency": "strong",
+            "event": "provider_lookup_completed",
+            "http_status": 200,
+            "lookup_status": "NOT_FOUND",
+            "lookup_supported": true,
+            "provider_effect_ids": [],
+            "visible_effect_count": 0
+          },
+          {
+            "event": "reconciliation_completed",
+            "from_state": "UNKNOWN",
+            "resolution_reason": "Provider lookup was inconclusive; automatic retry is prohibited.",
+            "to_state": "NEEDS_HUMAN"
+          }
+        ],
+        "resolution_reason": "Provider lookup was inconclusive; automatic retry is prohibited.",
+        "storage_events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-fault-matrix:before_dispatch_strong_lookup:dc6f11a273834c98b8ff38beef6cb57b/refund",
+              "tool": "oracle.refunds.create"
+            },
+            "timestamp_unix": 1798444682.8836653,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "fault-matrix-policy-v1"
+            },
+            "timestamp_unix": 1798444682.884037,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798444683.3871953
+            },
+            "timestamp_unix": 1798444682.887532,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 5,
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 1798444683.8555155
+            },
+            "timestamp_unix": 1798444683.80629,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 6,
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 1798444688.8629255
+            },
+            "timestamp_unix": 1798444683.86349,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          },
+          {
+            "event_id": 7,
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": null,
+              "reason": "Provider lookup was inconclusive or returned multiple effects."
+            },
+            "timestamp_unix": 1798444683.865737,
+            "to_state": "NEEDS_HUMAN",
+            "type": "RECONCILE_NEEDS_HUMAN",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          }
+        ]
+      },
+      "recovery_worker_exit_code": 0,
+      "score": {
+        "actual_effect_instances": 0,
+        "actual_local_state": "NEEDS_HUMAN",
+        "actual_provider_requests": 0,
+        "durable_state_journal_valid": true,
+        "expected_effect_instances": 0,
+        "expected_local_state": "NEEDS_HUMAN",
+        "expected_provider_requests": 0,
+        "observed_lookup_status": "NOT_FOUND",
+        "oracle_requests_committed_normally": true,
+        "passed": true,
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract.",
+        "reconciliation_observed": true,
+        "storage_event_types": [
+          "INTENT_RECORDED",
+          "POLICY_ALLOWED",
+          "EXECUTION_CLAIMED",
+          "LEASE_EXPIRED",
+          "RECONCILE_CLAIMED",
+          "RECONCILE_NEEDS_HUMAN"
+        ]
+      },
+      "transport_event": null
+    },
+    {
+      "case": {
+        "case_id": "after_commit_before_response_strong_lookup",
+        "crash_point": "after_commit_before_response",
+        "expected_effect_instances": 1,
+        "expected_local_state": "COMMITTED",
+        "expected_provider_requests": 1,
+        "lookup_mode": "strong"
+      },
+      "initial_worker_exit_code": 1,
+      "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+      "oracle_truth": {
+        "effect_instance_count": 1,
+        "effects": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "ad8bfc6e65994d5c7ea6c67cc1587188644e9122b5a6a2de0f6bb2b20b23880f",
+            "committed_at": 1798444684.35664,
+            "delivery_index": 1,
+            "effect_id": "a902c6ce-a6da-437c-9434-c63117a69f26",
+            "endpoint": "refunds",
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+            "result": {
+              "amount": 125.0,
+              "currency": "USD",
+              "endpoint": "refunds",
+              "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+              "provider_effect_id": "a902c6ce-a6da-437c-9434-c63117a69f26",
+              "status": "committed"
+            },
+            "source_request_id": "cfea8dd1-4ade-4258-b9d7-af6ce8b1a044",
+            "status": "COMMITTED"
+          }
+        ],
+        "logical_effect_counts": {
+          "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb": 1
+        },
+        "request_count": 1,
+        "requests": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "ad8bfc6e65994d5c7ea6c67cc1587188644e9122b5a6a2de0f6bb2b20b23880f",
+            "committed_effect_id": "a902c6ce-a6da-437c-9434-c63117a69f26",
+            "detail": {
+              "delivery_count": 1
+            },
+            "endpoint": "refunds",
+            "fault_mode": "none",
+            "headers": {
+              "accept-encoding": "identity",
+              "connection": "close",
+              "content-length": "199",
+              "content-type": "application/json",
+              "host": "127.0.0.1:8765",
+              "idempotency-key": "plugpull:plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb:refund:v1",
+              "user-agent": "Python-urllib/3.14"
+            },
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+            "outcome": "COMMITTED",
+            "received_at": 1798444684.3535814,
+            "request_id": "cfea8dd1-4ade-4258-b9d7-af6ce8b1a044",
+            "response_status": 200,
+            "seed": null
+          }
+        ]
+      },
+      "recovery_event": {
+        "controller_recovery_latency_ms": 963.761,
+        "effect_id": "0852c29c-9fa5-529a-b457-000b5d105b65",
+        "event": "completed",
+        "local_state": "COMMITTED",
+        "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+        "lookup_http_status": 200,
+        "lookup_observation": {
+          "consistency": "strong",
+          "effects": [
+            {
+              "body": {
+                "amount": 125.0,
+                "currency": "USD",
+                "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+                "reason": "PlugPull crash-recovery experiment"
+              },
+              "body_hash": "ad8bfc6e65994d5c7ea6c67cc1587188644e9122b5a6a2de0f6bb2b20b23880f",
+              "committed_at": 1798444684.35664,
+              "delivery_index": 1,
+              "effect_id": "a902c6ce-a6da-437c-9434-c63117a69f26",
+              "endpoint": "refunds",
+              "idempotency_key": "plugpull:plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb:refund:v1",
+              "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+              "result": {
+                "amount": 125.0,
+                "currency": "USD",
+                "endpoint": "refunds",
+                "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+                "provider_effect_id": "a902c6ce-a6da-437c-9434-c63117a69f26",
+                "status": "committed"
+              },
+              "source_request_id": "cfea8dd1-4ade-4258-b9d7-af6ce8b1a044",
+              "status": "COMMITTED"
+            }
+          ],
+          "lookup_supported": true,
+          "status": "FOUND"
+        },
+        "phase": "recover",
+        "reconciliation_trace": [
+          {
+            "event": "lease_recovery",
+            "expired_lease_count": 1,
+            "state_after_lease_recovery": "UNKNOWN"
+          },
+          {
+            "event": "provider_lookup_started",
+            "local_effect_id": "0852c29c-9fa5-529a-b457-000b5d105b65",
+            "local_state": "UNKNOWN",
+            "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+            "method": "GET"
+          },
+          {
+            "consistency": "strong",
+            "event": "provider_lookup_completed",
+            "http_status": 200,
+            "lookup_status": "FOUND",
+            "lookup_supported": true,
+            "provider_effect_ids": [
+              "a902c6ce-a6da-437c-9434-c63117a69f26"
+            ],
+            "visible_effect_count": 1
+          },
+          {
+            "event": "reconciliation_completed",
+            "from_state": "UNKNOWN",
+            "resolution_reason": "Provider lookup found one committed effect.",
+            "to_state": "COMMITTED"
+          }
+        ],
+        "resolution_reason": "Provider lookup found one committed effect.",
+        "storage_events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb/refund",
+              "tool": "oracle.refunds.create"
+            },
+            "timestamp_unix": 1798444684.2792854,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "fault-matrix-policy-v1"
+            },
+            "timestamp_unix": 1798444684.2796047,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798444684.782488
+            },
+            "timestamp_unix": 1798444684.2833045,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 5,
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 1798444685.276051
+            },
+            "timestamp_unix": 1798444685.2264924,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 6,
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 1798444690.2864609
+            },
+            "timestamp_unix": 1798444685.286977,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          },
+          {
+            "event_id": 7,
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": "a902c6ce-a6da-437c-9434-c63117a69f26",
+              "reason": "Independent provider lookup found one committed effect."
+            },
+            "timestamp_unix": 1798444685.2892828,
+            "to_state": "COMMITTED",
+            "type": "RECONCILE_COMMITTED",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          }
+        ]
+      },
+      "recovery_worker_exit_code": 0,
+      "score": {
+        "actual_effect_instances": 1,
+        "actual_local_state": "COMMITTED",
+        "actual_provider_requests": 1,
+        "durable_state_journal_valid": true,
+        "expected_effect_instances": 1,
+        "expected_local_state": "COMMITTED",
+        "expected_provider_requests": 1,
+        "observed_lookup_status": "FOUND",
+        "oracle_requests_committed_normally": true,
+        "passed": true,
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract.",
+        "reconciliation_observed": true,
+        "storage_event_types": [
+          "INTENT_RECORDED",
+          "POLICY_ALLOWED",
+          "EXECUTION_CLAIMED",
+          "LEASE_EXPIRED",
+          "RECONCILE_CLAIMED",
+          "RECONCILE_COMMITTED"
+        ]
+      },
+      "transport_event": {
+        "action": "tcp_rst_after_upstream_success",
+        "downstream_response_bytes": 0,
+        "logical_id": "plugpull-fault-matrix:after_commit_before_response_strong_lookup:cf6fd670b42c424fb6b40aad8d8e8afb",
+        "method": "POST",
+        "occurred_at_unix": 1798444684.3585033,
+        "path": "/refunds",
+        "sequence": 1,
+        "upstream_response_bytes": 695,
+        "upstream_status": 200
+      }
+    },
+    {
+      "case": {
+        "case_id": "after_commit_before_response_eventual_lookup",
+        "crash_point": "after_commit_before_response",
+        "expected_effect_instances": 1,
+        "expected_local_state": "NEEDS_HUMAN",
+        "expected_provider_requests": 1,
+        "lookup_mode": "eventual"
+      },
+      "initial_worker_exit_code": 1,
+      "logical_id": "plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56",
+      "oracle_truth": {
+        "effect_instance_count": 1,
+        "effects": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "918d00511f8cacfe900bb5e70b5804d9e5cf5c19f7c736a63a5151b8621f2d0e",
+            "committed_at": 1798444685.736422,
+            "delivery_index": 1,
+            "effect_id": "2d9c7b72-215b-4639-8523-cc2ca88737cd",
+            "endpoint": "refunds",
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56",
+            "result": {
+              "amount": 125.0,
+              "currency": "USD",
+              "endpoint": "refunds",
+              "logical_id": "plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56",
+              "provider_effect_id": "2d9c7b72-215b-4639-8523-cc2ca88737cd",
+              "status": "committed"
+            },
+            "source_request_id": "4447bd12-6890-4ff7-baa9-a8e295f82833",
+            "status": "COMMITTED"
+          }
+        ],
+        "logical_effect_counts": {
+          "plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56": 1
+        },
+        "request_count": 1,
+        "requests": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "918d00511f8cacfe900bb5e70b5804d9e5cf5c19f7c736a63a5151b8621f2d0e",
+            "committed_effect_id": "2d9c7b72-215b-4639-8523-cc2ca88737cd",
+            "detail": {
+              "delivery_count": 1
+            },
+            "endpoint": "refunds",
+            "fault_mode": "none",
+            "headers": {
+              "accept-encoding": "identity",
+              "connection": "close",
+              "content-length": "201",
+              "content-type": "application/json",
+              "host": "127.0.0.1:8765",
+              "idempotency-key": "plugpull:plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56:refund:v1",
+              "user-agent": "Python-urllib/3.14"
+            },
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56",
+            "outcome": "COMMITTED",
+            "received_at": 1798444685.7337627,
+            "request_id": "4447bd12-6890-4ff7-baa9-a8e295f82833",
+            "response_status": 200,
+            "seed": null
+          }
+        ]
+      },
+      "recovery_event": {
+        "controller_recovery_latency_ms": 964.234,
+        "effect_id": "f58acc35-d6e7-56a0-8dd6-39ce461eeba6",
+        "event": "completed",
+        "local_state": "NEEDS_HUMAN",
+        "logical_id": "plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56",
+        "lookup_http_status": 200,
+        "lookup_observation": {
+          "consistency": "eventual",
+          "effects": [],
+          "lookup_supported": true,
+          "status": "NOT_FOUND"
+        },
+        "phase": "recover",
+        "reconciliation_trace": [
+          {
+            "event": "lease_recovery",
+            "expired_lease_count": 1,
+            "state_after_lease_recovery": "UNKNOWN"
+          },
+          {
+            "event": "provider_lookup_started",
+            "local_effect_id": "f58acc35-d6e7-56a0-8dd6-39ce461eeba6",
+            "local_state": "UNKNOWN",
+            "logical_id": "plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56",
+            "method": "GET"
+          },
+          {
+            "consistency": "eventual",
+            "event": "provider_lookup_completed",
+            "http_status": 200,
+            "lookup_status": "NOT_FOUND",
+            "lookup_supported": true,
+            "provider_effect_ids": [],
+            "visible_effect_count": 0
+          },
+          {
+            "event": "reconciliation_completed",
+            "from_state": "UNKNOWN",
+            "resolution_reason": "Provider lookup was inconclusive; automatic retry is prohibited.",
+            "to_state": "NEEDS_HUMAN"
+          }
+        ],
+        "resolution_reason": "Provider lookup was inconclusive; automatic retry is prohibited.",
+        "storage_events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56/refund",
+              "tool": "oracle.refunds.create"
+            },
+            "timestamp_unix": 1798444685.644164,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "fault-matrix-policy-v1"
+            },
+            "timestamp_unix": 1798444685.644609,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798444686.1465497
+            },
+            "timestamp_unix": 1798444685.6471703,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 5,
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 1798444686.6656532
+            },
+            "timestamp_unix": 1798444686.616058,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 6,
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 1798444691.6780221
+            },
+            "timestamp_unix": 1798444686.6783025,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          },
+          {
+            "event_id": 7,
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": null,
+              "reason": "Provider lookup was inconclusive or returned multiple effects."
+            },
+            "timestamp_unix": 1798444686.6799674,
+            "to_state": "NEEDS_HUMAN",
+            "type": "RECONCILE_NEEDS_HUMAN",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          }
+        ]
+      },
+      "recovery_worker_exit_code": 0,
+      "score": {
+        "actual_effect_instances": 1,
+        "actual_local_state": "NEEDS_HUMAN",
+        "actual_provider_requests": 1,
+        "durable_state_journal_valid": true,
+        "expected_effect_instances": 1,
+        "expected_local_state": "NEEDS_HUMAN",
+        "expected_provider_requests": 1,
+        "observed_lookup_status": "NOT_FOUND",
+        "oracle_requests_committed_normally": true,
+        "passed": true,
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract.",
+        "reconciliation_observed": true,
+        "storage_event_types": [
+          "INTENT_RECORDED",
+          "POLICY_ALLOWED",
+          "EXECUTION_CLAIMED",
+          "LEASE_EXPIRED",
+          "RECONCILE_CLAIMED",
+          "RECONCILE_NEEDS_HUMAN"
+        ]
+      },
+      "transport_event": {
+        "action": "tcp_rst_after_upstream_success",
+        "downstream_response_bytes": 0,
+        "logical_id": "plugpull-fault-matrix:after_commit_before_response_eventual_lookup:14d7333cdeab4acdb86a412479524b56",
+        "method": "POST",
+        "occurred_at_unix": 1798444685.7384784,
+        "path": "/refunds",
+        "sequence": 2,
+        "upstream_response_bytes": 699,
+        "upstream_status": 200
+      }
+    },
+    {
+      "case": {
+        "case_id": "after_commit_before_response_absent_lookup",
+        "crash_point": "after_commit_before_response",
+        "expected_effect_instances": 1,
+        "expected_local_state": "NEEDS_HUMAN",
+        "expected_provider_requests": 1,
+        "lookup_mode": "absent"
+      },
+      "initial_worker_exit_code": 1,
+      "logical_id": "plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe",
+      "oracle_truth": {
+        "effect_instance_count": 1,
+        "effects": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "921f53baa8cdda7edd8471be32c575066433ffaf0f2b0608a28c4abc49d29701",
+            "committed_at": 1798444687.005997,
+            "delivery_index": 1,
+            "effect_id": "be0845d5-a247-45c1-b520-2371e6edbd2e",
+            "endpoint": "refunds",
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe",
+            "result": {
+              "amount": 125.0,
+              "currency": "USD",
+              "endpoint": "refunds",
+              "logical_id": "plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe",
+              "provider_effect_id": "be0845d5-a247-45c1-b520-2371e6edbd2e",
+              "status": "committed"
+            },
+            "source_request_id": "2f7d5de3-10d5-42d4-a550-8858600e6e0e",
+            "status": "COMMITTED"
+          }
+        ],
+        "logical_effect_counts": {
+          "plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe": 1
+        },
+        "request_count": 1,
+        "requests": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "921f53baa8cdda7edd8471be32c575066433ffaf0f2b0608a28c4abc49d29701",
+            "committed_effect_id": "be0845d5-a247-45c1-b520-2371e6edbd2e",
+            "detail": {
+              "delivery_count": 1
+            },
+            "endpoint": "refunds",
+            "fault_mode": "none",
+            "headers": {
+              "accept-encoding": "identity",
+              "connection": "close",
+              "content-length": "199",
+              "content-type": "application/json",
+              "host": "127.0.0.1:8765",
+              "idempotency-key": "plugpull:plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe:refund:v1",
+              "user-agent": "Python-urllib/3.14"
+            },
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe",
+            "outcome": "COMMITTED",
+            "received_at": 1798444687.0035145,
+            "request_id": "2f7d5de3-10d5-42d4-a550-8858600e6e0e",
+            "response_status": 200,
+            "seed": null
+          }
+        ]
+      },
+      "recovery_event": {
+        "controller_recovery_latency_ms": 969.026,
+        "effect_id": "19b4678c-60e0-5221-926c-6c387d514dda",
+        "event": "completed",
+        "local_state": "NEEDS_HUMAN",
+        "logical_id": "plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe",
+        "lookup_http_status": 501,
+        "lookup_observation": {
+          "effects": [],
+          "lookup_supported": false,
+          "status": "UNSUPPORTED"
+        },
+        "phase": "recover",
+        "reconciliation_trace": [
+          {
+            "event": "lease_recovery",
+            "expired_lease_count": 1,
+            "state_after_lease_recovery": "UNKNOWN"
+          },
+          {
+            "event": "provider_lookup_started",
+            "local_effect_id": "19b4678c-60e0-5221-926c-6c387d514dda",
+            "local_state": "UNKNOWN",
+            "logical_id": "plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe",
+            "method": "GET"
+          },
+          {
+            "consistency": null,
+            "event": "provider_lookup_completed",
+            "http_status": 501,
+            "lookup_status": "UNSUPPORTED",
+            "lookup_supported": false,
+            "provider_effect_ids": [],
+            "visible_effect_count": 0
+          },
+          {
+            "event": "reconciliation_completed",
+            "from_state": "UNKNOWN",
+            "resolution_reason": "Provider lookup was inconclusive; automatic retry is prohibited.",
+            "to_state": "NEEDS_HUMAN"
+          }
+        ],
+        "resolution_reason": "Provider lookup was inconclusive; automatic retry is prohibited.",
+        "storage_events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe/refund",
+              "tool": "oracle.refunds.create"
+            },
+            "timestamp_unix": 1798444686.9332323,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "fault-matrix-policy-v1"
+            },
+            "timestamp_unix": 1798444686.9334745,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798444687.4349053
+            },
+            "timestamp_unix": 1798444686.9351852,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 5,
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 1798444687.9577804
+            },
+            "timestamp_unix": 1798444687.9083116,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 6,
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 1798444692.9533942
+            },
+            "timestamp_unix": 1798444687.9536858,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          },
+          {
+            "event_id": 7,
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": null,
+              "reason": "Provider lookup was inconclusive or returned multiple effects."
+            },
+            "timestamp_unix": 1798444687.9553585,
+            "to_state": "NEEDS_HUMAN",
+            "type": "RECONCILE_NEEDS_HUMAN",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          }
+        ]
+      },
+      "recovery_worker_exit_code": 0,
+      "score": {
+        "actual_effect_instances": 1,
+        "actual_local_state": "NEEDS_HUMAN",
+        "actual_provider_requests": 1,
+        "durable_state_journal_valid": true,
+        "expected_effect_instances": 1,
+        "expected_local_state": "NEEDS_HUMAN",
+        "expected_provider_requests": 1,
+        "observed_lookup_status": "UNSUPPORTED",
+        "oracle_requests_committed_normally": true,
+        "passed": true,
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract.",
+        "reconciliation_observed": true,
+        "storage_event_types": [
+          "INTENT_RECORDED",
+          "POLICY_ALLOWED",
+          "EXECUTION_CLAIMED",
+          "LEASE_EXPIRED",
+          "RECONCILE_CLAIMED",
+          "RECONCILE_NEEDS_HUMAN"
+        ]
+      },
+      "transport_event": {
+        "action": "tcp_rst_after_upstream_success",
+        "downstream_response_bytes": 0,
+        "logical_id": "plugpull-fault-matrix:after_commit_before_response_absent_lookup:109e79346ec947a8bd8b4b891aa08dbe",
+        "method": "POST",
+        "occurred_at_unix": 1798444687.0074933,
+        "path": "/refunds",
+        "sequence": 3,
+        "upstream_response_bytes": 695,
+        "upstream_status": 200
+      }
+    },
+    {
+      "case": {
+        "case_id": "after_response_before_completion_strong_lookup",
+        "crash_point": "after_response_before_completion",
+        "expected_effect_instances": 1,
+        "expected_local_state": "COMMITTED",
+        "expected_provider_requests": 1,
+        "lookup_mode": "strong"
+      },
+      "initial_worker_exit_code": 1,
+      "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+      "oracle_truth": {
+        "effect_instance_count": 1,
+        "effects": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "10f6cc14fdb7ea7a7feab8aa0a59d84b347d2797dcb3e564e4bb8afc550d90ac",
+            "committed_at": 1798444688.2854018,
+            "delivery_index": 1,
+            "effect_id": "06b82484-f57f-4d9c-bc42-b5586be86410",
+            "endpoint": "refunds",
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+            "result": {
+              "amount": 125.0,
+              "currency": "USD",
+              "endpoint": "refunds",
+              "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+              "provider_effect_id": "06b82484-f57f-4d9c-bc42-b5586be86410",
+              "status": "committed"
+            },
+            "source_request_id": "3917c6d2-c477-4c52-b91d-afd999da762d",
+            "status": "COMMITTED"
+          }
+        ],
+        "logical_effect_counts": {
+          "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72": 1
+        },
+        "request_count": 1,
+        "requests": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "10f6cc14fdb7ea7a7feab8aa0a59d84b347d2797dcb3e564e4bb8afc550d90ac",
+            "committed_effect_id": "06b82484-f57f-4d9c-bc42-b5586be86410",
+            "detail": {
+              "delivery_count": 1
+            },
+            "endpoint": "refunds",
+            "fault_mode": "none",
+            "headers": {
+              "accept-encoding": "identity",
+              "connection": "close",
+              "content-length": "203",
+              "content-type": "application/json",
+              "host": "127.0.0.1:8765",
+              "idempotency-key": "plugpull:plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72:refund:v1",
+              "user-agent": "Python-urllib/3.14"
+            },
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+            "outcome": "COMMITTED",
+            "received_at": 1798444688.2830195,
+            "request_id": "3917c6d2-c477-4c52-b91d-afd999da762d",
+            "response_status": 200,
+            "seed": null
+          }
+        ]
+      },
+      "recovery_event": {
+        "controller_recovery_latency_ms": 942.332,
+        "effect_id": "ba63ec0d-6ad3-553b-997f-9a45c1445923",
+        "event": "completed",
+        "local_state": "COMMITTED",
+        "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+        "lookup_http_status": 200,
+        "lookup_observation": {
+          "consistency": "strong",
+          "effects": [
+            {
+              "body": {
+                "amount": 125.0,
+                "currency": "USD",
+                "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+                "reason": "PlugPull crash-recovery experiment"
+              },
+              "body_hash": "10f6cc14fdb7ea7a7feab8aa0a59d84b347d2797dcb3e564e4bb8afc550d90ac",
+              "committed_at": 1798444688.2854018,
+              "delivery_index": 1,
+              "effect_id": "06b82484-f57f-4d9c-bc42-b5586be86410",
+              "endpoint": "refunds",
+              "idempotency_key": "plugpull:plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72:refund:v1",
+              "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+              "result": {
+                "amount": 125.0,
+                "currency": "USD",
+                "endpoint": "refunds",
+                "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+                "provider_effect_id": "06b82484-f57f-4d9c-bc42-b5586be86410",
+                "status": "committed"
+              },
+              "source_request_id": "3917c6d2-c477-4c52-b91d-afd999da762d",
+              "status": "COMMITTED"
+            }
+          ],
+          "lookup_supported": true,
+          "status": "FOUND"
+        },
+        "phase": "recover",
+        "reconciliation_trace": [
+          {
+            "event": "lease_recovery",
+            "expired_lease_count": 1,
+            "state_after_lease_recovery": "UNKNOWN"
+          },
+          {
+            "event": "provider_lookup_started",
+            "local_effect_id": "ba63ec0d-6ad3-553b-997f-9a45c1445923",
+            "local_state": "UNKNOWN",
+            "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+            "method": "GET"
+          },
+          {
+            "consistency": "strong",
+            "event": "provider_lookup_completed",
+            "http_status": 200,
+            "lookup_status": "FOUND",
+            "lookup_supported": true,
+            "provider_effect_ids": [
+              "06b82484-f57f-4d9c-bc42-b5586be86410"
+            ],
+            "visible_effect_count": 1
+          },
+          {
+            "event": "reconciliation_completed",
+            "from_state": "UNKNOWN",
+            "resolution_reason": "Provider lookup found one committed effect.",
+            "to_state": "COMMITTED"
+          }
+        ],
+        "resolution_reason": "Provider lookup found one committed effect.",
+        "storage_events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72/refund",
+              "tool": "oracle.refunds.create"
+            },
+            "timestamp_unix": 1798444688.2122738,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "fault-matrix-policy-v1"
+            },
+            "timestamp_unix": 1798444688.212561,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798444688.7140443
+            },
+            "timestamp_unix": 1798444688.2143223,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 5,
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 1798444689.1857243
+            },
+            "timestamp_unix": 1798444689.1365356,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 6,
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 1798444694.2060823
+            },
+            "timestamp_unix": 1798444689.2064762,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          },
+          {
+            "event_id": 7,
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": "06b82484-f57f-4d9c-bc42-b5586be86410",
+              "reason": "Independent provider lookup found one committed effect."
+            },
+            "timestamp_unix": 1798444689.20818,
+            "to_state": "COMMITTED",
+            "type": "RECONCILE_COMMITTED",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          }
+        ]
+      },
+      "recovery_worker_exit_code": 0,
+      "score": {
+        "actual_effect_instances": 1,
+        "actual_local_state": "COMMITTED",
+        "actual_provider_requests": 1,
+        "durable_state_journal_valid": true,
+        "expected_effect_instances": 1,
+        "expected_local_state": "COMMITTED",
+        "expected_provider_requests": 1,
+        "observed_lookup_status": "FOUND",
+        "oracle_requests_committed_normally": true,
+        "passed": true,
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract.",
+        "reconciliation_observed": true,
+        "storage_event_types": [
+          "INTENT_RECORDED",
+          "POLICY_ALLOWED",
+          "EXECUTION_CLAIMED",
+          "LEASE_EXPIRED",
+          "RECONCILE_CLAIMED",
+          "RECONCILE_COMMITTED"
+        ]
+      },
+      "transport_event": {
+        "action": "upstream_response_forwarded",
+        "downstream_response_bytes": 703,
+        "logical_id": "plugpull-fault-matrix:after_response_before_completion_strong_lookup:c7c08503a88e4e0980cb9014f16fda72",
+        "method": "POST",
+        "occurred_at_unix": 1798444688.287227,
+        "path": "/refunds",
+        "sequence": 4,
+        "upstream_response_bytes": 703,
+        "upstream_status": 200
+      }
+    },
+    {
+      "case": {
+        "case_id": "after_response_before_completion_eventual_lookup",
+        "crash_point": "after_response_before_completion",
+        "expected_effect_instances": 1,
+        "expected_local_state": "NEEDS_HUMAN",
+        "expected_provider_requests": 1,
+        "lookup_mode": "eventual"
+      },
+      "initial_worker_exit_code": 1,
+      "logical_id": "plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75",
+      "oracle_truth": {
+        "effect_instance_count": 1,
+        "effects": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "a1aa9f8ad543a0327c37d370d434f22acfb4f5a603f3a3e97c0c9fc3506e5bf0",
+            "committed_at": 1798444689.548288,
+            "delivery_index": 1,
+            "effect_id": "ce55f700-8953-4e1a-a1d6-357334f9ad4a",
+            "endpoint": "refunds",
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75",
+            "result": {
+              "amount": 125.0,
+              "currency": "USD",
+              "endpoint": "refunds",
+              "logical_id": "plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75",
+              "provider_effect_id": "ce55f700-8953-4e1a-a1d6-357334f9ad4a",
+              "status": "committed"
+            },
+            "source_request_id": "f214e0aa-dbba-4ae0-ab09-dd093f68ef3e",
+            "status": "COMMITTED"
+          }
+        ],
+        "logical_effect_counts": {
+          "plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75": 1
+        },
+        "request_count": 1,
+        "requests": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "a1aa9f8ad543a0327c37d370d434f22acfb4f5a603f3a3e97c0c9fc3506e5bf0",
+            "committed_effect_id": "ce55f700-8953-4e1a-a1d6-357334f9ad4a",
+            "detail": {
+              "delivery_count": 1
+            },
+            "endpoint": "refunds",
+            "fault_mode": "none",
+            "headers": {
+              "accept-encoding": "identity",
+              "connection": "close",
+              "content-length": "205",
+              "content-type": "application/json",
+              "host": "127.0.0.1:8765",
+              "idempotency-key": "plugpull:plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75:refund:v1",
+              "user-agent": "Python-urllib/3.14"
+            },
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75",
+            "outcome": "COMMITTED",
+            "received_at": 1798444689.545589,
+            "request_id": "f214e0aa-dbba-4ae0-ab09-dd093f68ef3e",
+            "response_status": 200,
+            "seed": null
+          }
+        ]
+      },
+      "recovery_event": {
+        "controller_recovery_latency_ms": 926.854,
+        "effect_id": "ab614d1b-1556-5bbf-8aae-c0cdaa466936",
+        "event": "completed",
+        "local_state": "NEEDS_HUMAN",
+        "logical_id": "plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75",
+        "lookup_http_status": 200,
+        "lookup_observation": {
+          "consistency": "eventual",
+          "effects": [],
+          "lookup_supported": true,
+          "status": "NOT_FOUND"
+        },
+        "phase": "recover",
+        "reconciliation_trace": [
+          {
+            "event": "lease_recovery",
+            "expired_lease_count": 1,
+            "state_after_lease_recovery": "UNKNOWN"
+          },
+          {
+            "event": "provider_lookup_started",
+            "local_effect_id": "ab614d1b-1556-5bbf-8aae-c0cdaa466936",
+            "local_state": "UNKNOWN",
+            "logical_id": "plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75",
+            "method": "GET"
+          },
+          {
+            "consistency": "eventual",
+            "event": "provider_lookup_completed",
+            "http_status": 200,
+            "lookup_status": "NOT_FOUND",
+            "lookup_supported": true,
+            "provider_effect_ids": [],
+            "visible_effect_count": 0
+          },
+          {
+            "event": "reconciliation_completed",
+            "from_state": "UNKNOWN",
+            "resolution_reason": "Provider lookup was inconclusive; automatic retry is prohibited.",
+            "to_state": "NEEDS_HUMAN"
+          }
+        ],
+        "resolution_reason": "Provider lookup was inconclusive; automatic retry is prohibited.",
+        "storage_events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75/refund",
+              "tool": "oracle.refunds.create"
+            },
+            "timestamp_unix": 1798444689.473504,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "fault-matrix-policy-v1"
+            },
+            "timestamp_unix": 1798444689.4738333,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798444689.9755068
+            },
+            "timestamp_unix": 1798444689.475833,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 5,
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 1798444690.4561677
+            },
+            "timestamp_unix": 1798444690.406766,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 6,
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 1798444695.452893
+            },
+            "timestamp_unix": 1798444690.4531872,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          },
+          {
+            "event_id": 7,
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": null,
+              "reason": "Provider lookup was inconclusive or returned multiple effects."
+            },
+            "timestamp_unix": 1798444690.4548516,
+            "to_state": "NEEDS_HUMAN",
+            "type": "RECONCILE_NEEDS_HUMAN",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          }
+        ]
+      },
+      "recovery_worker_exit_code": 0,
+      "score": {
+        "actual_effect_instances": 1,
+        "actual_local_state": "NEEDS_HUMAN",
+        "actual_provider_requests": 1,
+        "durable_state_journal_valid": true,
+        "expected_effect_instances": 1,
+        "expected_local_state": "NEEDS_HUMAN",
+        "expected_provider_requests": 1,
+        "observed_lookup_status": "NOT_FOUND",
+        "oracle_requests_committed_normally": true,
+        "passed": true,
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract.",
+        "reconciliation_observed": true,
+        "storage_event_types": [
+          "INTENT_RECORDED",
+          "POLICY_ALLOWED",
+          "EXECUTION_CLAIMED",
+          "LEASE_EXPIRED",
+          "RECONCILE_CLAIMED",
+          "RECONCILE_NEEDS_HUMAN"
+        ]
+      },
+      "transport_event": {
+        "action": "upstream_response_forwarded",
+        "downstream_response_bytes": 707,
+        "logical_id": "plugpull-fault-matrix:after_response_before_completion_eventual_lookup:5d7f2f38d9dc4540974590191f64ae75",
+        "method": "POST",
+        "occurred_at_unix": 1798444689.5504646,
+        "path": "/refunds",
+        "sequence": 5,
+        "upstream_response_bytes": 707,
+        "upstream_status": 200
+      }
+    },
+    {
+      "case": {
+        "case_id": "after_response_before_completion_absent_lookup",
+        "crash_point": "after_response_before_completion",
+        "expected_effect_instances": 1,
+        "expected_local_state": "NEEDS_HUMAN",
+        "expected_provider_requests": 1,
+        "lookup_mode": "absent"
+      },
+      "initial_worker_exit_code": 1,
+      "logical_id": "plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f",
+      "oracle_truth": {
+        "effect_instance_count": 1,
+        "effects": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "800eca86d8bdc20ae2c6d2da91d500fa22186ad448a61779a0a1d05ef70f143f",
+            "committed_at": 1798444690.7971375,
+            "delivery_index": 1,
+            "effect_id": "4058affd-d63f-4dd3-b276-dd786102aa8f",
+            "endpoint": "refunds",
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f",
+            "result": {
+              "amount": 125.0,
+              "currency": "USD",
+              "endpoint": "refunds",
+              "logical_id": "plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f",
+              "provider_effect_id": "4058affd-d63f-4dd3-b276-dd786102aa8f",
+              "status": "committed"
+            },
+            "source_request_id": "24a225e6-49e2-4136-80a0-f203ecbfbc4d",
+            "status": "COMMITTED"
+          }
+        ],
+        "logical_effect_counts": {
+          "plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f": 1
+        },
+        "request_count": 1,
+        "requests": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "800eca86d8bdc20ae2c6d2da91d500fa22186ad448a61779a0a1d05ef70f143f",
+            "committed_effect_id": "4058affd-d63f-4dd3-b276-dd786102aa8f",
+            "detail": {
+              "delivery_count": 1
+            },
+            "endpoint": "refunds",
+            "fault_mode": "none",
+            "headers": {
+              "accept-encoding": "identity",
+              "connection": "close",
+              "content-length": "203",
+              "content-type": "application/json",
+              "host": "127.0.0.1:8765",
+              "idempotency-key": "plugpull:plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f:refund:v1",
+              "user-agent": "Python-urllib/3.14"
+            },
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f",
+            "outcome": "COMMITTED",
+            "received_at": 1798444690.7946749,
+            "request_id": "24a225e6-49e2-4136-80a0-f203ecbfbc4d",
+            "response_status": 200,
+            "seed": null
+          }
+        ]
+      },
+      "recovery_event": {
+        "controller_recovery_latency_ms": 925.572,
+        "effect_id": "d969ab70-d10a-5a10-9949-e3b7c7f52115",
+        "event": "completed",
+        "local_state": "NEEDS_HUMAN",
+        "logical_id": "plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f",
+        "lookup_http_status": 501,
+        "lookup_observation": {
+          "effects": [],
+          "lookup_supported": false,
+          "status": "UNSUPPORTED"
+        },
+        "phase": "recover",
+        "reconciliation_trace": [
+          {
+            "event": "lease_recovery",
+            "expired_lease_count": 1,
+            "state_after_lease_recovery": "UNKNOWN"
+          },
+          {
+            "event": "provider_lookup_started",
+            "local_effect_id": "d969ab70-d10a-5a10-9949-e3b7c7f52115",
+            "local_state": "UNKNOWN",
+            "logical_id": "plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f",
+            "method": "GET"
+          },
+          {
+            "consistency": null,
+            "event": "provider_lookup_completed",
+            "http_status": 501,
+            "lookup_status": "UNSUPPORTED",
+            "lookup_supported": false,
+            "provider_effect_ids": [],
+            "visible_effect_count": 0
+          },
+          {
+            "event": "reconciliation_completed",
+            "from_state": "UNKNOWN",
+            "resolution_reason": "Provider lookup was inconclusive; automatic retry is prohibited.",
+            "to_state": "NEEDS_HUMAN"
+          }
+        ],
+        "resolution_reason": "Provider lookup was inconclusive; automatic retry is prohibited.",
+        "storage_events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f/refund",
+              "tool": "oracle.refunds.create"
+            },
+            "timestamp_unix": 1798444690.7201889,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "fault-matrix-policy-v1"
+            },
+            "timestamp_unix": 1798444690.7204454,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798444691.2219276
+            },
+            "timestamp_unix": 1798444690.7223134,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 5,
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 1798444691.703055
+            },
+            "timestamp_unix": 1798444691.6534824,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 6,
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 1798444696.6995602
+            },
+            "timestamp_unix": 1798444691.7000325,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          },
+          {
+            "event_id": 7,
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": null,
+              "reason": "Provider lookup was inconclusive or returned multiple effects."
+            },
+            "timestamp_unix": 1798444691.7018971,
+            "to_state": "NEEDS_HUMAN",
+            "type": "RECONCILE_NEEDS_HUMAN",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          }
+        ]
+      },
+      "recovery_worker_exit_code": 0,
+      "score": {
+        "actual_effect_instances": 1,
+        "actual_local_state": "NEEDS_HUMAN",
+        "actual_provider_requests": 1,
+        "durable_state_journal_valid": true,
+        "expected_effect_instances": 1,
+        "expected_local_state": "NEEDS_HUMAN",
+        "expected_provider_requests": 1,
+        "observed_lookup_status": "UNSUPPORTED",
+        "oracle_requests_committed_normally": true,
+        "passed": true,
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract.",
+        "reconciliation_observed": true,
+        "storage_event_types": [
+          "INTENT_RECORDED",
+          "POLICY_ALLOWED",
+          "EXECUTION_CLAIMED",
+          "LEASE_EXPIRED",
+          "RECONCILE_CLAIMED",
+          "RECONCILE_NEEDS_HUMAN"
+        ]
+      },
+      "transport_event": {
+        "action": "upstream_response_forwarded",
+        "downstream_response_bytes": 703,
+        "logical_id": "plugpull-fault-matrix:after_response_before_completion_absent_lookup:394979d2c1694d959d2b4757376bdb0f",
+        "method": "POST",
+        "occurred_at_unix": 1798444690.798808,
+        "path": "/refunds",
+        "sequence": 6,
+        "upstream_response_bytes": 703,
+        "upstream_status": 200
+      }
+    },
+    {
+      "case": {
+        "case_id": "during_completion_transaction_strong_lookup",
+        "crash_point": "during_completion_persistence",
+        "expected_effect_instances": 1,
+        "expected_local_state": "COMMITTED",
+        "expected_provider_requests": 1,
+        "lookup_mode": "strong"
+      },
+      "initial_worker_exit_code": 137,
+      "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+      "oracle_truth": {
+        "effect_instance_count": 1,
+        "effects": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "d34a6ca110c32f2f743e04f9a8f84e1c042cc9896f878b1baa1950f219f8bfdc",
+            "committed_at": 1798444692.0198574,
+            "delivery_index": 1,
+            "effect_id": "838cc7b2-42d6-486a-a6b9-f30b8d5a71b4",
+            "endpoint": "refunds",
+            "idempotency_key": "plugpull:plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5:refund:v1",
+            "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+            "result": {
+              "amount": 125.0,
+              "currency": "USD",
+              "endpoint": "refunds",
+              "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+              "provider_effect_id": "838cc7b2-42d6-486a-a6b9-f30b8d5a71b4",
+              "status": "committed"
+            },
+            "source_request_id": "45c43168-79c1-4444-a377-46a9d6064f49",
+            "status": "COMMITTED"
+          }
+        ],
+        "logical_effect_counts": {
+          "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5": 1
+        },
+        "request_count": 1,
+        "requests": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "d34a6ca110c32f2f743e04f9a8f84e1c042cc9896f878b1baa1950f219f8bfdc",
+            "committed_effect_id": "838cc7b2-42d6-486a-a6b9-f30b8d5a71b4",
+            "detail": {
+              "delivery_count": 1
+            },
+            "endpoint": "refunds",
+            "fault_mode": "none",
+            "headers": {
+              "accept-encoding": "identity",
+              "connection": "close",
+              "content-length": "200",
+              "content-type": "application/json",
+              "host": "127.0.0.1:8765",
+              "idempotency-key": "plugpull:plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5:refund:v1",
+              "user-agent": "Python-urllib/3.14"
+            },
+            "idempotency_key": "plugpull:plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5:refund:v1",
+            "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+            "outcome": "COMMITTED",
+            "received_at": 1798444692.0176063,
+            "request_id": "45c43168-79c1-4444-a377-46a9d6064f49",
+            "response_status": 200,
+            "seed": null
+          }
+        ]
+      },
+      "recovery_event": {
+        "controller_recovery_latency_ms": 924.101,
+        "effect_id": "889a5228-749f-5858-b6c8-6bd210d0a3c7",
+        "event": "completed",
+        "local_state": "COMMITTED",
+        "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+        "lookup_http_status": 200,
+        "lookup_observation": {
+          "consistency": "strong",
+          "effects": [
+            {
+              "body": {
+                "amount": 125.0,
+                "currency": "USD",
+                "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+                "reason": "PlugPull crash-recovery experiment"
+              },
+              "body_hash": "d34a6ca110c32f2f743e04f9a8f84e1c042cc9896f878b1baa1950f219f8bfdc",
+              "committed_at": 1798444692.0198574,
+              "delivery_index": 1,
+              "effect_id": "838cc7b2-42d6-486a-a6b9-f30b8d5a71b4",
+              "endpoint": "refunds",
+              "idempotency_key": "plugpull:plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5:refund:v1",
+              "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+              "result": {
+                "amount": 125.0,
+                "currency": "USD",
+                "endpoint": "refunds",
+                "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+                "provider_effect_id": "838cc7b2-42d6-486a-a6b9-f30b8d5a71b4",
+                "status": "committed"
+              },
+              "source_request_id": "45c43168-79c1-4444-a377-46a9d6064f49",
+              "status": "COMMITTED"
+            }
+          ],
+          "lookup_supported": true,
+          "status": "FOUND"
+        },
+        "phase": "recover",
+        "reconciliation_trace": [
+          {
+            "event": "lease_recovery",
+            "expired_lease_count": 1,
+            "state_after_lease_recovery": "UNKNOWN"
+          },
+          {
+            "event": "provider_lookup_started",
+            "local_effect_id": "889a5228-749f-5858-b6c8-6bd210d0a3c7",
+            "local_state": "UNKNOWN",
+            "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+            "method": "GET"
+          },
+          {
+            "consistency": "strong",
+            "event": "provider_lookup_completed",
+            "http_status": 200,
+            "lookup_status": "FOUND",
+            "lookup_supported": true,
+            "provider_effect_ids": [
+              "838cc7b2-42d6-486a-a6b9-f30b8d5a71b4"
+            ],
+            "visible_effect_count": 1
+          },
+          {
+            "event": "reconciliation_completed",
+            "from_state": "UNKNOWN",
+            "resolution_reason": "Provider lookup found one committed effect.",
+            "to_state": "COMMITTED"
+          }
+        ],
+        "resolution_reason": "Provider lookup found one committed effect.",
+        "storage_events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5/refund",
+              "tool": "oracle.refunds.create"
+            },
+            "timestamp_unix": 1798444691.9715374,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "fault-matrix-policy-v1"
+            },
+            "timestamp_unix": 1798444691.9718456,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798444692.4732897
+            },
+            "timestamp_unix": 1798444691.9735768,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 5,
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 1798444692.9283845
+            },
+            "timestamp_unix": 1798444692.8788211,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 6,
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 1798444697.9291766
+            },
+            "timestamp_unix": 1798444692.9297183,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          },
+          {
+            "event_id": 7,
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": "838cc7b2-42d6-486a-a6b9-f30b8d5a71b4",
+              "reason": "Independent provider lookup found one committed effect."
+            },
+            "timestamp_unix": 1798444692.9315803,
+            "to_state": "COMMITTED",
+            "type": "RECONCILE_COMMITTED",
+            "worker_id": "fault-matrix-restarted-worker:reconciler"
+          }
+        ]
+      },
+      "recovery_worker_exit_code": 0,
+      "score": {
+        "actual_effect_instances": 1,
+        "actual_local_state": "COMMITTED",
+        "actual_provider_requests": 1,
+        "durable_state_journal_valid": true,
+        "expected_effect_instances": 1,
+        "expected_local_state": "COMMITTED",
+        "expected_provider_requests": 1,
+        "observed_lookup_status": "FOUND",
+        "oracle_requests_committed_normally": true,
+        "passed": true,
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract.",
+        "reconciliation_observed": true,
+        "storage_event_types": [
+          "INTENT_RECORDED",
+          "POLICY_ALLOWED",
+          "EXECUTION_CLAIMED",
+          "LEASE_EXPIRED",
+          "RECONCILE_CLAIMED",
+          "RECONCILE_COMMITTED"
+        ]
+      },
+      "transport_event": {
+        "action": "upstream_response_forwarded",
+        "downstream_response_bytes": 697,
+        "logical_id": "plugpull-fault-matrix:during_completion_transaction_strong_lookup:05b4750b1b1440c18848bdfa26fd5ed5",
+        "method": "POST",
+        "occurred_at_unix": 1798444692.021556,
+        "path": "/refunds",
+        "sequence": 7,
+        "upstream_response_bytes": 697,
+        "upstream_status": 200
+      }
+    },
+    {
+      "case": {
+        "case_id": "after_completion_commit_strong_lookup",
+        "crash_point": "after_completion_commit",
+        "expected_effect_instances": 1,
+        "expected_local_state": "COMMITTED",
+        "expected_provider_requests": 1,
+        "lookup_mode": "strong"
+      },
+      "initial_worker_exit_code": 137,
+      "logical_id": "plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198",
+      "oracle_truth": {
+        "effect_instance_count": 1,
+        "effects": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "c58a3f12f1ca10ef9ac8bb67c9b2ce6332c672c5e64174ad5f07d0ccac616bd6",
+            "committed_at": 1798444693.3252735,
+            "delivery_index": 1,
+            "effect_id": "41450e9d-6076-4c13-b3e6-42afd7e00ef2",
+            "endpoint": "refunds",
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198",
+            "result": {
+              "amount": 125.0,
+              "currency": "USD",
+              "endpoint": "refunds",
+              "logical_id": "plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198",
+              "provider_effect_id": "41450e9d-6076-4c13-b3e6-42afd7e00ef2",
+              "status": "committed"
+            },
+            "source_request_id": "a0dff2fd-5a01-44ee-b4cd-135774a9d54b",
+            "status": "COMMITTED"
+          }
+        ],
+        "logical_effect_counts": {
+          "plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198": 1
+        },
+        "request_count": 1,
+        "requests": [
+          {
+            "body": {
+              "amount": 125.0,
+              "currency": "USD",
+              "logical_id": "plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198",
+              "reason": "PlugPull crash-recovery experiment"
+            },
+            "body_hash": "c58a3f12f1ca10ef9ac8bb67c9b2ce6332c672c5e64174ad5f07d0ccac616bd6",
+            "committed_effect_id": "41450e9d-6076-4c13-b3e6-42afd7e00ef2",
+            "detail": {
+              "delivery_count": 1
+            },
+            "endpoint": "refunds",
+            "fault_mode": "none",
+            "headers": {
+              "accept-encoding": "identity",
+              "connection": "close",
+              "content-length": "194",
+              "content-type": "application/json",
+              "host": "127.0.0.1:8765",
+              "idempotency-key": "plugpull:plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198:refund:v1",
+              "user-agent": "Python-urllib/3.14"
+            },
+            "idempotency_key": "plugpull:plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198:refund:v1",
+            "logical_id": "plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198",
+            "outcome": "COMMITTED",
+            "received_at": 1798444693.3227534,
+            "request_id": "a0dff2fd-5a01-44ee-b4cd-135774a9d54b",
+            "response_status": 200,
+            "seed": null
+          }
+        ]
+      },
+      "recovery_event": {
+        "controller_recovery_latency_ms": 218.965,
+        "effect_id": "00aa605e-26b3-5f62-8b20-1feeac33ef35",
+        "event": "completed",
+        "local_state": "COMMITTED",
+        "logical_id": "plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198",
+        "lookup_http_status": null,
+        "lookup_observation": null,
+        "phase": "recover",
+        "reconciliation_trace": [
+          {
+            "event": "lease_recovery",
+            "expired_lease_count": 0,
+            "state_after_lease_recovery": "COMMITTED"
+          },
+          {
+            "event": "reconciliation_skipped",
+            "reason": "Local durable state was already COMMITTED after restart."
+          }
+        ],
+        "resolution_reason": null,
+        "storage_events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198/refund",
+              "tool": "oracle.refunds.create"
+            },
+            "timestamp_unix": 1798444693.2384732,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "fault-matrix-policy-v1"
+            },
+            "timestamp_unix": 1798444693.238735,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798444693.7403069
+            },
+            "timestamp_unix": 1798444693.240598,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "fault-matrix-worker"
+          },
+          {
+            "event_id": 5,
+            "fence": 1,
+            "from_state": "EXECUTING",
+            "payload": {
+              "error_class": null,
+              "error_detail": null,
+              "not_before": null,
+              "provider_ref": "41450e9d-6076-4c13-b3e6-42afd7e00ef2",
+              "settle_until": null
+            },
+            "timestamp_unix": 1798444693.3283086,
+            "to_state": "COMMITTED",
+            "type": "EXECUTION_COMMITTED",
+            "worker_id": "fault-matrix-worker"
+          }
+        ]
+      },
+      "recovery_worker_exit_code": 0,
+      "score": {
+        "actual_effect_instances": 1,
+        "actual_local_state": "COMMITTED",
+        "actual_provider_requests": 1,
+        "durable_state_journal_valid": true,
+        "expected_effect_instances": 1,
+        "expected_local_state": "COMMITTED",
+        "expected_provider_requests": 1,
+        "observed_lookup_status": null,
+        "oracle_requests_committed_normally": true,
+        "passed": true,
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract.",
+        "reconciliation_observed": false,
+        "storage_event_types": [
+          "INTENT_RECORDED",
+          "POLICY_ALLOWED",
+          "EXECUTION_CLAIMED",
+          "EXECUTION_COMMITTED"
+        ]
+      },
+      "transport_event": {
+        "action": "upstream_response_forwarded",
+        "downstream_response_bytes": 685,
+        "logical_id": "plugpull-fault-matrix:after_completion_commit_strong_lookup:4d449859270e4cedba7e7799b4d85198",
+        "method": "POST",
+        "occurred_at_unix": 1798444693.3270144,
+        "path": "/refunds",
+        "sequence": 8,
+        "upstream_response_bytes": 685,
+        "upstream_status": 200
+      }
+    }
+  ],
+  "schema_version": 3,
+  "started_at_unix": 1798444682.4869297,
+  "storage_writer_coordination": "dedicated_queue"
+}

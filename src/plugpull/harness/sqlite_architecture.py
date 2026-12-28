@@ -29,9 +29,9 @@ from plugpull.harness.scaling import (
 from plugpull.storage.sqlite import SQLiteStorage
 
 ConnectionMode = Literal["ephemeral", "thread_local"]
-WriterCoordinationMode = Literal["sqlite_native", "process_gate"]
+WriterCoordinationMode = Literal["sqlite_native", "process_gate", "dedicated_queue"]
 _CONNECTION_MODES = {"ephemeral", "thread_local"}
-_WRITER_COORDINATION_MODES = {"sqlite_native", "process_gate"}
+_WRITER_COORDINATION_MODES = {"sqlite_native", "process_gate", "dedicated_queue"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,7 +48,10 @@ class SQLiteArchitectureBenchmarkConfig:
     writer_coordination_modes: tuple[WriterCoordinationMode, ...] = (
         "sqlite_native",
         "process_gate",
+        "dedicated_queue",
     )
+    writer_queue_capacity: int = 128
+    writer_queue_admission_timeout_seconds: float = 30.0
     sqlite_busy_timeout_ms: int = 30_000
     seed: int = 20261228
     lease_ttl_seconds: float = 30.0
@@ -91,6 +94,7 @@ class SQLiteArchitectureBenchmarkConfig:
             ("operations_per_worker", self.operations_per_worker, 1),
             ("startup_samples", self.startup_samples, 1),
             ("sqlite_busy_timeout_ms", self.sqlite_busy_timeout_ms, 0),
+            ("writer_queue_capacity", self.writer_queue_capacity, 1),
         ):
             if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
                 raise ValueError(f"{name} must be an integer greater than or equal to {minimum}")
@@ -102,6 +106,11 @@ class SQLiteArchitectureBenchmarkConfig:
             raise ValueError("warmup_operations_per_worker must be a non-negative integer")
         if isinstance(self.seed, bool) or not isinstance(self.seed, int):
             raise ValueError("seed must be an integer")
+        if (
+            not math.isfinite(self.writer_queue_admission_timeout_seconds)
+            or self.writer_queue_admission_timeout_seconds <= 0
+        ):
+            raise ValueError("writer queue admission timeout must be finite and positive")
         if not math.isfinite(self.lease_ttl_seconds) or self.lease_ttl_seconds <= 0:
             raise ValueError("lease_ttl_seconds must be finite and positive")
         if not math.isfinite(self.http_timeout_seconds) or self.http_timeout_seconds <= 0:
@@ -150,6 +159,8 @@ def _run_strategy_level(
     benchmark_id: str,
     connection_mode: ConnectionMode,
     writer_coordination: WriterCoordinationMode,
+    writer_queue_capacity: int,
+    writer_queue_admission_timeout_seconds: float,
     concurrency: int,
 ) -> dict[str, Any]:
     strategy = _strategy_name(connection_mode, writer_coordination)
@@ -162,6 +173,8 @@ def _run_strategy_level(
         settle_window_seconds=0.0,
         connection_mode=connection_mode,
         writer_coordination=writer_coordination,
+        writer_queue_capacity=writer_queue_capacity,
+        writer_queue_admission_timeout_seconds=writer_queue_admission_timeout_seconds,
     )
     matrix_config = _matrix_config(base, run_root)
     strategy_benchmark_id = f"{benchmark_id}:{strategy}"
@@ -312,6 +325,10 @@ def run_sqlite_architecture_benchmark(
                     benchmark_id=benchmark_id,
                     connection_mode=connection_mode,
                     writer_coordination=writer_coordination,
+                    writer_queue_capacity=config.writer_queue_capacity,
+                    writer_queue_admission_timeout_seconds=(
+                        config.writer_queue_admission_timeout_seconds
+                    ),
                     concurrency=concurrency,
                 )
             )
@@ -370,6 +387,14 @@ def run_sqlite_architecture_benchmark(
             "process_gate": (
                 "Serialize writer transactions with one process-local gate before acquiring "
                 "SQLite's writer reservation. This gate does not coordinate other processes."
+            ),
+            "dedicated_queue": (
+                "Submit bounded transaction commands to one dedicated writer thread and one "
+                "writer-owned SQLite connection. Transaction ownership is FIFO from BEGIN "
+                "through COMMIT/ROLLBACK. The queue is process-local; SQLite locking remains "
+                "authoritative across processes. executemany batches compatible parameter sets "
+                "into one queue command. Independent transactions are not co-committed, "
+                "preserving each FULL-synchronous commit boundary."
             ),
             "durability": (
                 "All strategies retain WAL mode, synchronous=FULL, BEGIN IMMEDIATE, and the "

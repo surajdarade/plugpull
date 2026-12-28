@@ -9,7 +9,7 @@ or FULL durability setting.
 
 ## Strategies
 
-The benchmark runs the Cartesian product of two choices:
+The benchmark runs the Cartesian product of two connection-lifecycle choices and three writer-coordination choices:
 
 ### Connection lifecycle
 
@@ -26,14 +26,17 @@ The benchmark runs the Cartesian product of two choices:
   writer gate before `BEGIN IMMEDIATE`. This reduces simultaneous local writer
   lock attempts, but does not coordinate other processes or hosts; SQLite still
   protects the database across process boundaries.
+- `dedicated_queue`: submit transaction commands to one bounded, dedicated
+  writer thread and its writer-owned SQLite connection. Transactions retain
+  FIFO ownership from `BEGIN IMMEDIATE` through `COMMIT`/`ROLLBACK`. The queue
+  is process-local; SQLite remains authoritative across process boundaries.
+  The active transaction may use one reserved continuation slot beyond the
+  configured waiting capacity to avoid self-deadlock. `executemany()` is one
+  queue command, but independent transactions are not co-committed.
 
 The required baseline is `ephemeral+sqlite_native`. The default experiment
-compares all four combinations:
-
-1. `ephemeral+sqlite_native`
-2. `ephemeral+process_gate`
-3. `thread_local+sqlite_native`
-4. `thread_local+process_gate`
+compares all six combinations: `ephemeral` and `thread_local` each with
+`sqlite_native`, `process_gate`, and `dedicated_queue`.
 
 ## Instrumentation
 
@@ -45,6 +48,7 @@ compares all four combinations:
 - SQLite busy/locked errors;
 - connection-open latency;
 - process-gate wait latency;
+- dedicated-writer queue admission, queue wait, service, and backpressure metrics;
 - SQLite `BEGIN IMMEDIATE` wait latency;
 - commit latency;
 - total transaction duration.
@@ -88,7 +92,9 @@ With the Effect Oracle running:
     --startup-samples 5 `
     --sqlite-busy-timeout-ms 30000 `
     --sqlite-connection-modes ephemeral,thread_local `
-    --sqlite-writer-coordinations sqlite_native,process_gate `
+    --sqlite-writer-coordinations sqlite_native,process_gate,dedicated_queue `
+    --sqlite-writer-queue-capacity 128 `
+    --sqlite-writer-queue-admission-timeout 30 `
     --seed 20261228
 ```
 
@@ -98,17 +104,18 @@ For a small smoke test, use `--concurrency-levels 1,3` and
 ## Interpretation
 
 Compare throughput, total p50/p95/p99, prepare/claim/provider/completion p95,
-connection-open p95, writer-gate wait p95, SQLite begin wait p95, commit p95,
-transaction duration p95, connection count, busy errors, and WAL checkpoint
-statistics.
+connection-open p95, writer-gate wait p95, dedicated-queue admission/queue/service
+p95, SQLite begin wait p95, commit p95, transaction duration p95, connection
+count, busy errors, and WAL checkpoint statistics.
 
 A process gate can improve tail latency by avoiding a thundering herd of local
 `BEGIN IMMEDIATE` attempts while leaving the serialized write throughput ceiling
-unchanged. Thread-local reuse may reduce connection setup/PRAGMA cost, but keeps
-connections open and requires explicit lifecycle management. Neither strategy is
-assumed to win; the report labels the highest-throughput strategy at the maximum
-tested concurrency as the fastest observed candidate, not as a general
-recommendation. Results apply only to the tested host, filesystem, Python/SQLite
+unchanged. A dedicated queue makes that serialization explicit and exposes
+backpressure, but one writer thread can become a service-rate ceiling. Thread-local
+reuse may reduce connection setup/PRAGMA cost, but keeps connections open and
+requires explicit lifecycle management. No strategy is assumed to win; the report
+labels the highest-throughput strategy at maximum tested concurrency as the
+fastest observed candidate, not as a general recommendation. Results apply only to the tested host, filesystem, Python/SQLite
 build, workload, and concurrency range.
 
 The benchmark does not prove multi-process performance, network-filesystem
