@@ -103,3 +103,26 @@
 - Added an adaptive benchmark comparing thread-local native locking, a fixed
   thread-local dedicated queue, and the adaptive selection against independent
   Effect Oracle truth.
+
+## Unreleased — Framework-neutral integrations v1
+
+- Added `ManagedTool`, a synchronous framework-neutral boundary for routing side-effecting tool calls through `EffectRuntime`.
+- Added stable run/tool/effect identity, argument fingerprints, generated provider idempotency keys, policy checks, and fenced execution context.
+- Defaulted provider exceptions to `AMBIGUOUS`; optional provider lookup reconciles one matching committed result and fails closed on inconclusive observations.
+- Added duplicate-dispatch suppression, explicit definite-failure classification, JSON input/output validation, unit tests, and integration contract documentation.
+- Kept framework dependencies out of the core and runtime; framework-specific OpenAI Agents and MCP adapters remain future work.
+
+## Unreleased — LangGraph integration v1
+
+- Added `LangGraphManagedTool`, an optional adapter that exposes framework-neutral
+  `ManagedTool` instances as LangChain `StructuredTool` objects for LangGraph
+  `ToolNode` and agent tool registration.
+- Added stable checkpoint-thread and tool-call identity defaults, configurable
+  business effect-key/run-ID resolvers, and explicit trusted policy decisions.
+- Added sync and async graph-tool entry points; async invocation runs the existing
+  synchronous durable execution path off the event loop.
+- Added explicit errors when PlugPull refuses dispatch, preserving durable effect
+  state instead of returning an ambiguous empty success result.
+- Added an optional `langgraph` dependency extra and unit/ToolNode integration tests.
+- Kept LangGraph imports out of PlugPull core, runtime, and framework-neutral
+  integration imports.

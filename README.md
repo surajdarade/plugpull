@@ -234,3 +234,32 @@ See [Adaptive SQLite architecture](docs/ADAPTIVE_SQLITE_ARCHITECTURE_V1.md)
 for policy selection, queue sizing, lifecycle, safety limits, and benchmark
 interpretation. The policy is workload-hint driven, not a live auto-tuner;
 SQLite-native locking remains authoritative across processes.
+
+
+## Framework-neutral managed tool integration v1
+
+`plugpull.integrations.ManagedTool` is the first adapter boundary for routing a
+side-effecting Python tool through the durable runtime. It requires a stable
+`run_id` and caller-supplied `effect_key`, fingerprints JSON arguments, persists
+intent and policy, claims the effect, and supplies a stable idempotency key to
+the provider callable. Provider exceptions default to `AMBIGUOUS`; optional
+provider lookup reconciles only a single matching committed effect and otherwise
+fails closed.
+
+This is a synchronous, framework-neutral primitive. The LangGraph adapter builds
+on this shared boundary rather than duplicating lifecycle logic; OpenAI Agents and
+MCP adapters remain separate integration milestones. See
+[`docs/INTEGRATIONS_V1.md`](docs/INTEGRATIONS_V1.md) for usage, provider contracts,
+recovery semantics, and limitations.
+
+## LangGraph integration v1
+
+`plugpull.integrations.langgraph.LangGraphManagedTool` wraps a framework-neutral
+`ManagedTool` as a LangChain `StructuredTool` for LangGraph `ToolNode` or agent
+tool registration. Install the optional dependency with
+`pip install -e ".[langgraph]"`. The adapter uses checkpoint thread identity
+and tool-call IDs by default, requires a trusted policy decision, and suppresses
+re-dispatch when LangGraph replays the same checkpointed tool call. Applications
+can supply business-key resolvers for cross-generation deduplication. See
+[`docs/LANGGRAPH_INTEGRATION_V1.md`](docs/LANGGRAPH_INTEGRATION_V1.md) for
+installation, graph setup, identity rules, failure behavior, and limitations.
