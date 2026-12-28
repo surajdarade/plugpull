@@ -246,9 +246,9 @@ the provider callable. Provider exceptions default to `AMBIGUOUS`; optional
 provider lookup reconciles only a single matching committed effect and otherwise
 fails closed.
 
-This is a synchronous, framework-neutral primitive. The LangGraph adapter builds
-on this shared boundary rather than duplicating lifecycle logic; OpenAI Agents and
-MCP adapters remain separate integration milestones. See
+This is a synchronous, framework-neutral primitive. The LangGraph, OpenAI Agents,
+and MCP adapters build on this shared boundary rather than duplicating lifecycle
+logic. See
 [`docs/INTEGRATIONS_V1.md`](docs/INTEGRATIONS_V1.md) for usage, provider contracts,
 recovery semantics, and limitations.
 
@@ -276,3 +276,52 @@ trusted `PolicyDecision` or policy resolver. The adapter uses the SDK's
 effect-key resolver when regenerated model calls must deduplicate by business
 meaning. See [`docs/OPENAI_AGENTS_INTEGRATION_V1.md`](docs/OPENAI_AGENTS_INTEGRATION_V1.md)
 for the execution and replay contract.
+
+## MCP integration v1
+
+`plugpull.integrations.mcp.MCPManagedTool` exposes a framework-neutral `ManagedTool`
+as a tool on the official MCP Python SDK v2 server (`MCPServer`). Install the
+optional dependency with `pip install "plugpull[mcp]"`. The adapter requires
+trusted application resolvers for durable `run_id`, business `effect_key`, and
+policy. It deliberately does not use an MCP request ID as a durable identity: a
+request ID identifies one protocol call, not a workflow across client retries.
+
+Use a Pydantic v2 model for the public input schema, then register the adapter on
+an `MCPServer` instance:
+
+```python
+from pydantic import BaseModel, Field
+from mcp.server import MCPServer
+
+from plugpull.integrations.mcp import MCPManagedTool
+
+
+class RefundInput(BaseModel):
+    order_id: str
+    amount: float = Field(gt=0)
+
+
+managed_refund = MCPManagedTool(
+    refund_managed_tool,
+    input_model=RefundInput,
+    description="Issue a refund for an order.",
+    policy=refund_policy_resolver,
+    run_id_resolver=trusted_run_id_from_authenticated_context,
+    effect_key_resolver=refund_business_key,
+)
+
+server = MCPServer("PlugPull Payments", instructions="Use managed payment tools.")
+managed_refund.register(server)
+
+if __name__ == "__main__":
+    server.run(transport="stdio")
+```
+
+The SDK injects its `Context` object into the handler; it is omitted from the
+model-facing input schema. The default input model is exposed as a nested
+`payload` object. For remote deployments, configure MCP authentication at the
+server/transport boundary and derive the durable run ID from the authenticated
+application principal or trusted workflow context. Do not treat raw request
+headers as identity, and do not use `Context.request_id` as a retry key. The SDK
+uses synchronous handlers on a worker thread, which matches PlugPull's current
+synchronous provider contract. See `docs/MCP_INTEGRATION_V1.md`.

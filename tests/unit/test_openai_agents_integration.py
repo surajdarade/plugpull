@@ -233,9 +233,7 @@ def test_async_invocation_uses_same_durable_guard(runtime: EffectRuntime) -> Non
         return {"refund_id": "provider-async"}
 
     adapter = _adapter(runtime, provider_call)
-    output = asyncio.run(
-        adapter.ainvoke(_tool_context(), '{"order_id":"order-6","amount":4}')
-    )
+    output = asyncio.run(adapter.ainvoke(_tool_context(), '{"order_id":"order-6","amount":4}'))
 
     assert output == '{"refund_id":"provider-async"}'
     assert len(calls) == 1
@@ -243,9 +241,7 @@ def test_async_invocation_uses_same_durable_guard(runtime: EffectRuntime) -> Non
 
 def test_string_provider_output_is_returned_as_text(runtime: EffectRuntime) -> None:
     adapter = _adapter(runtime, lambda _arguments, _context: "refund queued")
-    output = asyncio.run(
-        adapter.ainvoke(_tool_context(), '{"order_id":"order-7","amount":3}')
-    )
+    output = asyncio.run(adapter.ainvoke(_tool_context(), '{"order_id":"order-7","amount":3}'))
     assert output == "refund queued"
 
 

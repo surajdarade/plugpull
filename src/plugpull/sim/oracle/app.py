@@ -24,9 +24,7 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
 
     db_path = database_path or os.environ.get("PLUGPULL_ORACLE_DB", "oracle.db")
 
-    busy_timeout_ms = int(
-        os.environ.get("PLUGPULL_ORACLE_BUSY_TIMEOUT_MS", "20000")
-    )
+    busy_timeout_ms = int(os.environ.get("PLUGPULL_ORACLE_BUSY_TIMEOUT_MS", "20000"))
 
     store = OracleStore(
         db_path,

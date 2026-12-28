@@ -247,9 +247,7 @@ def _request_json(
             ) from exc
 
         if not isinstance(decoded, dict):
-            raise FaultMatrixError(
-                f"Oracle endpoint {url} returned a non-object response"
-            )
+            raise FaultMatrixError(f"Oracle endpoint {url} returned a non-object response")
 
         return status, decoded
 

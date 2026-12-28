@@ -1,5 +1,12 @@
 """Optional framework adapters. Core and runtime must never import this package."""
 
+from plugpull.integrations.mcp import (
+    MCPIdentityError,
+    MCPIntegrationError,
+    MCPManagedTool,
+    MCPManagedToolNotExecuted,
+    create_mcp_server,
+)
 from plugpull.integrations.openai_agents import (
     OpenAIAgentsIdentityError,
     OpenAIAgentsIntegrationError,
@@ -15,6 +22,11 @@ from plugpull.integrations.tool import (
 )
 
 __all__ = [
+    "MCPIdentityError",
+    "MCPIntegrationError",
+    "MCPManagedTool",
+    "MCPManagedToolNotExecuted",
+    "create_mcp_server",
     "ManagedTool",
     "OpenAIAgentsIdentityError",
     "OpenAIAgentsIntegrationError",

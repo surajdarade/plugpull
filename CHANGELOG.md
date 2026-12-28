@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — MCP Integration v1
+
+- Added an optional MCP Python SDK v2 server adapter that exposes PlugPull-managed side-effecting tools as MCP tools.
+- Required trusted run-ID, business effect-key, and policy resolvers; MCP request IDs and unverified client headers are not used as durable identity.
+- Added Pydantic input-model schema exposure, MCP tool annotations, explicit durable result envelopes, and model-readable execution errors.
+- Added server factory support and protocol-level in-memory client tests.
+
 ## Unreleased
 
 - Establish initial state-machine, storage-contract, and SQLite-schema foundations.
@@ -110,7 +117,7 @@
 - Added stable run/tool/effect identity, argument fingerprints, generated provider idempotency keys, policy checks, and fenced execution context.
 - Defaulted provider exceptions to `AMBIGUOUS`; optional provider lookup reconciles one matching committed result and fails closed on inconclusive observations.
 - Added duplicate-dispatch suppression, explicit definite-failure classification, JSON input/output validation, unit tests, and integration contract documentation.
-- Kept framework dependencies out of the core and runtime; framework-specific OpenAI Agents and MCP adapters remain future work.
+- Kept framework dependencies out of the core and runtime; framework adapters are implemented as separate optional packages/extras.
 
 ## Unreleased — LangGraph integration v1
 
@@ -140,3 +147,15 @@
   lifecycle off the event loop; ambiguous provider failures remain fail-closed.
 - Added the optional `openai-agents` dependency extra and unit/ScriptedModel
   integration coverage without importing the SDK from PlugPull core or runtime.
+
+
+## Unreleased — MCP integration v1
+
+- Added an optional MCP Python SDK v2 server adapter that exposes PlugPull-managed
+  side-effecting tools as validated MCP tools with structured output.
+- Required trusted run-ID, business effect-key, and policy resolvers; protocol
+  request IDs and unverified client headers are not used as durable identity.
+- Added conservative side-effect annotations, model-readable tool errors,
+  argument-conflict handling, and an MCP server factory.
+- Added framework-independent identity/replay tests and in-memory MCP
+  Client/MCPServer integration coverage.
