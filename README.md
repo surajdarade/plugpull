@@ -295,11 +295,9 @@ from mcp.server import MCPServer
 
 from plugpull.integrations.mcp import MCPManagedTool
 
-
 class RefundInput(BaseModel):
     order_id: str
     amount: float = Field(gt=0)
-
 
 managed_refund = MCPManagedTool(
     refund_managed_tool,
@@ -325,3 +323,35 @@ application principal or trusted workflow context. Do not treat raw request
 headers as identity, and do not use `Context.request_id` as a retry key. The SDK
 uses synchronous handlers on a worker thread, which matches PlugPull's current
 synchronous provider contract. See `docs/MCP_INTEGRATION_V1.md`.
+
+
+## Real-agent reliability benchmark v1
+
+Run deterministic tool workflows through the native LangGraph, OpenAI Agents
+SDK, and MCP adapters, then crash the process immediately after the provider
+Oracle commits and before PlugPull records local completion. The harness waits for
+lease expiry, reconciles against independent Oracle truth, restarts the framework
+tool workflow, and verifies replay suppression (one provider request and one
+effect). Inputs are scripted and no live LLM API calls are made.
+
+Install the optional framework bundle with `pip install -e ".[agent-benchmark]"`.
+Start the Effect Oracle separately, then run:
+
+```powershell
+python -m plugpull.harness `
+    --agent-reliability-benchmark `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir .\plugpull-runs\real-agent-v1 `
+    --agent-frameworks langgraph,openai-agents,mcp `
+    --process-timeout 60 `
+    --http-timeout 30 `
+    --seed 20261228
+```
+
+The benchmark requires Oracle admin access to read independent request/effect
+counts and temporarily configure deterministic provider behavior. It saves and
+restores the prior provider configuration and never resets Oracle history. When
+admin authentication is enabled, set `PLUGPULL_ORACLE_ADMIN_TOKEN` in both the
+Oracle server and benchmark process environments. See
+[`docs/REAL_AGENT_RELIABILITY_V1.md`](docs/REAL_AGENT_RELIABILITY_V1.md) for
+workflow details, interpretation, and limitations.

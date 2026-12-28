@@ -1,3 +1,19 @@
+## Unreleased — Real-Agent Reliability Benchmark v1
+
+- Added a deterministic subprocess benchmark that exercises LangGraph `ToolNode`,
+  OpenAI Agents SDK `Runner`/`FunctionTool`, and MCP client/server tool execution.
+- Added hard process termination after the independent Oracle commits but before
+  PlugPull persists local completion.
+- Added lease expiry, provider-truth lookup, fenced reconciliation, and replay
+  suppression checks after process restart.
+- Added a real MCP stdio client/server process boundary; OpenAI Agents uses
+  `ScriptedModel`, so no live model API calls are required.
+- Added Oracle request/effect truth scoring, benchmark JSON output, CLI selection,
+  and an optional `agent-benchmark` dependency bundle.
+- Documented v1 limits: deterministic model inputs and stable effect replay are
+  tested; arbitrary framework checkpoint/session restoration and multi-host runs
+  remain future work.
+
 # Changelog
 
 ## Unreleased — MCP Integration v1
@@ -159,3 +175,17 @@
   argument-conflict handling, and an MCP server factory.
 - Added framework-independent identity/replay tests and in-memory MCP
   Client/MCPServer integration coverage.
+
+
+## Unreleased — Real-agent reliability benchmark v1
+
+- Added deterministic native tool-workflow benchmarks for LangGraph, OpenAI
+  Agents SDK, and MCP, with no live model API calls.
+- Added hard process-crash injection after independent Oracle commit and before
+  PlugPull completion, followed by lease expiry, strong provider lookup, durable
+  reconciliation, framework restart, and replay-suppression verification.
+- Added independent Oracle ground-truth scoring for provider request/effect counts.
+- Added unique per-invocation identities and runtime database namespaces for
+  repeatability, and save/restore of the Oracle's original provider configuration.
+- Added CLI, documentation, optional dependency bundle (including local Oracle
+  server requirements), and unit/integration tests.

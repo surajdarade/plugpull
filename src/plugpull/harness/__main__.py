@@ -10,6 +10,11 @@ from plugpull.harness.adaptive_architecture import (
     AdaptiveSQLiteBenchmarkConfig,
     run_adaptive_sqlite_benchmark,
 )
+from plugpull.harness.agent_reliability import (
+    AgentReliabilityBenchmarkConfig,
+    parse_agent_frameworks,
+    run_agent_reliability_benchmark,
+)
 from plugpull.harness.benchmark import (
     ReliabilityBenchmarkConfig,
     run_reliability_benchmark,
@@ -62,6 +67,11 @@ def main() -> int:
         action="store_true",
         help="benchmark workload-aware SQLite architecture selection",
     )
+    modes.add_argument(
+        "--agent-reliability-benchmark",
+        action="store_true",
+        help="run real framework tool workflows with process crash and recovery",
+    )
 
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--samples", type=int, default=20)
@@ -86,6 +96,11 @@ def main() -> int:
         type=float,
         default=30.0,
     )
+    parser.add_argument(
+        "--agent-frameworks",
+        default="langgraph,openai-agents,mcp",
+        help="frameworks for --agent-reliability-benchmark (comma-separated)",
+    )
     parser.add_argument("--adaptive-queue-threshold", type=int, default=10)
     parser.add_argument(
         "--adaptive-queue-capacity-per-worker",
@@ -107,6 +122,26 @@ def main() -> int:
     )
 
     args = parser.parse_args()
+
+    if args.agent_reliability_benchmark:
+        try:
+            frameworks = parse_agent_frameworks(args.agent_frameworks)
+        except ValueError as exc:
+            parser.error(str(exc))
+
+        agent_report = run_agent_reliability_benchmark(
+            AgentReliabilityBenchmarkConfig(
+                oracle_url=args.oracle_url,
+                work_dir=args.work_dir,
+                frameworks=frameworks,
+                seed=20261228 if args.seed is None else args.seed,
+                lease_ttl_seconds=args.lease_ttl,
+                process_timeout_seconds=args.process_timeout,
+                http_timeout_seconds=args.http_timeout,
+            )
+        )
+        print(json.dumps(agent_report, indent=2, sort_keys=True))
+        return 0 if agent_report["passed"] else 1
 
     if args.adaptive_sqlite_benchmark:
         try:

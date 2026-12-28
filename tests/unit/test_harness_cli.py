@@ -42,3 +42,35 @@ def test_fault_matrix_cli_forwards_dedicated_writer_strategy(
     assert cli.main() == 0
     assert captured["config"].storage_writer_coordination == "dedicated_queue"
     assert '"passed": true' in capsys.readouterr().out
+
+
+def test_agent_reliability_cli_forwards_framework_selection(
+    monkeypatch: Any, tmp_path: Path, capsys: Any
+) -> None:
+    cli = importlib.import_module("plugpull.harness.__main__")
+    captured: dict[str, Any] = {}
+
+    def fake_run_agent_benchmark(config: Any) -> dict[str, Any]:
+        captured["config"] = config
+        return {"passed": True}
+
+    monkeypatch.setattr(cli, "run_agent_reliability_benchmark", fake_run_agent_benchmark)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "plugpull.harness",
+            "--agent-reliability-benchmark",
+            "--agent-frameworks",
+            "langgraph,mcp",
+            "--work-dir",
+            str(tmp_path / "runs"),
+            "--seed",
+            "17",
+        ],
+    )
+
+    assert cli.main() == 0
+    assert captured["config"].frameworks == ("langgraph", "mcp")
+    assert captured["config"].seed == 17
+    assert '"passed": true' in capsys.readouterr().out
