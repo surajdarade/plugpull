@@ -1,3 +1,11 @@
+## Unreleased — SQLite / PostgreSQL Differential Reliability V1
+
+- Added a fixed-seed storage reliability runner that executes the same four scenarios against fresh SQLite and isolated PostgreSQL stores.
+- Compared normalized effect state, version, fencing, attempt counts, event traces, claim outcomes, and integrity reports while excluding backend identity values and elapsed timings from parity decisions.
+- Covered intent idempotency and budget atomicity, concurrent execution claims, lease renewal and budget finalization, and lease-expiry/reconciliation recovery.
+- Added field-level mismatch reporting, a JSON report, a pre-registered experiment, and deterministic unit coverage.
+- Documented the boundary: V1 is a storage-level differential suite and does not yet claim OS-process crash, transport-fault, real-agent, or throughput parity.
+
 ## Unreleased — PostgreSQL Storage Parity V1
 
 - Added a PostgreSQL schema and `PostgresStorage` implementation for the existing Storage contract, using PostgreSQL server time by default and READ COMMITTED transactions with conditional updates for claims, fencing, leases, reconciliation and budget reservations.

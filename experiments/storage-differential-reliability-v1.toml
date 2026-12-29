@@ -1,0 +1,43 @@
+[experiment]
+name = "storage-differential-reliability"
+version = 1
+status = "pre-registered"
+purpose = "Compare normalized reliability outcomes from identical SQLite and PostgreSQL workloads."
+
+[environment]
+clock = "injected deterministic clock, initialized identically per backend"
+seed_default = 20261229
+postgres_isolation = "READ COMMITTED"
+postgres_schema = "unique temporary schema dropped after run"
+sqlite_database = "fresh temporary file unless an explicit nonexistent path is supplied"
+
+[scenarios]
+count = 4
+items = [
+  "intent idempotency, argument-conflict rejection, and budget atomicity",
+  "concurrent exclusive claims and fenced completion",
+  "lease renewal, committed completion, and idempotent budget finalization",
+  "lease expiry, stale-worker rejection, reconciliation, and retry recovery",
+]
+
+[comparison]
+fields = [
+  "effect state, version, fence, and attempt count",
+  "normalized append-only event trace and payload",
+  "claim winner/denial counts and reasons",
+  "integrity report",
+]
+excluded = [
+  "database event identity values",
+  "winning worker identity under a race",
+  "elapsed timings",
+  "physical database statistics",
+]
+
+[acceptance]
+scenario_count = 4
+scenario_mismatches = 0
+integrity_violations = 0
+postgres_dsn_required = true
+report_json_required = true
+performance_claim_from_single_run = false
