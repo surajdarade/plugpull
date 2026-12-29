@@ -13,3 +13,7 @@
   conformance suite and concurrent budget-reservation test. Run against the
   pinned local PostgreSQL Compose service; do not merge PostgreSQL benchmark
   figures with native SQLite results.
+
+- `storage-differential-soak-v4.toml` pre-registers the sustained SQLite/PostgreSQL
+  soak experiment, including repeated worker-pool epochs, transaction rollback and
+  acknowledgement-loss probes, integrity checkpoints, and budget reconciliation.

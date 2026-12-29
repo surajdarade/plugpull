@@ -270,3 +270,8 @@
 - Passed the configured seed through the standalone `--fault-matrix` CLI path.
 - Added a pre-registered experiment definition, usage documentation, CLI tests,
   validation tests, and failure-path coverage.
+
+## Storage Differential Soak V4
+
+- Added a time-bounded SQLite/PostgreSQL soak harness with repeated worker-pool epochs, mixed budgeted/unbudgeted effect lifecycles, periodic transaction rollback and post-commit acknowledgement-loss probes, integrity checkpoints, budget reconciliation, latency percentiles, and client-process/database footprint measurements.
+- Added an experiment specification and deterministic SQLite regression tests. PostgreSQL soak parity must be verified against a live PostgreSQL instance.
