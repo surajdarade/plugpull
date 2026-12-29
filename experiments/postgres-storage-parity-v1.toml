@@ -1,0 +1,31 @@
+[experiment]
+name = "postgres-storage-parity"
+version = 1
+status = "pre-registered"
+purpose = "Verify PostgreSQL implements the same durable Storage semantics as SQLite."
+
+[environment]
+postgres_image = "postgres:16-alpine"
+isolation_level = "READ COMMITTED"
+clock = "PostgreSQL clock_timestamp() by default; deterministic clock injected in conformance tests"
+connection_strategy = "one short-lived connection per storage operation"
+
+[suites]
+shared_contract = "tests/conformance/test_storage_contract.py"
+postgres_contention = "tests/conformance/test_postgres_storage_conformance.py"
+sqlite_regression = "tests/conformance/test_sqlite_storage_conformance.py"
+
+[commands]
+start_postgres = "docker compose -f docker/postgres-compose.yml up -d"
+postgres_contract = "python -m pytest tests/conformance/test_storage_contract.py -v"
+postgres_contention = "python -m pytest tests/conformance/test_postgres_storage_conformance.py -v"
+sqlite_regression = "python -m pytest tests/conformance/test_storage_contract.py tests/conformance/test_sqlite_storage_conformance.py -v"
+
+[acceptance]
+shared_contract_failures = 0
+postgres_contention_failures = 0
+budget_reservation_winners = 1
+budget_reservation_denials = 1
+integrity_violations = 0
+oracle_idempotency = "not applicable; storage-only suite"
+results_log_updated_only_after_native_runs = true

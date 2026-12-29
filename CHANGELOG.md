@@ -1,3 +1,10 @@
+## Unreleased — PostgreSQL Storage Parity V1
+
+- Added a PostgreSQL schema and `PostgresStorage` implementation for the existing Storage contract, using PostgreSQL server time by default and READ COMMITTED transactions with conditional updates for claims, fencing, leases, reconciliation and budget reservations.
+- Extracted shared relational operations so SQLite and PostgreSQL execute the same state-transition, journal, approval, reconciliation, budget and integrity semantics.
+- Added schema-version detection, a local PostgreSQL Compose service, backend-selectable conformance fixtures, and PostgreSQL-specific concurrent budget reservation tests.
+- Added operating instructions and explicit validation boundaries; native PostgreSQL parity is not claimed until the conformance suite passes against a real server.
+
 ## Unreleased — Multi-crash Schedule Exploration v1
 
 - Added seeded schedule exploration for a single refund/receipt workflow with two sequential post-provider-commit process crashes.

@@ -14,6 +14,7 @@ from plugpull.core.errors import ArgsConflict, BudgetExceeded, InvalidState
 from plugpull.core.state_machine import EffectState
 from plugpull.core.storage import Storage
 from plugpull.core.types import (
+    ApprovalStatus,
     BudgetRequest,
     Claim,
     ClaimDenial,
@@ -223,3 +224,61 @@ def test_storage_integrity_is_clean_after_successful_effect(storage_and_clock) -
 
     assert report.ok is True
     assert report.violations == ()
+
+
+def test_concurrent_approval_request_and_decision_are_first_wins(storage_and_clock) -> None:
+    storage, _ = storage_and_clock
+    admit(storage)
+    effect = storage.record_intent(make_spec()).effect
+    storage.record_policy_decision(
+        effect.effect_id,
+        PolicyDecision(PolicyDecisionKind.REQUIRE_APPROVAL, "policy-v1"),
+    )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        approvals = list(
+            pool.map(
+                lambda worker: storage.request_approval(effect.effect_id, expires_at=2_000.0),
+                ("approver-a", "approver-b"),
+            )
+        )
+    assert approvals[0] == approvals[1]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        decisions = list(
+            pool.map(
+                lambda worker: storage.decide_approval(
+                    approvals[0].approval_id, granted=True, who=worker
+                ),
+                ("approver-a", "approver-b"),
+            )
+        )
+    assert all(item.status is ApprovalStatus.GRANTED for item in decisions)
+    assert storage.record_intent(make_spec()).effect.state is EffectState.INTENDED
+
+
+def test_concurrent_policy_decisions_are_first_wins(storage_and_clock) -> None:
+    storage, _ = storage_and_clock
+    admit(storage)
+    effect = storage.record_intent(make_spec()).effect
+    decisions = (
+        PolicyDecision(PolicyDecisionKind.ALLOW, "policy-allow", "allowed"),
+        PolicyDecision(PolicyDecisionKind.DENY, "policy-deny", "denied"),
+    )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(
+            pool.map(
+                lambda decision: storage.record_policy_decision(effect.effect_id, decision),
+                decisions,
+            )
+        )
+
+    assert results[0] == results[1]
+    stored_effect = storage.record_intent(make_spec()).effect
+    expected_state = (
+        EffectState.INTENDED
+        if results[0].decision is PolicyDecisionKind.ALLOW
+        else EffectState.DENIED
+    )
+    assert stored_effect.state is expected_state

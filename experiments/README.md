@@ -8,3 +8,8 @@
   explorer for one workflow with two sequential post-provider-commit process
   crashes, parameter shrinking, and exact schedule replay. Commit it before
   running the exploration CLI.
+
+- `postgres-storage-parity-v1.toml` pre-registers the PostgreSQL backend
+  conformance suite and concurrent budget-reservation test. Run against the
+  pinned local PostgreSQL Compose service; do not merge PostgreSQL benchmark
+  figures with native SQLite results.
