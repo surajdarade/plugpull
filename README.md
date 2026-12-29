@@ -328,11 +328,9 @@ from mcp.server import MCPServer
 
 from plugpull.integrations.mcp import MCPManagedTool
 
-
 class RefundInput(BaseModel):
     order_id: str
     amount: float = Field(gt=0)
-
 
 managed_refund = MCPManagedTool(
     refund_managed_tool,
@@ -492,3 +490,45 @@ $ExitCode = $LASTEXITCODE
 See [Multi-step Crash Recovery V2](docs/MULTI_STEP_CRASH_RECOVERY_V2.md) for
 the full crash sequence, acceptance criteria, evidence interpretation, and
 limitations.
+
+## Unified reliability fault matrix v1
+
+The unified mode composes four existing reliability suites into one run: the
+nine-cell crash-point/lookup matrix, concurrent refund/receipt dispatch at the
+configured worker levels, concurrent refund crash recovery, and multi-step
+receipt crash recovery. With the default worker levels (`2,4,8`) this produces
+18 independently scored cells. Each detailed sub-report is retained, and the
+aggregate report records suite/case pass counts, deterministic seed offsets,
+provider request/effect totals across independent scenarios, and Oracle
+configuration restoration.
+
+Pre-register `experiments/unified-reliability-fault-matrix-v1.toml` before the
+run. Start the Effect Oracle, then execute:
+
+```powershell
+$RunDir = ".\artifacts\benchmark-runs\unified-reliability-matrix-v1"
+New-Item -ItemType Directory -Force $RunDir | Out-Null
+
+.\.venv\Scripts\python.exe -m plugpull.harness `
+    --unified-reliability-matrix `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir $RunDir `
+    --agent-worker-counts 2,4,8 `
+    --lease-ttl 0.5 `
+    --process-timeout 30 `
+    --http-timeout 10 `
+    --provider-delay-seconds 0.2 `
+    --concurrent-crash-lease-ttl 1.5 `
+    --concurrent-crash-provider-start-delay 0.4 `
+    --agent-process-timeout 120 `
+    --agent-http-timeout 10 `
+    --agent-step-timeout 45 `
+    --seed 20261233
+
+$ExitCode = $LASTEXITCODE
+"UNIFIED_MATRIX_EXIT_CODE=$ExitCode"
+```
+
+See [Unified Reliability Fault Matrix v1](docs/UNIFIED_RELIABILITY_FAULT_MATRIX_V1.md)
+for the complete case inventory, acceptance criteria, output layout, and
+interpretation limits.

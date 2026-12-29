@@ -221,3 +221,17 @@
   repeatability, and save/restore of the Oracle's original provider configuration.
 - Added CLI, documentation, optional dependency bundle (including local Oracle
   server requirements), and unit/integration tests.
+
+## Unreleased — Unified reliability fault matrix v1
+
+- Added one aggregate CLI mode that composes the existing crash-point and lookup
+  matrix, concurrent effect dispatch, concurrent refund crash recovery, and
+  multi-step receipt crash recovery suites.
+- Added deterministic seed offsets, one aggregate case row per suite cell,
+  suite-level pass accounting, retained detailed sub-reports, and an aggregate
+  `results/log.jsonl` entry.
+- Captured and restored the Oracle's original configuration around the complete
+  suite, including when an individual sub-suite fails.
+- Passed the configured seed through the standalone `--fault-matrix` CLI path.
+- Added a pre-registered experiment definition, usage documentation, CLI tests,
+  validation tests, and failure-path coverage.

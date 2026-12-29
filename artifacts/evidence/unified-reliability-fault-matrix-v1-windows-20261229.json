@@ -1,0 +1,330 @@
+{
+  "case_count": 18,
+  "cases": [
+    {
+      "case_id": "after_response_before_completion_absent_lookup",
+      "details": {
+        "crash_point": "after_response_before_completion",
+        "local_state": "NEEDS_HUMAN",
+        "lookup_mode": "absent",
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract."
+      },
+      "passed": true,
+      "provider_effect_instances": 1,
+      "provider_requests": 1,
+      "suite_id": "crash_point_reconciliation"
+    },
+    {
+      "case_id": "after_commit_before_response_strong_lookup",
+      "details": {
+        "crash_point": "after_commit_before_response",
+        "local_state": "COMMITTED",
+        "lookup_mode": "strong",
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract."
+      },
+      "passed": true,
+      "provider_effect_instances": 1,
+      "provider_requests": 1,
+      "suite_id": "crash_point_reconciliation"
+    },
+    {
+      "case_id": "after_commit_before_response_eventual_lookup",
+      "details": {
+        "crash_point": "after_commit_before_response",
+        "local_state": "NEEDS_HUMAN",
+        "lookup_mode": "eventual",
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract."
+      },
+      "passed": true,
+      "provider_effect_instances": 1,
+      "provider_requests": 1,
+      "suite_id": "crash_point_reconciliation"
+    },
+    {
+      "case_id": "during_completion_transaction_strong_lookup",
+      "details": {
+        "crash_point": "during_completion_persistence",
+        "local_state": "COMMITTED",
+        "lookup_mode": "strong",
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract."
+      },
+      "passed": true,
+      "provider_effect_instances": 1,
+      "provider_requests": 1,
+      "suite_id": "crash_point_reconciliation"
+    },
+    {
+      "case_id": "after_commit_before_response_absent_lookup",
+      "details": {
+        "crash_point": "after_commit_before_response",
+        "local_state": "NEEDS_HUMAN",
+        "lookup_mode": "absent",
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract."
+      },
+      "passed": true,
+      "provider_effect_instances": 1,
+      "provider_requests": 1,
+      "suite_id": "crash_point_reconciliation"
+    },
+    {
+      "case_id": "after_response_before_completion_strong_lookup",
+      "details": {
+        "crash_point": "after_response_before_completion",
+        "local_state": "COMMITTED",
+        "lookup_mode": "strong",
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract."
+      },
+      "passed": true,
+      "provider_effect_instances": 1,
+      "provider_requests": 1,
+      "suite_id": "crash_point_reconciliation"
+    },
+    {
+      "case_id": "after_response_before_completion_eventual_lookup",
+      "details": {
+        "crash_point": "after_response_before_completion",
+        "local_state": "NEEDS_HUMAN",
+        "lookup_mode": "eventual",
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract."
+      },
+      "passed": true,
+      "provider_effect_instances": 1,
+      "provider_requests": 1,
+      "suite_id": "crash_point_reconciliation"
+    },
+    {
+      "case_id": "after_completion_commit_strong_lookup",
+      "details": {
+        "crash_point": "after_completion_commit",
+        "local_state": "COMMITTED",
+        "lookup_mode": "strong",
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract."
+      },
+      "passed": true,
+      "provider_effect_instances": 1,
+      "provider_requests": 1,
+      "suite_id": "crash_point_reconciliation"
+    },
+    {
+      "case_id": "before_dispatch_strong_lookup",
+      "details": {
+        "crash_point": "before_dispatch",
+        "local_state": "NEEDS_HUMAN",
+        "lookup_mode": "strong",
+        "reason": "Oracle truth, provider lookup, and durable recovery journal match the matrix contract."
+      },
+      "passed": true,
+      "provider_effect_instances": 0,
+      "provider_requests": 0,
+      "suite_id": "crash_point_reconciliation"
+    },
+    {
+      "case_id": "workers_2",
+      "details": {
+        "duration_ms": 968.089,
+        "ledger_states": {
+          "COMMITTED": 2
+        },
+        "suppressed_invocations": 26
+      },
+      "passed": true,
+      "provider_effect_instances": 2,
+      "provider_requests": 2,
+      "suite_id": "concurrent_effect_dispatch",
+      "worker_count": 2
+    },
+    {
+      "case_id": "workers_4",
+      "details": {
+        "duration_ms": 1244.655,
+        "ledger_states": {
+          "COMMITTED": 2
+        },
+        "suppressed_invocations": 82
+      },
+      "passed": true,
+      "provider_effect_instances": 2,
+      "provider_requests": 2,
+      "suite_id": "concurrent_effect_dispatch",
+      "worker_count": 4
+    },
+    {
+      "case_id": "workers_8",
+      "details": {
+        "duration_ms": 1554.485,
+        "ledger_states": {
+          "COMMITTED": 2
+        },
+        "suppressed_invocations": 142
+      },
+      "passed": true,
+      "provider_effect_instances": 2,
+      "provider_requests": 2,
+      "suite_id": "concurrent_effect_dispatch",
+      "worker_count": 8
+    },
+    {
+      "case_id": "workers_2",
+      "details": {
+        "duration_ms": 2940.706,
+        "ledger_states": {
+          "COMMITTED": 2
+        },
+        "suppressed_invocations": 115
+      },
+      "passed": true,
+      "provider_effect_instances": 2,
+      "provider_requests": 2,
+      "suite_id": "concurrent_refund_crash_recovery",
+      "worker_count": 2
+    },
+    {
+      "case_id": "workers_4",
+      "details": {
+        "duration_ms": 2863.582,
+        "ledger_states": {
+          "COMMITTED": 2
+        },
+        "suppressed_invocations": 333
+      },
+      "passed": true,
+      "provider_effect_instances": 2,
+      "provider_requests": 2,
+      "suite_id": "concurrent_refund_crash_recovery",
+      "worker_count": 4
+    },
+    {
+      "case_id": "workers_8",
+      "details": {
+        "duration_ms": 3200.772,
+        "ledger_states": {
+          "COMMITTED": 2
+        },
+        "suppressed_invocations": 714
+      },
+      "passed": true,
+      "provider_effect_instances": 2,
+      "provider_requests": 2,
+      "suite_id": "concurrent_refund_crash_recovery",
+      "worker_count": 8
+    },
+    {
+      "case_id": "workers_2",
+      "details": {
+        "duration_ms": 2402.178,
+        "ledger_states": {
+          "COMMITTED": 2
+        },
+        "suppressed_invocations": 97
+      },
+      "passed": true,
+      "provider_effect_instances": 2,
+      "provider_requests": 2,
+      "suite_id": "multi_step_receipt_crash_recovery",
+      "worker_count": 2
+    },
+    {
+      "case_id": "workers_4",
+      "details": {
+        "duration_ms": 2289.498,
+        "ledger_states": {
+          "COMMITTED": 2
+        },
+        "suppressed_invocations": 284
+      },
+      "passed": true,
+      "provider_effect_instances": 2,
+      "provider_requests": 2,
+      "suite_id": "multi_step_receipt_crash_recovery",
+      "worker_count": 4
+    },
+    {
+      "case_id": "workers_8",
+      "details": {
+        "duration_ms": 2545.319,
+        "ledger_states": {
+          "COMMITTED": 2
+        },
+        "suppressed_invocations": 569
+      },
+      "passed": true,
+      "provider_effect_instances": 2,
+      "provider_requests": 2,
+      "suite_id": "multi_step_receipt_crash_recovery",
+      "worker_count": 8
+    }
+  ],
+  "completed_at_unix": 1798522807.4525635,
+  "concurrency_levels": [
+    2,
+    4,
+    8
+  ],
+  "duration_seconds": 35.876,
+  "execution_errors": [],
+  "execution_id": "f684d3608d184536a337f63bd782d7b7",
+  "failed_case_count": 0,
+  "oracle_config_restore_error": null,
+  "oracle_config_restored": true,
+  "oracle_url": "http://127.0.0.1:8765",
+  "passed": true,
+  "passed_case_count": 18,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python_version": "3.14.3",
+  "report_path": "artifacts\\benchmark-runs\\unified-reliability-matrix-v1-windows\\unified-reliability-matrix-f684d3608d184536a337f63bd782d7b7\\unified-reliability-matrix-report.json",
+  "report_type": "plugpull_unified_reliability_fault_matrix_v1",
+  "results_log_path": "C:\\Users\\SurajNarayanDarade\\Documents\\plugpull\\results\\log.jsonl",
+  "schema_version": 1,
+  "seed": 20261233,
+  "seed_plan": {
+    "concurrent_effect_dispatch": 20261234,
+    "concurrent_refund_crash_recovery": 20261235,
+    "crash_point_reconciliation": 20261233,
+    "multi_step_receipt_crash_recovery": 20261236
+  },
+  "started_at_unix": 1798522771.5752735,
+  "suite_count": 4,
+  "suites": [
+    {
+      "case_count": 9,
+      "passed": true,
+      "passed_case_count": 9,
+      "report_path": "artifacts\\benchmark-runs\\unified-reliability-matrix-v1-windows\\unified-reliability-matrix-f684d3608d184536a337f63bd782d7b7\\01-crash-point-reconciliation\\matrix-a4cda980027e482e91ffd3decad5187c\\fault-matrix-report.json",
+      "report_type": "crash_point_reconciliation_matrix",
+      "seed": 20261233,
+      "suite_id": "crash_point_reconciliation"
+    },
+    {
+      "case_count": 3,
+      "oracle_config_restored": true,
+      "passed": true,
+      "passed_case_count": 3,
+      "report_path": "artifacts\\benchmark-runs\\unified-reliability-matrix-v1-windows\\unified-reliability-matrix-f684d3608d184536a337f63bd782d7b7\\02-concurrent-effect-dispatch\\concurrent-effect-dispatch-report.json",
+      "report_type": "plugpull_concurrent_effect_dispatch_benchmark",
+      "seed": 20261234,
+      "suite_id": "concurrent_effect_dispatch"
+    },
+    {
+      "case_count": 3,
+      "oracle_config_restored": true,
+      "passed": true,
+      "passed_case_count": 3,
+      "report_path": "artifacts\\benchmark-runs\\unified-reliability-matrix-v1-windows\\unified-reliability-matrix-f684d3608d184536a337f63bd782d7b7\\03-refund-crash-recovery\\concurrent-crash-recovery-report.json",
+      "report_type": "plugpull_concurrent_crash_recovery_benchmark",
+      "seed": 20261235,
+      "suite_id": "concurrent_refund_crash_recovery"
+    },
+    {
+      "case_count": 3,
+      "oracle_config_restored": true,
+      "passed": true,
+      "passed_case_count": 3,
+      "report_path": "artifacts\\benchmark-runs\\unified-reliability-matrix-v1-windows\\unified-reliability-matrix-f684d3608d184536a337f63bd782d7b7\\04-receipt-crash-recovery\\multi-step-crash-recovery-report.json",
+      "report_type": "plugpull_multi_step_crash_recovery_benchmark",
+      "seed": 20261236,
+      "suite_id": "multi_step_receipt_crash_recovery"
+    }
+  ],
+  "total_provider_effect_instances_across_independent_cases": 26,
+  "total_provider_requests_across_independent_cases": 26
+}

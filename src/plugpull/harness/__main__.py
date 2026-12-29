@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Literal
 
 from plugpull.harness.adaptive_architecture import (
     AdaptiveSQLiteBenchmarkConfig,
@@ -44,6 +43,10 @@ from plugpull.harness.sqlite_architecture import (
     SQLiteArchitectureBenchmarkConfig,
     parse_strategy_values,
     run_sqlite_architecture_benchmark,
+)
+from plugpull.harness.unified_matrix import (
+    UnifiedReliabilityMatrixConfig,
+    run_unified_reliability_matrix,
 )
 
 
@@ -105,6 +108,14 @@ def main() -> int:
         "--multi-step-crash-recovery-benchmark",
         action="store_true",
         help="crash after receipt commit while preserving the previously committed refund",
+    )
+    modes.add_argument(
+        "--unified-reliability-matrix",
+        action="store_true",
+        help=(
+            "run the crash-point, concurrent-dispatch, refund-crash, and "
+            "receipt-crash suites as one aggregate reliability matrix"
+        ),
     )
 
     parser.add_argument("--repetitions", type=int, default=3)
@@ -168,15 +179,42 @@ def main() -> int:
 
     args = parser.parse_args()
 
+    if args.unified_reliability_matrix:
+        try:
+            worker_counts = parse_worker_counts(args.agent_worker_counts)
+        except ValueError as exc:
+            parser.error(str(exc))
+
+        unified_report = run_unified_reliability_matrix(
+            UnifiedReliabilityMatrixConfig(
+                oracle_url=args.oracle_url,
+                work_dir=args.work_dir,
+                concurrency_levels=worker_counts,
+                seed=20261233 if args.seed is None else args.seed,
+                lease_ttl_seconds=args.lease_ttl,
+                process_timeout_seconds=args.process_timeout,
+                http_timeout_seconds=args.http_timeout,
+                provider_delay_seconds=args.provider_delay_seconds,
+                crash_lease_ttl_seconds=args.concurrent_crash_lease_ttl,
+                crash_provider_start_delay_seconds=(
+                    args.concurrent_crash_provider_start_delay
+                ),
+                agent_process_timeout_seconds=args.agent_process_timeout,
+                agent_http_timeout_seconds=args.agent_http_timeout,
+                agent_step_timeout_seconds=args.agent_step_timeout,
+                storage_writer_coordination=args.sqlite_writer_coordination,
+            )
+        )
+        print(json.dumps(unified_report, indent=2, sort_keys=True))
+        return 0 if unified_report["passed"] else 1
+
     if args.concurrent_crash_recovery_benchmark or args.multi_step_crash_recovery_benchmark:
         try:
             worker_counts = parse_worker_counts(args.agent_worker_counts)
         except ValueError as exc:
             parser.error(str(exc))
 
-        crash_step: Literal["refund", "receipt"] = (
-            "receipt" if args.multi_step_crash_recovery_benchmark else "refund"
-        )
+        crash_step = "receipt" if args.multi_step_crash_recovery_benchmark else "refund"
         default_seed = 20261232 if crash_step == "receipt" else 20261231
         crash_report = run_concurrent_crash_recovery_benchmark(
             ConcurrentCrashRecoveryBenchmarkConfig(
@@ -372,6 +410,7 @@ def main() -> int:
                 lease_ttl_seconds=args.lease_ttl,
                 process_timeout_seconds=args.process_timeout,
                 http_timeout_seconds=args.http_timeout,
+                seed=args.seed,
                 storage_writer_coordination=args.sqlite_writer_coordination,
             )
         )
