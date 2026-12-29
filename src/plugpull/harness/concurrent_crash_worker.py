@@ -13,7 +13,7 @@ import json
 import os
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -25,16 +25,6 @@ from plugpull.runtime import EffectRuntime
 from plugpull.storage.sqlite import SQLiteStorage
 
 CRASH_EXIT_CODE = 86
-
-
-def _provider_reference(value: Any) -> str | None:
-    """Extract a valid string provider reference from a provider response."""
-
-    if not isinstance(value, dict):
-        return None
-
-    reference = value.get("provider_effect_id")
-    return reference if isinstance(reference, str) else None
 
 
 def _write_json(path: Path, value: dict[str, Any]) -> None:
@@ -136,7 +126,8 @@ def _provider_call(
         decoded = json.loads(response.read())
     if crash_on_commit:
         raise RuntimeError(
-            f"Oracle did not trigger the expected post-commit client termination (HTTP {status})"
+            "Oracle did not trigger the expected post-commit client termination "
+            f"(HTTP {status})"
         )
     if not 200 <= status < 300 or not isinstance(decoded, dict):
         raise RuntimeError(f"Oracle provider returned HTTP {status}")
@@ -196,7 +187,9 @@ def _run_step(
         contract_class=ContractClass.LOOKUP_RECONCILABLE,
         provider_call=provider_call,
         provider_lookup=provider_lookup,
-        provider_reference=_provider_reference,
+        provider_reference=lambda value: (
+            value.get("provider_effect_id") if isinstance(value, dict) else None
+        ),
     )
     policy = PolicyDecision(PolicyDecisionKind.ALLOW, "concurrent-crash-recovery-v1")
     deadline = time.monotonic() + step_timeout
@@ -207,7 +200,7 @@ def _run_step(
         result = managed.execute(
             run_id=run_id,
             effect_key=effect_key,
-            arguments=arguments,
+            arguments=cast(dict[str, Any], arguments),
             policy=policy,
         )
         if result.effect.state is EffectState.COMMITTED:
@@ -241,13 +234,17 @@ def main() -> int:
     parser.add_argument("--order-id", required=True)
     parser.add_argument("--amount", type=float, required=True)
     parser.add_argument("--worker-id", required=True)
-    parser.add_argument("--role", choices=("winner", "competitor"), required=True)
+    parser.add_argument(
+        "--role", choices=("winner", "recovery_winner", "competitor"), required=True
+    )
     parser.add_argument("--crash-step", choices=("refund", "receipt"), default="refund")
     parser.add_argument("--ready-file", type=Path, required=True)
     parser.add_argument("--winner-release-file", type=Path, required=True)
     parser.add_argument("--competitors-release-file", type=Path, required=True)
+    parser.add_argument("--recovery-winner-release-file", type=Path)
     parser.add_argument("--provider-started-file", type=Path, required=True)
     parser.add_argument("--crash-observed-file", type=Path, required=True)
+    parser.add_argument("--progress-file", type=Path)
     parser.add_argument("--provider-start-delay", type=float, required=True)
     parser.add_argument("--lease-ttl", type=float, required=True)
     parser.add_argument("--http-timeout", type=float, required=True)
@@ -256,7 +253,14 @@ def main() -> int:
 
     args.ready_file.parent.mkdir(parents=True, exist_ok=True)
     args.ready_file.write_text(str(os.getpid()), encoding="utf-8")
-    gate = args.winner_release_file if args.role == "winner" else args.competitors_release_file
+    if args.role == "winner":
+        gate = args.winner_release_file
+    elif args.role == "recovery_winner":
+        if args.recovery_winner_release_file is None:
+            raise ValueError("recovery_winner role requires --recovery-winner-release-file")
+        gate = args.recovery_winner_release_file
+    else:
+        gate = args.competitors_release_file
     _wait_for_file(gate, args.step_timeout, f"{args.role} release gate")
 
     storage = SQLiteStorage(args.runtime_db_path, settle_window_seconds=0.0)
@@ -280,13 +284,25 @@ def main() -> int:
             oracle_url=args.oracle_url,
             http_timeout=args.http_timeout,
             step_timeout=args.step_timeout,
-            crash_on_commit=args.role == "winner" and args.crash_step == "refund",
+            crash_on_commit=(
+                args.role in {"winner", "recovery_winner"} and args.crash_step == "refund"
+            ),
             provider_started_file=args.provider_started_file,
             crash_observed_file=args.crash_observed_file,
             provider_start_delay=args.provider_start_delay,
         )
         if args.role == "winner" and args.crash_step == "refund":
             raise RuntimeError("Winner completed refund without the required crash")
+        if args.progress_file is not None:
+            _write_json(
+                args.progress_file,
+                {
+                    "worker_id": args.worker_id,
+                    "completed_step": "refund",
+                    "refund_state": refund.get("state"),
+                    "refund_executed_by_this_worker": refund.get("executed_by_this_worker"),
+                },
+            )
         receipt = _run_step(
             runtime=runtime,
             endpoint="emails",
@@ -305,12 +321,25 @@ def main() -> int:
             oracle_url=args.oracle_url,
             http_timeout=args.http_timeout,
             step_timeout=args.step_timeout,
-            crash_on_commit=args.role == "winner" and args.crash_step == "receipt",
+            crash_on_commit=(
+                args.role in {"winner", "recovery_winner"} and args.crash_step == "receipt"
+            ),
             provider_started_file=args.provider_started_file,
             crash_observed_file=args.crash_observed_file,
             provider_start_delay=0.0,
         )
-        if args.role == "winner" and args.crash_step == "receipt":
+        if args.progress_file is not None:
+            _write_json(
+                args.progress_file,
+                {
+                    "worker_id": args.worker_id,
+                    "completed_step": "receipt",
+                    "refund_state": refund.get("state"),
+                    "refund_executed_by_this_worker": refund.get("executed_by_this_worker"),
+                    "receipt_state": receipt.get("state"),
+                },
+            )
+        if args.role in {"winner", "recovery_winner"} and args.crash_step == "receipt":
             raise RuntimeError("Winner completed receipt without the required crash")
         print(
             json.dumps(

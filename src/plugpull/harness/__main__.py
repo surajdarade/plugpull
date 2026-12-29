@@ -34,6 +34,10 @@ from plugpull.harness.concurrent_crash_recovery import (
 )
 from plugpull.harness.controller import HarnessConfig, run_crash_comparison
 from plugpull.harness.matrix import FaultMatrixConfig, run_fault_matrix
+from plugpull.harness.multi_crash_exploration import (
+    MultiCrashExplorationConfig,
+    run_multi_crash_exploration,
+)
 from plugpull.harness.scaling import (
     ScalabilityBenchmarkConfig,
     parse_concurrency_levels,
@@ -117,6 +121,14 @@ def main() -> int:
             "receipt-crash suites as one aggregate reliability matrix"
         ),
     )
+    modes.add_argument(
+        "--multi-crash-exploration",
+        action="store_true",
+        help=(
+            "explore seeded two-crash workflow schedules with failure shrinking "
+            "and deterministic replay"
+        ),
+    )
 
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--samples", type=int, default=20)
@@ -157,6 +169,14 @@ def main() -> int:
     parser.add_argument("--agent-process-timeout", type=float, default=120.0)
     parser.add_argument("--agent-http-timeout", type=float, default=30.0)
     parser.add_argument("--agent-step-timeout", type=float, default=45.0)
+    parser.add_argument("--exploration-trials", type=int, default=6)
+    parser.add_argument("--exploration-worker-counts", default="3,5,9")
+    parser.add_argument("--replay-schedule", type=Path, default=None)
+    parser.add_argument(
+        "--no-shrink",
+        action="store_true",
+        help="do not automatically minimize a repeatedly failing exploration schedule",
+    )
     parser.add_argument("--adaptive-queue-threshold", type=int, default=10)
     parser.add_argument(
         "--adaptive-queue-capacity-per-worker",
@@ -178,6 +198,31 @@ def main() -> int:
     )
 
     args = parser.parse_args()
+
+    if args.multi_crash_exploration:
+        try:
+            worker_counts = parse_worker_counts(args.exploration_worker_counts)
+        except ValueError as exc:
+            parser.error(str(exc))
+        if any(worker_count < 3 for worker_count in worker_counts):
+            parser.error("multi-crash exploration requires at least 3 workers per schedule")
+        trials = 1 if args.replay_schedule is not None else args.exploration_trials
+        report = run_multi_crash_exploration(
+            MultiCrashExplorationConfig(
+                oracle_url=args.oracle_url,
+                work_dir=args.work_dir,
+                seed=20261240 if args.seed is None else args.seed,
+                trials=trials,
+                concurrency_levels=worker_counts,
+                process_timeout_seconds=args.agent_process_timeout,
+                http_timeout_seconds=args.agent_http_timeout,
+                step_timeout_seconds=args.agent_step_timeout,
+                shrink_failures=not args.no_shrink,
+                replay_schedule_path=args.replay_schedule,
+            )
+        )
+        print(json.dumps(report, indent=2, sort_keys=True))
+        return 0 if report["passed"] else 1
 
     if args.unified_reliability_matrix:
         try:

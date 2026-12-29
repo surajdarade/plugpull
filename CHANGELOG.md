@@ -1,3 +1,12 @@
+## Unreleased — Multi-crash Schedule Exploration v1
+
+- Added seeded schedule exploration for a single refund/receipt workflow with two sequential post-provider-commit process crashes.
+- Added a recovery winner that proves the previously committed refund is replay-suppressed before the receipt crash.
+- Randomized worker count, stage provider delays, lease timing margin, and burst/staggered competitor release order.
+- Added deterministic schedule JSON serialization and replay, plus bounded failure confirmation and parameter shrinking that preserves the failure signature.
+- Added CLI mode, pre-registered experiment definition, report/results-log output, and unit/integration coverage.
+- Kept provider idempotency disabled and independently checked Oracle request/effect counts for both business effects.
+
 ## Unreleased — Multi-step Crash Recovery Reliability Benchmark v2
 
 - Added a second crash boundary after the receipt provider commits, with the refund predecessor already committed and independently verified.
