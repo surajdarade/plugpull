@@ -1,0 +1,57 @@
+[experiment]
+name = "storage-differential-reliability-v2"
+suite = "storage-differential-reliability-v2"
+version = 2
+seed = 20261229
+repetitions = 3
+
+[backends]
+source = "sqlite"
+target = "postgresql"
+isolated_sqlite_database_per_repetition = true
+isolated_postgres_schema_per_repetition = true
+
+[execution]
+command = "python -m plugpull.harness.storage_differential_v2"
+postgres_dsn_environment = "PLUGPULL_TEST_POSTGRES_DSN"
+expected_cases_per_repetition = 21
+expected_total_comparisons = 63
+
+[concurrency]
+worker_counts = [2, 4, 8]
+concurrent_completion_and_budget_finalization = true
+budget_reservation_amount = 30.0
+budget_limit = 90.0
+
+[faults]
+action = "RAISE"
+transaction_rollback_points = [
+  "intent.mid_txn",
+  "claim.mid_txn",
+  "complete.mid_txn",
+  "sweeper.mid_expire",
+  "reconcile.mid_claim",
+  "reconcile.mid_resolve",
+]
+after_commit_acknowledgement_points = [
+  "intent.after_commit",
+  "claim.after_commit",
+  "complete.after_commit",
+  "sweeper.after_expire",
+  "reconcile.after_claim",
+  "reconcile.after_resolve",
+]
+
+[comparison]
+fields = [
+  "effect_state_version_fence_attempts",
+  "attempt_outcomes",
+  "event_journal",
+  "budget_totals_and_holds",
+  "storage_integrity",
+]
+worker_identity = "normalize_actor_presence"
+timing_is_parity_gate = false
+
+[output]
+report = "artifacts/storage-differential-v2/report.json"

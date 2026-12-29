@@ -1,3 +1,8 @@
+## Unreleased — Storage Differential Reliability V2
+
+- Added a repeated SQLite/PostgreSQL fault-injection and concurrency matrix covering transactional rollback, lost acknowledgements after commit, execution claims, concurrent completion/budget finalization, lease expiry, reconciliation, and budget contention.
+- Added normalized per-case state, attempt, event-journal, budget, and integrity comparisons with reproducible seed-based reports.
+
 ## Unreleased — SQLite / PostgreSQL Differential Reliability V1
 
 - Added a fixed-seed storage reliability runner that executes the same four scenarios against fresh SQLite and isolated PostgreSQL stores.
@@ -259,3 +264,8 @@
 - Passed the configured seed through the standalone `--fault-matrix` CLI path.
 - Added a pre-registered experiment definition, usage documentation, CLI tests,
   validation tests, and failure-path coverage.
+
+## [Unreleased] - Storage Differential Reliability V2
+
+- Added a repeated SQLite/PostgreSQL fault-injection and concurrency matrix covering transactional rollback, lost acknowledgements after commit, execution claims, concurrent completion/budget finalization, lease expiry, reconciliation, and budget contention.
+- Added normalized per-case state, attempt, event-journal, budget, and integrity comparisons with reproducible seed-based reports.
