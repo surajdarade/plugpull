@@ -1,3 +1,9 @@
+## Unreleased — Storage Differential Load V3
+
+- Added a repeatable SQLite/PostgreSQL load benchmark with plain effect lifecycle and shared-budget contention workloads.
+- Added configurable worker scaling, warm-up, repeated trials, stage-level p50/p95/p99 latency, end-to-end throughput, process CPU/RSS snapshots, database footprint growth, SQLite diagnostics, and post-run integrity checks.
+- Kept performance observations separate from semantic parity checks; backend execution order alternates across profiles to reduce ordering bias.
+
 ## Unreleased — Storage Differential Reliability V2
 
 - Added a repeated SQLite/PostgreSQL fault-injection and concurrency matrix covering transactional rollback, lost acknowledgements after commit, execution claims, concurrent completion/budget finalization, lease expiry, reconciliation, and budget contention.
@@ -264,8 +270,3 @@
 - Passed the configured seed through the standalone `--fault-matrix` CLI path.
 - Added a pre-registered experiment definition, usage documentation, CLI tests,
   validation tests, and failure-path coverage.
-
-## [Unreleased] - Storage Differential Reliability V2
-
-- Added a repeated SQLite/PostgreSQL fault-injection and concurrency matrix covering transactional rollback, lost acknowledgements after commit, execution claims, concurrent completion/budget finalization, lease expiry, reconciliation, and budget contention.
-- Added normalized per-case state, attempt, event-journal, budget, and integrity comparisons with reproducible seed-based reports.
