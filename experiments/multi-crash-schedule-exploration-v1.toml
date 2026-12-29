@@ -1,0 +1,55 @@
+# Pre-registered randomized multi-crash schedule exploration v1.
+# Commit this file before running the exploration CLI.
+
+[experiment]
+name = "multi-crash-schedule-exploration-v1"
+report_type = "plugpull_multi_crash_schedule_exploration_v1"
+seed = 20261240
+trials = 6
+
+[schedule_space]
+worker_counts = [3, 5, 9]
+crash_sequence = ["refund_after_provider_commit", "receipt_after_provider_commit"]
+refund_provider_delay_seconds = [0.20, 0.24, 0.30, 0.36]
+receipt_provider_delay_seconds = [0.20, 0.24, 0.30, 0.36]
+lease_ttl_margin_seconds = [0.55, 0.70, 0.90]
+competitor_release_modes = ["burst", "staggered"]
+staggered_release_interval_ms = [5, 10, 15, 25]
+provider_idempotency_mode = "ignore"
+provider_lookup_mode = "strong"
+
+[execution]
+required_crashes_per_workflow = 2
+required_survivors = "worker_count - 2"
+reset_oracle_truth_between_trials = true
+restore_original_oracle_config = true
+write_schedule_json_before_trial = true
+append_every_trial_to_results_log = true
+
+[shrinking]
+enabled_by_default = true
+confirm_failure_before_shrinking = true
+max_attempts = 5
+candidate_reductions = [
+  "worker_count_to_3",
+  "staggered_release_to_burst",
+  "refund_delay_to_0_20_seconds",
+  "receipt_delay_to_0_20_seconds",
+  "lease_ttl_to_minimum_safe_margin",
+]
+preserve_failure_signature = true
+
+[replay]
+source = "generated schedules/<schedule-id>.json"
+replay_same_schedule_id = true
+reset_oracle_before_replay = true
+
+[acceptance]
+exactly_two_designated_workers_exit_with_code_86 = true
+refund_provider_requests = 1
+receipt_provider_requests = 1
+refund_final_state = "COMMITTED"
+receipt_final_state = "COMMITTED"
+all_surviving_workers_complete = true
+no_duplicate_provider_effects = true
+oracle_config_restored = true
