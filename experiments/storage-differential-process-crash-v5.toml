@@ -1,0 +1,33 @@
+[experiment]
+name = "storage-differential-process-crash-v5"
+version = 1
+status = "pre-registered"
+seed = 20261229
+repetitions = 2
+backend_order = "alternating"
+
+[workload]
+background_workers = 4
+background_operations_per_fault = 2
+survivor_budget = "shared-high-capacity-key"
+
+[crash_injection]
+action = "KILL"
+exit_code = 137
+boundaries = [
+  "intent.mid_txn",
+  "intent.after_commit",
+  "claim.mid_txn",
+  "claim.after_commit",
+  "complete.mid_txn",
+  "complete.after_commit",
+]
+concurrency = "survivor-workers-released-with-child-operation-after-ready-go-handshake"
+
+[acceptance]
+process_crashes_per_backend = 12
+survivor_effects_per_backend = 96
+expected_final_state = "COMMITTED"
+require_zero_budget_holds = true
+require_clean_integrity = true
+performance_is_parity_gate = false

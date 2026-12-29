@@ -1,3 +1,10 @@
+## Unreleased — Storage Differential Process-Crash V5
+
+- Added hard OS-process termination at intent, claim and completion transaction boundaries for both SQLite and PostgreSQL.
+- Added a ready/go handshake that releases independent survivor workers concurrently with each crash worker, then verifies post-crash durable state and parent-process recovery.
+- Added per-probe recovery latency, survivor stage latency, process exit evidence, client resource snapshots, and exact effect/attempt/budget reconciliation.
+- Added a pre-registered experiment, command documentation, and SQLite subprocess regression coverage; live PostgreSQL execution remains an environment-level acceptance step.
+
 ## Unreleased — Storage Differential Load V3
 
 - Added a repeatable SQLite/PostgreSQL load benchmark with plain effect lifecycle and shared-budget contention workloads.

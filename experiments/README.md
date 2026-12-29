@@ -17,3 +17,4 @@
 - `storage-differential-soak-v4.toml` pre-registers the sustained SQLite/PostgreSQL
   soak experiment, including repeated worker-pool epochs, transaction rollback and
   acknowledgement-loss probes, integrity checkpoints, and budget reconciliation.
+- `storage-differential-process-crash-v5.toml` pre-registers hard worker-process termination at intent, claim, and completion transaction boundaries while survivor workers continue committing effects. It requires matching recovery outcomes and clean integrity/budget reconciliation from SQLite and PostgreSQL.
