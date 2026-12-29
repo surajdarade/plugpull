@@ -18,3 +18,9 @@
   soak experiment, including repeated worker-pool epochs, transaction rollback and
   acknowledgement-loss probes, integrity checkpoints, and budget reconciliation.
 - `storage-differential-process-crash-v5.toml` pre-registers hard worker-process termination at intent, claim, and completion transaction boundaries while survivor workers continue committing effects. It requires matching recovery outcomes and clean integrity/budget reconciliation from SQLite and PostgreSQL.
+- `storage-differential-resilience-v6.toml` pre-registers three waves of paired
+  hard worker-process kills at intent, claim, and completion transaction
+  boundaries while independent survivor processes keep committing. Two fresh
+  replacement processes recover each wave concurrently; every survivor must
+  make progress before each crash wave and while replacements remain alive
+  after recovery. Database-server and machine-level failures are out of scope.

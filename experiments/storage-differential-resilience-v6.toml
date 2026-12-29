@@ -1,0 +1,60 @@
+[experiment]
+name = "storage-differential-resilience-v6"
+version = 1
+status = "pre-registered"
+seed = 20261229
+repetitions = 2
+backend_order = "alternating"
+
+[workload]
+survivor_workers = 4
+minimum_survivor_ops_per_worker_per_phase = 2
+budget_key = "one-shared-high-capacity-key-per-backend-trial"
+survivor_processes = "independent-long-lived-os-processes"
+
+[crash_injection]
+action = "KILL"
+exit_code = 137
+crash_workers_per_wave = 2
+waves_per_backend_trial = 3
+boundaries = [
+  "intent.mid_txn",
+  "intent.after_commit",
+  "claim.mid_txn",
+  "claim.after_commit",
+  "complete.mid_txn",
+  "complete.after_commit",
+]
+release = "paired-ready-go-handshake"
+
+[replacement]
+workers_per_wave = 2
+execution = "independent-processes-recover-concurrently"
+recovery_hold_ms = 50
+survivor_progress_gate = "each-survivor-commits-minimum-after-replacements-recover-before-release"
+
+[acceptance]
+trials_per_backend = 2
+hard_process_crashes_per_backend = 12
+replacement_recovery_processes_per_backend = 12
+expected_recovered_state = "COMMITTED"
+require_exact_effect_attempt_budget_reconciliation = true
+require_zero_budget_holds = true
+require_clean_integrity = true
+require_matching_crash_boundary_state_sequence = true
+survivor_effect_count_is_parity_gate = false
+performance_is_parity_gate = false
+
+[scope]
+includes = [
+  "worker-process hard termination",
+  "concurrent survivor traffic",
+  "concurrent replacement-process recovery",
+  "SQLite/PostgreSQL state and budget parity",
+]
+excludes = [
+  "PostgreSQL server crash or restart",
+  "machine power loss",
+  "multi-host network partition",
+  "provider-side effects outside the storage abstraction",
+]

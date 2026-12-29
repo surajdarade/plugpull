@@ -282,3 +282,21 @@
 
 - Added a time-bounded SQLite/PostgreSQL soak harness with repeated worker-pool epochs, mixed budgeted/unbudgeted effect lifecycles, periodic transaction rollback and post-commit acknowledgement-loss probes, integrity checkpoints, budget reconciliation, latency percentiles, and client-process/database footprint measurements.
 - Added an experiment specification and deterministic SQLite regression tests. PostgreSQL soak parity must be verified against a live PostgreSQL instance.
+
+## Unreleased — Storage Differential Resilience V6
+
+- Added paired SQLite/PostgreSQL resilience trials combining long-lived
+  independent survivor processes with three waves of concurrent hard process
+  termination at intent, claim, and completion transaction boundaries.
+- Added concurrent replacement-process recovery, parent-controlled release
+  barriers, and per-survivor progress gates before crash waves and while
+  replacement processes remain alive after recovery.
+- Added exact effect/attempt/budget reconciliation, crash-boundary state
+  comparison, integrity assertions, resource snapshots, and recovery latency
+  reporting, plus a preregistered experiment definition and regression tests.
+- Explicitly scoped the experiment to application worker-process termination;
+  database-server crashes, machine power loss, and multi-host network failures
+  are not covered.
+- Hardened survivor progress snapshot publication against transient Windows
+  file-sharing locks with bounded atomic-replace retries and phase/traceback error
+  diagnostics.

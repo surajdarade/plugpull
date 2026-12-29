@@ -1,0 +1,1005 @@
+{
+  "comparison": {
+    "all_passed": true,
+    "failed": 0,
+    "passed": 1,
+    "trial_count": 1,
+    "trials": [
+      {
+        "both_budget_ledgers_reconciled": true,
+        "both_integrity_clean": true,
+        "crash_boundary_state_sequences_match": true,
+        "crash_probe_names_match": true,
+        "postgres_survivor_effects": 85,
+        "seed": 20261229,
+        "sqlite_survivor_effects": 248,
+        "status": "PASS",
+        "survivor_counts_are_descriptive_not_parity_gated": true
+      }
+    ]
+  },
+  "crash_probes_per_backend_trial": 6,
+  "crash_waves_per_backend_trial": 3,
+  "crash_workers_per_wave": 2,
+  "environment": {
+    "cpu_count": 18,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "sqlite_version": "3.50.4"
+  },
+  "interpretation": "V6 validates concurrent hard termination of storage worker processes, independent replacement-process recovery, and continued survivor-process progress across repeated fault waves. It does not simulate a database-server crash, machine power loss, or a distributed multi-host network failure.",
+  "methodology": {
+    "crash_action": "KILL via os._exit(137) in separate child processes",
+    "crash_boundaries": [
+      "intent.mid_txn",
+      "intent.after_commit",
+      "claim.mid_txn",
+      "claim.after_commit",
+      "complete.mid_txn",
+      "complete.after_commit"
+    ],
+    "crash_execution": "two independent crash workers are released concurrently in each wave",
+    "not_tested": [
+      "PostgreSQL server process crash or restart",
+      "machine power loss",
+      "multi-host network partition",
+      "provider-side effects outside the storage abstraction"
+    ],
+    "progress_gate": "each survivor must commit a configured minimum before every crash wave and again after both replacement workers have completed recovery but before those processes are released",
+    "replacement": "fresh independent worker processes recover both interrupted effects concurrently in each wave, then wait at a parent-controlled release barrier while survivor processes prove continued commit progress",
+    "resource_scope": "orchestrator process CPU/RSS and database storage growth; child-process CPU/RSS and PostgreSQL server resource use are not aggregated",
+    "storage_isolation": "fresh SQLite database and isolated PostgreSQL schema per trial",
+    "survivor_counts_are_parity_gated": false,
+    "survivor_traffic": [
+      "independent long-lived OS processes keep executing budgeted effect lifecycles through three paired crash waves; each wave contains two simultaneous hard-killed transaction workers and two concurrent replacement workers"
+    ]
+  },
+  "minimum_survivor_ops_per_worker_per_phase": 1,
+  "recovery_hold_ms": 20,
+  "repetitions": 1,
+  "schema_version": 1,
+  "seed": 20261229,
+  "seeds": [
+    20261229
+  ],
+  "suite": "storage-differential-resilience-v6",
+  "survivor_workers": 2,
+  "trials": [
+    {
+      "backend": "sqlite",
+      "budget": {
+        "consumed": 254.0,
+        "expected_budgeted_effects": 254,
+        "held": 0.0,
+        "hold_count": 254,
+        "hold_status_counts": {
+          "CONSUMED": 254
+        },
+        "row_count": 1
+      },
+      "concurrent_crash_processes_per_wave": 2,
+      "concurrent_crash_waves": 3,
+      "concurrent_replacement_wave_latency_ms": {
+        "max": 211.234,
+        "mean": 111.862,
+        "min": 40.736,
+        "p50": 83.617,
+        "p95": 211.234,
+        "p99": 211.234,
+        "sample_count": 3
+      },
+      "counts": {
+        "attempts": 254,
+        "committed_effects": 254,
+        "effects": 254,
+        "events": 1525,
+        "integrity_ok": true,
+        "integrity_violations": []
+      },
+      "duration_seconds": 4.623,
+      "hard_process_crashes": 6,
+      "minimum_survivor_ops_per_worker_per_phase": 1,
+      "passed": true,
+      "probe_results": [
+        {
+          "concurrent_replacement_wave_ms": 211.234,
+          "crash_boundary_observation": {
+            "hold_statuses": [],
+            "journal": [],
+            "present": false,
+            "state": null
+          },
+          "crash_exit_code": 137,
+          "failpoint": "intent.mid_txn",
+          "hard_process_crash_confirmed": true,
+          "probe": "intent_mid_transaction_process_kill",
+          "probe_index": 0,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-sqlite/root/storage_soak/process-crash-intent_mid_transaction_process_kill/-1000/0/0",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "98ccab98-98a1-5e1f-82aa-83209cf8b135",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "intent_mid_transaction_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": true,
+            "stage": "intent"
+          },
+          "stage": "intent",
+          "survivor_overlap_window_ms": 79.87,
+          "survivor_progress_at_recovery_completed": [
+            40,
+            29
+          ],
+          "survivor_progress_at_recovery_ready": [
+            32,
+            25
+          ],
+          "survivor_progress_before_recovery_release": [
+            33,
+            26
+          ],
+          "survivor_progress_during_replacement": [
+            5,
+            1
+          ],
+          "wave_index": 0
+        },
+        {
+          "concurrent_replacement_wave_ms": 211.234,
+          "crash_boundary_observation": {
+            "attempt_count": 0,
+            "effect_id": "afcd75c5-c74b-5e19-8960-85b0fd313515",
+            "fence": 0,
+            "hold_statuses": [
+              "HELD"
+            ],
+            "journal": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED"
+            ],
+            "present": true,
+            "state": "INTENDED",
+            "version": 0
+          },
+          "crash_exit_code": 137,
+          "failpoint": "intent.after_commit",
+          "hard_process_crash_confirmed": true,
+          "probe": "intent_after_commit_process_kill",
+          "probe_index": 1,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-sqlite/root/storage_soak/process-crash-intent_after_commit_process_kill/-1001/0/1",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "afcd75c5-c74b-5e19-8960-85b0fd313515",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "intent_after_commit_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": false,
+            "stage": "intent"
+          },
+          "stage": "intent",
+          "survivor_overlap_window_ms": 79.87,
+          "survivor_progress_at_recovery_completed": [
+            40,
+            29
+          ],
+          "survivor_progress_at_recovery_ready": [
+            32,
+            25
+          ],
+          "survivor_progress_before_recovery_release": [
+            33,
+            26
+          ],
+          "survivor_progress_during_replacement": [
+            5,
+            1
+          ],
+          "wave_index": 0
+        },
+        {
+          "concurrent_replacement_wave_ms": 83.617,
+          "crash_boundary_observation": {
+            "attempt_count": 0,
+            "effect_key": "plugpull-resilience-v6-20261229-0-sqlite/root/storage_soak/process-crash-claim_mid_transaction_process_kill/-1002/0/2",
+            "fence": 0,
+            "hold_statuses": [
+              "HELD"
+            ],
+            "journal": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED"
+            ],
+            "present": true,
+            "state": "INTENDED",
+            "version": 1
+          },
+          "crash_exit_code": 137,
+          "failpoint": "claim.mid_txn",
+          "hard_process_crash_confirmed": true,
+          "probe": "claim_mid_transaction_process_kill",
+          "probe_index": 2,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-sqlite/root/storage_soak/process-crash-claim_mid_transaction_process_kill/-1002/0/2",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "ca100214-bbc4-51de-95a7-3abac9007411",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "claim_mid_transaction_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": null,
+            "stage": "claim"
+          },
+          "stage": "claim",
+          "survivor_overlap_window_ms": 56.567,
+          "survivor_progress_at_recovery_completed": [
+            85,
+            60
+          ],
+          "survivor_progress_at_recovery_ready": [
+            77,
+            58
+          ],
+          "survivor_progress_before_recovery_release": [
+            82,
+            59
+          ],
+          "survivor_progress_during_replacement": [
+            3,
+            1
+          ],
+          "wave_index": 1
+        },
+        {
+          "concurrent_replacement_wave_ms": 83.617,
+          "crash_boundary_observation": {
+            "attempt_count": 1,
+            "effect_key": "plugpull-resilience-v6-20261229-0-sqlite/root/storage_soak/process-crash-claim_after_commit_process_kill/-1003/0/3",
+            "fence": 1,
+            "hold_statuses": [
+              "HELD"
+            ],
+            "journal": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED"
+            ],
+            "present": true,
+            "state": "EXECUTING",
+            "version": 2
+          },
+          "crash_exit_code": 137,
+          "failpoint": "claim.after_commit",
+          "hard_process_crash_confirmed": true,
+          "probe": "claim_after_commit_process_kill",
+          "probe_index": 3,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-sqlite/root/storage_soak/process-crash-claim_after_commit_process_kill/-1003/0/3",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "3fbb2922-8231-571b-837c-860df554b9e0",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "claim_after_commit_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": null,
+            "stage": "claim"
+          },
+          "stage": "claim",
+          "survivor_overlap_window_ms": 56.567,
+          "survivor_progress_at_recovery_completed": [
+            85,
+            60
+          ],
+          "survivor_progress_at_recovery_ready": [
+            77,
+            58
+          ],
+          "survivor_progress_before_recovery_release": [
+            82,
+            59
+          ],
+          "survivor_progress_during_replacement": [
+            3,
+            1
+          ],
+          "wave_index": 1
+        },
+        {
+          "concurrent_replacement_wave_ms": 40.736,
+          "crash_boundary_observation": {
+            "attempt_count": 1,
+            "effect_key": "plugpull-resilience-v6-20261229-0-sqlite/root/storage_soak/process-crash-complete_mid_transaction_process_kill/-1004/0/4",
+            "fence": 1,
+            "hold_statuses": [
+              "HELD"
+            ],
+            "journal": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED"
+            ],
+            "present": true,
+            "state": "EXECUTING",
+            "version": 2
+          },
+          "crash_exit_code": 137,
+          "failpoint": "complete.mid_txn",
+          "hard_process_crash_confirmed": true,
+          "probe": "complete_mid_transaction_process_kill",
+          "probe_index": 4,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-sqlite/root/storage_soak/process-crash-complete_mid_transaction_process_kill/-1004/0/4",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "d07d226e-c4b5-594c-a2e0-f18f3637d3f5",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "complete_mid_transaction_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": null,
+            "stage": "complete"
+          },
+          "stage": "complete",
+          "survivor_overlap_window_ms": 36.476,
+          "survivor_progress_at_recovery_completed": [
+            136,
+            106
+          ],
+          "survivor_progress_at_recovery_ready": [
+            134,
+            104
+          ],
+          "survivor_progress_before_recovery_release": [
+            135,
+            105
+          ],
+          "survivor_progress_during_replacement": [
+            1,
+            1
+          ],
+          "wave_index": 2
+        },
+        {
+          "concurrent_replacement_wave_ms": 40.736,
+          "crash_boundary_observation": {
+            "attempt_count": 1,
+            "effect_key": "plugpull-resilience-v6-20261229-0-sqlite/root/storage_soak/process-crash-complete_after_commit_process_kill/-1005/0/5",
+            "fence": 1,
+            "hold_statuses": [
+              "CONSUMED"
+            ],
+            "journal": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "present": true,
+            "state": "COMMITTED",
+            "version": 3
+          },
+          "crash_exit_code": 137,
+          "failpoint": "complete.after_commit",
+          "hard_process_crash_confirmed": true,
+          "probe": "complete_after_commit_process_kill",
+          "probe_index": 5,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-sqlite/root/storage_soak/process-crash-complete_after_commit_process_kill/-1005/0/5",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "8a886f29-3155-5508-91a7-6c27203552ed",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "complete_after_commit_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": null,
+            "stage": "complete"
+          },
+          "stage": "complete",
+          "survivor_overlap_window_ms": 36.476,
+          "survivor_progress_at_recovery_completed": [
+            136,
+            106
+          ],
+          "survivor_progress_at_recovery_ready": [
+            134,
+            104
+          ],
+          "survivor_progress_before_recovery_release": [
+            135,
+            105
+          ],
+          "survivor_progress_during_replacement": [
+            1,
+            1
+          ],
+          "wave_index": 2
+        }
+      ],
+      "repetition": 0,
+      "replacement_recovery_processes": 6,
+      "resources": {
+        "database_bytes_after": 999424,
+        "database_bytes_before": 110592,
+        "database_bytes_growth": 888832,
+        "orchestrator_cpu_seconds": 0.328125,
+        "orchestrator_rss_after_bytes": 42250240,
+        "orchestrator_rss_before_bytes": 40968192,
+        "orchestrator_rss_delta_bytes": 1282048
+      },
+      "seed": 20261229,
+      "survivor_effects": 248,
+      "survivor_effects_per_second": 53.645,
+      "survivor_workers": 2,
+      "survivor_workers_summary": [
+        {
+          "completed": 139,
+          "duration_seconds": 4.216849,
+          "stopped_by_parent": true,
+          "worker_index": 0
+        },
+        {
+          "completed": 109,
+          "duration_seconds": 4.177691,
+          "stopped_by_parent": true,
+          "worker_index": 1
+        }
+      ],
+      "wave_observations": [
+        "wave-0:crash_ms=35.307",
+        "wave-1:crash_ms=23.263",
+        "wave-2:crash_ms=53.093"
+      ]
+    },
+    {
+      "backend": "postgres",
+      "budget": {
+        "consumed": 91.0,
+        "expected_budgeted_effects": 91,
+        "held": 0.0,
+        "hold_count": 91,
+        "hold_status_counts": {
+          "CONSUMED": 91
+        },
+        "row_count": 1
+      },
+      "concurrent_crash_processes_per_wave": 2,
+      "concurrent_crash_waves": 3,
+      "concurrent_replacement_wave_latency_ms": {
+        "max": 627.974,
+        "mean": 543.433,
+        "min": 431.6,
+        "p50": 570.726,
+        "p95": 627.974,
+        "p99": 627.974,
+        "sample_count": 3
+      },
+      "counts": {
+        "attempts": 91,
+        "committed_effects": 91,
+        "effects": 91,
+        "events": 547,
+        "integrity_ok": true,
+        "integrity_violations": []
+      },
+      "duration_seconds": 10.728,
+      "hard_process_crashes": 6,
+      "minimum_survivor_ops_per_worker_per_phase": 1,
+      "passed": true,
+      "probe_results": [
+        {
+          "concurrent_replacement_wave_ms": 570.726,
+          "crash_boundary_observation": {
+            "hold_statuses": [],
+            "journal": [],
+            "present": false,
+            "state": null
+          },
+          "crash_exit_code": 137,
+          "failpoint": "intent.mid_txn",
+          "hard_process_crash_confirmed": true,
+          "probe": "intent_mid_transaction_process_kill",
+          "probe_index": 0,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-postgres/root/storage_soak/process-crash-intent_mid_transaction_process_kill/-1000/0/0",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "b47bece7-93da-56c6-b54a-008c68436838",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "intent_mid_transaction_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": true,
+            "stage": "intent"
+          },
+          "stage": "intent",
+          "survivor_overlap_window_ms": 107.667,
+          "survivor_progress_at_recovery_completed": [
+            13,
+            13
+          ],
+          "survivor_progress_at_recovery_ready": [
+            9,
+            10
+          ],
+          "survivor_progress_before_recovery_release": [
+            10,
+            11
+          ],
+          "survivor_progress_during_replacement": [
+            1,
+            1
+          ],
+          "wave_index": 0
+        },
+        {
+          "concurrent_replacement_wave_ms": 570.726,
+          "crash_boundary_observation": {
+            "attempt_count": 0,
+            "effect_id": "4a6bb41b-5c40-56db-9517-611eb8d42630",
+            "fence": 0,
+            "hold_statuses": [
+              "HELD"
+            ],
+            "journal": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED"
+            ],
+            "present": true,
+            "state": "INTENDED",
+            "version": 0
+          },
+          "crash_exit_code": 137,
+          "failpoint": "intent.after_commit",
+          "hard_process_crash_confirmed": true,
+          "probe": "intent_after_commit_process_kill",
+          "probe_index": 1,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-postgres/root/storage_soak/process-crash-intent_after_commit_process_kill/-1001/0/1",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "4a6bb41b-5c40-56db-9517-611eb8d42630",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "intent_after_commit_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": false,
+            "stage": "intent"
+          },
+          "stage": "intent",
+          "survivor_overlap_window_ms": 107.667,
+          "survivor_progress_at_recovery_completed": [
+            13,
+            13
+          ],
+          "survivor_progress_at_recovery_ready": [
+            9,
+            10
+          ],
+          "survivor_progress_before_recovery_release": [
+            10,
+            11
+          ],
+          "survivor_progress_during_replacement": [
+            1,
+            1
+          ],
+          "wave_index": 0
+        },
+        {
+          "concurrent_replacement_wave_ms": 431.6,
+          "crash_boundary_observation": {
+            "attempt_count": 0,
+            "effect_key": "plugpull-resilience-v6-20261229-0-postgres/root/storage_soak/process-crash-claim_mid_transaction_process_kill/-1002/0/2",
+            "fence": 0,
+            "hold_statuses": [
+              "HELD"
+            ],
+            "journal": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED"
+            ],
+            "present": true,
+            "state": "INTENDED",
+            "version": 1
+          },
+          "crash_exit_code": 137,
+          "failpoint": "claim.mid_txn",
+          "hard_process_crash_confirmed": true,
+          "probe": "claim_mid_transaction_process_kill",
+          "probe_index": 2,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-postgres/root/storage_soak/process-crash-claim_mid_transaction_process_kill/-1002/0/2",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "8789476e-62cd-5f83-a6a2-0adf2a39d365",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "claim_mid_transaction_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": null,
+            "stage": "claim"
+          },
+          "stage": "claim",
+          "survivor_overlap_window_ms": 151.305,
+          "survivor_progress_at_recovery_completed": [
+            26,
+            26
+          ],
+          "survivor_progress_at_recovery_ready": [
+            23,
+            23
+          ],
+          "survivor_progress_before_recovery_release": [
+            24,
+            24
+          ],
+          "survivor_progress_during_replacement": [
+            1,
+            1
+          ],
+          "wave_index": 1
+        },
+        {
+          "concurrent_replacement_wave_ms": 431.6,
+          "crash_boundary_observation": {
+            "attempt_count": 1,
+            "effect_key": "plugpull-resilience-v6-20261229-0-postgres/root/storage_soak/process-crash-claim_after_commit_process_kill/-1003/0/3",
+            "fence": 1,
+            "hold_statuses": [
+              "HELD"
+            ],
+            "journal": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED"
+            ],
+            "present": true,
+            "state": "EXECUTING",
+            "version": 2
+          },
+          "crash_exit_code": 137,
+          "failpoint": "claim.after_commit",
+          "hard_process_crash_confirmed": true,
+          "probe": "claim_after_commit_process_kill",
+          "probe_index": 3,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-postgres/root/storage_soak/process-crash-claim_after_commit_process_kill/-1003/0/3",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "c0acd6dc-eea6-5ee3-a641-1831d6180c75",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "claim_after_commit_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": null,
+            "stage": "claim"
+          },
+          "stage": "claim",
+          "survivor_overlap_window_ms": 151.305,
+          "survivor_progress_at_recovery_completed": [
+            26,
+            26
+          ],
+          "survivor_progress_at_recovery_ready": [
+            23,
+            23
+          ],
+          "survivor_progress_before_recovery_release": [
+            24,
+            24
+          ],
+          "survivor_progress_during_replacement": [
+            1,
+            1
+          ],
+          "wave_index": 1
+        },
+        {
+          "concurrent_replacement_wave_ms": 627.974,
+          "crash_boundary_observation": {
+            "attempt_count": 1,
+            "effect_key": "plugpull-resilience-v6-20261229-0-postgres/root/storage_soak/process-crash-complete_mid_transaction_process_kill/-1004/0/4",
+            "fence": 1,
+            "hold_statuses": [
+              "HELD"
+            ],
+            "journal": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED"
+            ],
+            "present": true,
+            "state": "EXECUTING",
+            "version": 2
+          },
+          "crash_exit_code": 137,
+          "failpoint": "complete.mid_txn",
+          "hard_process_crash_confirmed": true,
+          "probe": "complete_mid_transaction_process_kill",
+          "probe_index": 4,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-postgres/root/storage_soak/process-crash-complete_mid_transaction_process_kill/-1004/0/4",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "43d7216c-d4b5-51b1-a016-12f3a53430ca",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "complete_mid_transaction_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": null,
+            "stage": "complete"
+          },
+          "stage": "complete",
+          "survivor_overlap_window_ms": 300.038,
+          "survivor_progress_at_recovery_completed": [
+            40,
+            40
+          ],
+          "survivor_progress_at_recovery_ready": [
+            37,
+            37
+          ],
+          "survivor_progress_before_recovery_release": [
+            38,
+            38
+          ],
+          "survivor_progress_during_replacement": [
+            1,
+            1
+          ],
+          "wave_index": 2
+        },
+        {
+          "concurrent_replacement_wave_ms": 627.974,
+          "crash_boundary_observation": {
+            "attempt_count": 1,
+            "effect_key": "plugpull-resilience-v6-20261229-0-postgres/root/storage_soak/process-crash-complete_after_commit_process_kill/-1005/0/5",
+            "fence": 1,
+            "hold_statuses": [
+              "CONSUMED"
+            ],
+            "journal": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "present": true,
+            "state": "COMMITTED",
+            "version": 3
+          },
+          "crash_exit_code": 137,
+          "failpoint": "complete.after_commit",
+          "hard_process_crash_confirmed": true,
+          "probe": "complete_after_commit_process_kill",
+          "probe_index": 5,
+          "recovered_state": "COMMITTED",
+          "replacement_exit_code": 0,
+          "replacement_result": {
+            "effect": {
+              "attempt_count": 1,
+              "effect_key": "plugpull-resilience-v6-20261229-0-postgres/root/storage_soak/process-crash-complete_after_commit_process_kill/-1005/0/5",
+              "fence": 1,
+              "state": "COMMITTED",
+              "version": 3
+            },
+            "effect_id": "bc74c265-b0b6-5351-8b77-ee37d26c1199",
+            "event_types": [
+              "INTENT_RECORDED",
+              "BUDGET_RESERVED",
+              "POLICY_ALLOWED",
+              "EXECUTION_CLAIMED",
+              "EXECUTION_COMMITTED",
+              "BUDGET_CONSUMED"
+            ],
+            "probe": "complete_after_commit_process_kill",
+            "recovered_state": "COMMITTED",
+            "retry_created": null,
+            "stage": "complete"
+          },
+          "stage": "complete",
+          "survivor_overlap_window_ms": 300.038,
+          "survivor_progress_at_recovery_completed": [
+            40,
+            40
+          ],
+          "survivor_progress_at_recovery_ready": [
+            37,
+            37
+          ],
+          "survivor_progress_before_recovery_release": [
+            38,
+            38
+          ],
+          "survivor_progress_during_replacement": [
+            1,
+            1
+          ],
+          "wave_index": 2
+        }
+      ],
+      "repetition": 0,
+      "replacement_recovery_processes": 6,
+      "resources": {
+        "database_bytes_after": 958464,
+        "database_bytes_before": 262144,
+        "database_bytes_growth": 696320,
+        "orchestrator_cpu_seconds": 1.109375,
+        "orchestrator_rss_after_bytes": 54837248,
+        "orchestrator_rss_before_bytes": 54145024,
+        "orchestrator_rss_delta_bytes": 692224
+      },
+      "seed": 20261229,
+      "survivor_effects": 85,
+      "survivor_effects_per_second": 7.923,
+      "survivor_workers": 2,
+      "survivor_workers_summary": [
+        {
+          "completed": 42,
+          "duration_seconds": 9.973626,
+          "stopped_by_parent": true,
+          "worker_index": 0
+        },
+        {
+          "completed": 43,
+          "duration_seconds": 10.191894,
+          "stopped_by_parent": true,
+          "worker_index": 1
+        }
+      ],
+      "wave_observations": [
+        "wave-0:crash_ms=342.654",
+        "wave-1:crash_ms=465.688",
+        "wave-2:crash_ms=521.267"
+      ]
+    }
+  ]
+}
