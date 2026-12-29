@@ -175,9 +175,7 @@ def _configure_oracle(config: AgentReliabilityBenchmarkConfig) -> dict[str, Any]
         timeout=config.http_timeout_seconds,
     )
     if health_status != 200 or health.get("status") != "ok":
-        raise AgentReliabilityBenchmarkError(
-            f"Oracle health check failed: HTTP {health_status}"
-        )
+        raise AgentReliabilityBenchmarkError(f"Oracle health check failed: HTTP {health_status}")
 
     config_status, current = _request_json(
         "GET",
@@ -225,9 +223,7 @@ def _restore_oracle_config(
         timeout=config.http_timeout_seconds,
     )
     if status != 200 or decoded.get("status") != "configured":
-        raise AgentReliabilityBenchmarkError(
-            f"Oracle configuration restore failed: HTTP {status}"
-        )
+        raise AgentReliabilityBenchmarkError(f"Oracle configuration restore failed: HTTP {status}")
 
 
 def _oracle_truth(
@@ -396,12 +392,8 @@ def _reconcile_after_crash(
             if isinstance(observation.get("effects"), list)
             else None,
             "lease_expiry_wait_ms": round(lease_wait_seconds * 1_000, 3),
-            "reconciliation_ms": round(
-                (time.perf_counter() - reconciliation_started) * 1_000, 3
-            ),
-            "recovery_total_ms": round(
-                (time.perf_counter() - recovery_started) * 1_000, 3
-            ),
+            "reconciliation_ms": round((time.perf_counter() - reconciliation_started) * 1_000, 3),
+            "recovery_total_ms": round((time.perf_counter() - recovery_started) * 1_000, 3),
         }
     finally:
         storage.close()
@@ -491,10 +483,7 @@ def _run_crash_recovery(
     effect_key = f"refund-order:{execution_id}:{config.seed}:{framework}:{scenario}"
     order_id = f"agent-benchmark-{execution_id}-{config.seed}-{framework}-crash"
     db_path = (
-        config.work_dir
-        / "runtime"
-        / execution_id
-        / f"agent-reliability-{framework}-crash.sqlite3"
+        config.work_dir / "runtime" / execution_id / f"agent-reliability-{framework}-crash.sqlite3"
     )
     db_path.parent.mkdir(parents=True, exist_ok=True)
     logical_id = _durable_logical_id(run_id, effect_key)

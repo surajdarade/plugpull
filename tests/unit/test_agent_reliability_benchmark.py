@@ -47,7 +47,6 @@ def test_durable_logical_id_uses_same_identity_tuple_as_managed_tool() -> None:
     assert '"refund-order-1"' in result
 
 
-
 def test_oracle_configuration_is_restored_after_benchmark(monkeypatch, tmp_path) -> None:
     config = AgentReliabilityBenchmarkConfig(work_dir=tmp_path)
     original = {
@@ -186,7 +185,6 @@ def test_baseline_invocations_use_isolated_identity_and_database_namespaces(
     assert observed[0][0] != observed[1][0]
     assert observed[0][1] != observed[1][1]
     assert observed[0][2] != observed[1][2]
-
 
 
 def test_benchmark_uses_unique_execution_ids_and_restores_oracle_config(

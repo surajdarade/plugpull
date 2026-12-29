@@ -1,3 +1,18 @@
+## Unreleased — Multi-step Crash Recovery Reliability Benchmark v2
+
+- Added a second crash boundary after the receipt provider commits, with the refund predecessor already committed and independently verified.
+- Reused the concurrent worker harness to hold competing workers on the receipt identity while the designated worker terminates before local ledger completion.
+- Added controller-driven receipt lease expiry and strong Oracle reconciliation, then verified all survivors finish without replaying the refund or receipt.
+- Added CLI selection, report metadata distinguishing the receipt crash boundary, pre-registered experiment criteria, and unit/integration coverage.
+- Kept Oracle idempotency disabled so provider deduplication cannot mask repeated effects.
+
+## Unreleased — Concurrent Crash Recovery Reliability Benchmark v1
+
+- Added a multi-process crash/recovery benchmark that terminates the designated refund lease owner after independent provider commit and before PlugPull ledger completion.
+- Kept competing workers active while the controller expires the stale lease, reconciles `UNKNOWN` from strong Oracle truth, and resumes the receipt step.
+- Disabled Oracle idempotency during the experiment and independently scored refund and receipt request/effect counts.
+- Added CLI support, a pre-registered experiment, detailed methodology and scope limitations, and unit/integration regression coverage.
+
 ## Unreleased — Concurrent Effect Dispatch Reliability Benchmark v1
 
 - Added a multi-process benchmark in which workers concurrently attempt the same refund and receipt effects under stable business identities.

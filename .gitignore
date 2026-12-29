@@ -230,3 +230,8 @@ plugpull-runs/
 *.sqlite3-shm
 *.sqlite3-wal
 plugpull.zip
+
+# PlugPull local benchmark output and SQLite sidecars
+artifacts/benchmark-runs/
+*.db-shm
+*.db-wal

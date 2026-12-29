@@ -97,9 +97,7 @@ def build_oracle_callbacks(
                 raw = response.read()
                 status = int(response.status)
         except (HTTPError, URLError, OSError) as exc:
-            raise AgentProviderError(
-                f"Oracle lookup failed: {type(exc).__name__}"
-            ) from exc
+            raise AgentProviderError(f"Oracle lookup failed: {type(exc).__name__}") from exc
         if status != 200:
             raise AgentProviderError(f"Oracle lookup returned HTTP {status}")
         try:

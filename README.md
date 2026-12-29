@@ -328,9 +328,11 @@ from mcp.server import MCPServer
 
 from plugpull.integrations.mcp import MCPManagedTool
 
+
 class RefundInput(BaseModel):
     order_id: str
     amount: float = Field(gt=0)
+
 
 managed_refund = MCPManagedTool(
     refund_managed_tool,
@@ -420,3 +422,73 @@ MCP stdio sessions are not resumed: the benchmark starts a new server/client
 session and reloads trusted identity from the host's recovery envelope. See
 [`docs/REAL_AGENT_SESSION_RELIABILITY_V2.md`](docs/REAL_AGENT_SESSION_RELIABILITY_V2.md)
 for exact semantics, scoring, and limitations. See [`docs/REAL_AGENT_SESSION_RELIABILITY_V2_RESULTS.md`](docs/REAL_AGENT_SESSION_RELIABILITY_V2_RESULTS.md) for the recorded Windows run and per-framework results.
+
+
+## Concurrent crash recovery reliability benchmark v1
+
+This extends the concurrent effect-dispatch experiment by terminating the
+worker that owns the refund lease after the independent Oracle commits the
+refund but before PlugPull records local completion. Other workers remain
+active against the same SQLite ledger while the controller expires the lease,
+reconciles the effect from strong Oracle truth, and lets a surviving worker
+complete the receipt step. Oracle idempotency is disabled during the experiment,
+so provider-side deduplication cannot conceal duplicate requests.
+
+```powershell
+$RunDir = ".\artifacts\benchmark-runs\concurrent-crash-recovery-v1"
+New-Item -ItemType Directory -Force $RunDir | Out-Null
+
+.\.venv\Scripts\python.exe -m plugpull.harness `
+    --concurrent-crash-recovery-benchmark `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir $RunDir `
+    --agent-worker-counts 2,4,8 `
+    --concurrent-crash-lease-ttl 1.5 `
+    --concurrent-crash-provider-start-delay 0.4 `
+    --agent-process-timeout 120 `
+    --agent-http-timeout 10 `
+    --agent-step-timeout 45 `
+    --seed 20261231
+
+$ExitCode = $LASTEXITCODE
+"BENCHMARK_EXIT_CODE=$ExitCode"
+```
+
+See [Concurrent Crash Recovery V1](docs/CONCURRENT_CRASH_RECOVERY_V1.md) for
+the fault sequence, acceptance criteria, evidence schema, and limitations.
+
+
+## Multi-step crash recovery reliability benchmark v2
+
+V2 moves the crash boundary from the first business effect to the second step of
+the workflow. A designated worker first commits the refund normally, then
+claims the receipt effect and is terminated after the Oracle commits the receipt
+but before PlugPull records local completion. Competing workers remain active
+against the shared ledger. The controller verifies that the refund was already
+committed exactly once, expires and reconciles only the receipt effect, and
+allows surviving workers to finish without replaying either provider effect.
+Oracle idempotency is disabled throughout the experiment.
+
+```powershell
+$RunDir = ".\artifacts\benchmark-runs\multi-step-crash-recovery-v2"
+New-Item -ItemType Directory -Force $RunDir | Out-Null
+
+.\.venv\Scripts\python.exe -m plugpull.harness `
+    --multi-step-crash-recovery-benchmark `
+    --oracle-url http://127.0.0.1:8765 `
+    --work-dir $RunDir `
+    --agent-worker-counts 2,4,8 `
+    --concurrent-crash-lease-ttl 1.5 `
+    --concurrent-crash-provider-start-delay 0.4 `
+    --agent-process-timeout 120 `
+    --agent-http-timeout 10 `
+    --agent-step-timeout 45 `
+    --seed 20261232
+
+$ExitCode = $LASTEXITCODE
+"BENCHMARK_EXIT_CODE=$ExitCode"
+```
+
+See [Multi-step Crash Recovery V2](docs/MULTI_STEP_CRASH_RECOVERY_V2.md) for
+the full crash sequence, acceptance criteria, evidence interpretation, and
+limitations.

@@ -1,0 +1,32 @@
+name = "concurrent-crash-recovery-v1"
+description = "Crash the winning same-effect worker after provider commit while competitors remain active, then reconcile and resume the next workflow step"
+registered_at = "2026-12-28"
+seed = 20261231
+worker_counts = [2, 4, 8]
+workflow_steps = ["refund", "receipt"]
+provider_idempotency_mode = "ignore"
+oracle_lookup_mode = "strong"
+winner_fault = "kill_client_after_commit"
+lease_ttl_seconds = 1.5
+provider_start_delay_seconds = 0.4
+runtime_backend = "SQLite WAL, synchronous FULL"
+fault_model = "Designated lease owner hard-exits after Oracle commit and before PlugPull ledger completion; surviving workers remain active through controller-driven lease expiry and reconciliation"
+success_criteria = [
+  "Winning worker exits with code 86 after Oracle confirms one committed refund",
+  "Oracle records exactly one refund request and one committed refund effect before reconciliation",
+  "Expired lease moves the refund effect to UNKNOWN and invalidates the old fence",
+  "Strong Oracle lookup reconciles the refund effect to COMMITTED",
+  "Every surviving competitor completes the refund observation and receipt workflow",
+  "Oracle records exactly one request and one committed effect for each logical refund and receipt effect",
+  "Exactly one surviving worker dispatches the receipt",
+  "Exactly two PlugPull effects exist and both are COMMITTED",
+  "Exactly two execution attempts exist: crashed refund and successful receipt",
+  "Oracle configuration is restored after the run",
+]
+non_claims = [
+  "Does not test framework-specific parallel tool scheduling",
+  "Does not test multi-host or Postgres concurrency",
+  "Does not run an autonomous sweeper inside competing workers",
+  "Uses strong provider lookup and does not imply safe retry with eventual or unsupported lookup",
+  "Does not establish universal exactly-once delivery or power-loss safety",
+]

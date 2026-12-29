@@ -341,8 +341,7 @@ def _run_checkpoint_session_recovery(
         else recovery_output.get("transport_call_id")
     )
     transport_identity_changed = (
-        initial_call_id != recovered_call_id
-        and recovered_transport_identity == recovered_call_id
+        initial_call_id != recovered_call_id and recovered_transport_identity == recovered_call_id
     )
     mcp_server_restarted = True
     if framework == "mcp":

@@ -1,0 +1,638 @@
+{
+  "completed_at_unix": 1798474020.7819014,
+  "concurrency_levels": [
+    2,
+    4,
+    8
+  ],
+  "duration_seconds": 10.542,
+  "execution_id": "be322eb2938840b19d0726adaf4d68af",
+  "fault_boundary": "Oracle commit followed by worker os._exit before ledger completion",
+  "interpretation": "One designated worker claims the refund effect and is terminated after the independent Oracle commits it but before PlugPull records completion. Other workers remain active, wait on the same durable effect, and continue the receipt step only after controller-driven lease expiry and provider-truth reconciliation.",
+  "oracle_config_restore_error": null,
+  "oracle_config_restored": true,
+  "oracle_contract": {
+    "default_fault": "none",
+    "idempotency_mode": "ignore",
+    "lookup_mode": "strong",
+    "winner_fault": "kill_client_after_commit"
+  },
+  "oracle_url": "http://127.0.0.1:8765",
+  "passed": true,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python_version": "3.14.3",
+  "report_path": "artifacts\\benchmark-runs\\concurrent-crash-recovery-v1-windows-20261228\\concurrent-crash-recovery-report.json",
+  "report_type": "plugpull_concurrent_crash_recovery_benchmark",
+  "results": [
+    {
+      "competitor_results": [
+        {
+          "output": {
+            "run_id": "plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-2",
+            "status": "completed",
+            "steps": [
+              {
+                "executed_by_this_worker": false,
+                "invocations": 110,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "refund",
+                "suppressed_attempts": 109
+              },
+              {
+                "executed_by_this_worker": true,
+                "invocations": 1,
+                "reason": null,
+                "state": "COMMITTED",
+                "step": "receipt",
+                "suppressed_attempts": 0
+              }
+            ],
+            "worker_id": "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-2-001"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"run_id\": \"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-2\", \"status\": \"completed\", \"steps\": [{\"executed_by_this_worker\": false, \"invocations\": 110, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"refund\", \"suppressed_attempts\": 109}, {\"executed_by_this_worker\": true, \"invocations\": 1, \"reason\": null, \"state\": \"COMMITTED\", \"step\": \"receipt\", \"suppressed_attempts\": 0}], \"worker_id\": \"concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-2-001\"}\n",
+          "worker_index": 1
+        }
+      ],
+      "completed_competitors": 1,
+      "crashed_winner": {
+        "output": null,
+        "return_code": 86,
+        "stderr": "PLUGPULL_CONCURRENT_CRASH: provider committed; terminating winning worker\n",
+        "stdout": "",
+        "worker_index": 0
+      },
+      "duration_ms": 3269.626,
+      "expected_competitors": 1,
+      "ledger_attempt_count": 2,
+      "ledger_effect_count": 2,
+      "ledger_states": {
+        "COMMITTED": 2
+      },
+      "logical_effects": [
+        {
+          "effect_key": "order:order-be322eb29388-2:refund",
+          "effect_statuses": [
+            "COMMITTED"
+          ],
+          "logical_id": "plugpull-tool-v1:[\"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-2\",\"workflow/payments\",\"payments.refund\",\"order:order-be322eb29388-2:refund\"]",
+          "passed": true,
+          "provider_effect_ids": [
+            "7930ead1-22c1-478e-9f21-c136545c6fac"
+          ],
+          "provider_effect_instances": 1,
+          "provider_request_ids": [
+            "4d9b7ddd-7e95-4968-9634-1bfd5e678bde"
+          ],
+          "provider_requests": 1,
+          "request_outcomes": [
+            "COMMITTED_CLIENT_KILL_REQUESTED"
+          ],
+          "request_worker_ids": [
+            "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-2-000"
+          ],
+          "scope_path": "workflow/payments",
+          "step": "refund",
+          "tool_name": "payments.refund"
+        },
+        {
+          "effect_key": "order:order-be322eb29388-2:receipt",
+          "effect_statuses": [
+            "COMMITTED"
+          ],
+          "logical_id": "plugpull-tool-v1:[\"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-2\",\"workflow/notifications\",\"notifications.send_receipt\",\"order:order-be322eb29388-2:receipt\"]",
+          "passed": true,
+          "provider_effect_ids": [
+            "6252ed1f-f5ee-4821-a7b1-8616507c3070"
+          ],
+          "provider_effect_instances": 1,
+          "provider_request_ids": [
+            "53b61656-a78c-497c-b411-21a14b9587c2"
+          ],
+          "provider_requests": 1,
+          "request_outcomes": [
+            "COMMITTED"
+          ],
+          "request_worker_ids": [
+            "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-2-001"
+          ],
+          "scope_path": "workflow/notifications",
+          "step": "receipt",
+          "tool_name": "notifications.send_receipt"
+        }
+      ],
+      "passed": true,
+      "pre_reconciliation_oracle": {
+        "effect_instances": 1,
+        "provider_requests": 1
+      },
+      "provider_effect_instance_count": 2,
+      "provider_request_count": 2,
+      "receipt_dispatchers": 1,
+      "reconciliation": {
+        "effect_id": "58437b37-6df9-53b9-bd17-ce0dfaff67a1",
+        "effect_key": "plugpull-tool-v1:[\"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-2\",\"workflow/payments\",\"payments.refund\",\"order:order-be322eb29388-2:refund\"]",
+        "expired_leases": 1,
+        "lease_expiry_wait_ms": 1700.0,
+        "oracle_effect_count": 1,
+        "oracle_lookup_status": "FOUND",
+        "reconciliation_ms": 61.638,
+        "recovery_total_ms": 1762.476,
+        "state": "COMMITTED"
+      },
+      "suppressed_invocations": 109,
+      "worker_count": 2
+    },
+    {
+      "competitor_results": [
+        {
+          "output": {
+            "run_id": "plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4",
+            "status": "completed",
+            "steps": [
+              {
+                "executed_by_this_worker": false,
+                "invocations": 104,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "refund",
+                "suppressed_attempts": 103
+              },
+              {
+                "executed_by_this_worker": true,
+                "invocations": 1,
+                "reason": null,
+                "state": "COMMITTED",
+                "step": "receipt",
+                "suppressed_attempts": 0
+              }
+            ],
+            "worker_id": "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4-001"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"run_id\": \"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4\", \"status\": \"completed\", \"steps\": [{\"executed_by_this_worker\": false, \"invocations\": 104, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"refund\", \"suppressed_attempts\": 103}, {\"executed_by_this_worker\": true, \"invocations\": 1, \"reason\": null, \"state\": \"COMMITTED\", \"step\": \"receipt\", \"suppressed_attempts\": 0}], \"worker_id\": \"concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4-001\"}\n",
+          "worker_index": 1
+        },
+        {
+          "output": {
+            "run_id": "plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4",
+            "status": "completed",
+            "steps": [
+              {
+                "executed_by_this_worker": false,
+                "invocations": 105,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "refund",
+                "suppressed_attempts": 104
+              },
+              {
+                "executed_by_this_worker": false,
+                "invocations": 8,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "receipt",
+                "suppressed_attempts": 7
+              }
+            ],
+            "worker_id": "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4-002"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"run_id\": \"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4\", \"status\": \"completed\", \"steps\": [{\"executed_by_this_worker\": false, \"invocations\": 105, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"refund\", \"suppressed_attempts\": 104}, {\"executed_by_this_worker\": false, \"invocations\": 8, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"receipt\", \"suppressed_attempts\": 7}], \"worker_id\": \"concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4-002\"}\n",
+          "worker_index": 2
+        },
+        {
+          "output": {
+            "run_id": "plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4",
+            "status": "completed",
+            "steps": [
+              {
+                "executed_by_this_worker": false,
+                "invocations": 106,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "refund",
+                "suppressed_attempts": 105
+              },
+              {
+                "executed_by_this_worker": false,
+                "invocations": 7,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "receipt",
+                "suppressed_attempts": 6
+              }
+            ],
+            "worker_id": "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4-003"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"run_id\": \"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4\", \"status\": \"completed\", \"steps\": [{\"executed_by_this_worker\": false, \"invocations\": 106, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"refund\", \"suppressed_attempts\": 105}, {\"executed_by_this_worker\": false, \"invocations\": 7, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"receipt\", \"suppressed_attempts\": 6}], \"worker_id\": \"concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4-003\"}\n",
+          "worker_index": 3
+        }
+      ],
+      "completed_competitors": 3,
+      "crashed_winner": {
+        "output": null,
+        "return_code": 86,
+        "stderr": "PLUGPULL_CONCURRENT_CRASH: provider committed; terminating winning worker\n",
+        "stdout": "",
+        "worker_index": 0
+      },
+      "duration_ms": 3357.596,
+      "expected_competitors": 3,
+      "ledger_attempt_count": 2,
+      "ledger_effect_count": 2,
+      "ledger_states": {
+        "COMMITTED": 2
+      },
+      "logical_effects": [
+        {
+          "effect_key": "order:order-be322eb29388-4:refund",
+          "effect_statuses": [
+            "COMMITTED"
+          ],
+          "logical_id": "plugpull-tool-v1:[\"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4\",\"workflow/payments\",\"payments.refund\",\"order:order-be322eb29388-4:refund\"]",
+          "passed": true,
+          "provider_effect_ids": [
+            "7a225f2a-4f6e-4083-aa5e-7edbd45bb11e"
+          ],
+          "provider_effect_instances": 1,
+          "provider_request_ids": [
+            "5b8a0b53-a6b4-4dec-b334-3791705667f1"
+          ],
+          "provider_requests": 1,
+          "request_outcomes": [
+            "COMMITTED_CLIENT_KILL_REQUESTED"
+          ],
+          "request_worker_ids": [
+            "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4-000"
+          ],
+          "scope_path": "workflow/payments",
+          "step": "refund",
+          "tool_name": "payments.refund"
+        },
+        {
+          "effect_key": "order:order-be322eb29388-4:receipt",
+          "effect_statuses": [
+            "COMMITTED"
+          ],
+          "logical_id": "plugpull-tool-v1:[\"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4\",\"workflow/notifications\",\"notifications.send_receipt\",\"order:order-be322eb29388-4:receipt\"]",
+          "passed": true,
+          "provider_effect_ids": [
+            "81026418-94a7-4274-9322-5dee0fe0f5e4"
+          ],
+          "provider_effect_instances": 1,
+          "provider_request_ids": [
+            "bfbca76d-214c-4fab-b9b2-cb9389333a7a"
+          ],
+          "provider_requests": 1,
+          "request_outcomes": [
+            "COMMITTED"
+          ],
+          "request_worker_ids": [
+            "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4-001"
+          ],
+          "scope_path": "workflow/notifications",
+          "step": "receipt",
+          "tool_name": "notifications.send_receipt"
+        }
+      ],
+      "passed": true,
+      "pre_reconciliation_oracle": {
+        "effect_instances": 1,
+        "provider_requests": 1
+      },
+      "provider_effect_instance_count": 2,
+      "provider_request_count": 2,
+      "receipt_dispatchers": 1,
+      "reconciliation": {
+        "effect_id": "395464dd-e48c-5f60-b96c-802f7dd9c118",
+        "effect_key": "plugpull-tool-v1:[\"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-4\",\"workflow/payments\",\"payments.refund\",\"order:order-be322eb29388-4:refund\"]",
+        "expired_leases": 1,
+        "lease_expiry_wait_ms": 1700.0,
+        "oracle_effect_count": 1,
+        "oracle_lookup_status": "FOUND",
+        "reconciliation_ms": 60.862,
+        "recovery_total_ms": 1761.156,
+        "state": "COMMITTED"
+      },
+      "suppressed_invocations": 325,
+      "worker_count": 4
+    },
+    {
+      "competitor_results": [
+        {
+          "output": {
+            "run_id": "plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8",
+            "status": "completed",
+            "steps": [
+              {
+                "executed_by_this_worker": false,
+                "invocations": 110,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "refund",
+                "suppressed_attempts": 109
+              },
+              {
+                "executed_by_this_worker": false,
+                "invocations": 4,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "receipt",
+                "suppressed_attempts": 3
+              }
+            ],
+            "worker_id": "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-001"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"run_id\": \"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8\", \"status\": \"completed\", \"steps\": [{\"executed_by_this_worker\": false, \"invocations\": 110, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"refund\", \"suppressed_attempts\": 109}, {\"executed_by_this_worker\": false, \"invocations\": 4, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"receipt\", \"suppressed_attempts\": 3}], \"worker_id\": \"concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-001\"}\n",
+          "worker_index": 1
+        },
+        {
+          "output": {
+            "run_id": "plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8",
+            "status": "completed",
+            "steps": [
+              {
+                "executed_by_this_worker": false,
+                "invocations": 96,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "refund",
+                "suppressed_attempts": 95
+              },
+              {
+                "executed_by_this_worker": false,
+                "invocations": 4,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "receipt",
+                "suppressed_attempts": 3
+              }
+            ],
+            "worker_id": "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-002"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"run_id\": \"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8\", \"status\": \"completed\", \"steps\": [{\"executed_by_this_worker\": false, \"invocations\": 96, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"refund\", \"suppressed_attempts\": 95}, {\"executed_by_this_worker\": false, \"invocations\": 4, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"receipt\", \"suppressed_attempts\": 3}], \"worker_id\": \"concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-002\"}\n",
+          "worker_index": 2
+        },
+        {
+          "output": {
+            "run_id": "plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8",
+            "status": "completed",
+            "steps": [
+              {
+                "executed_by_this_worker": false,
+                "invocations": 93,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "refund",
+                "suppressed_attempts": 92
+              },
+              {
+                "executed_by_this_worker": false,
+                "invocations": 2,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "receipt",
+                "suppressed_attempts": 1
+              }
+            ],
+            "worker_id": "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-003"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"run_id\": \"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8\", \"status\": \"completed\", \"steps\": [{\"executed_by_this_worker\": false, \"invocations\": 93, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"refund\", \"suppressed_attempts\": 92}, {\"executed_by_this_worker\": false, \"invocations\": 2, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"receipt\", \"suppressed_attempts\": 1}], \"worker_id\": \"concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-003\"}\n",
+          "worker_index": 3
+        },
+        {
+          "output": {
+            "run_id": "plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8",
+            "status": "completed",
+            "steps": [
+              {
+                "executed_by_this_worker": false,
+                "invocations": 96,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "refund",
+                "suppressed_attempts": 95
+              },
+              {
+                "executed_by_this_worker": false,
+                "invocations": 4,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "receipt",
+                "suppressed_attempts": 3
+              }
+            ],
+            "worker_id": "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-004"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"run_id\": \"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8\", \"status\": \"completed\", \"steps\": [{\"executed_by_this_worker\": false, \"invocations\": 96, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"refund\", \"suppressed_attempts\": 95}, {\"executed_by_this_worker\": false, \"invocations\": 4, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"receipt\", \"suppressed_attempts\": 3}], \"worker_id\": \"concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-004\"}\n",
+          "worker_index": 4
+        },
+        {
+          "output": {
+            "run_id": "plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8",
+            "status": "completed",
+            "steps": [
+              {
+                "executed_by_this_worker": false,
+                "invocations": 101,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "refund",
+                "suppressed_attempts": 100
+              },
+              {
+                "executed_by_this_worker": true,
+                "invocations": 1,
+                "reason": null,
+                "state": "COMMITTED",
+                "step": "receipt",
+                "suppressed_attempts": 0
+              }
+            ],
+            "worker_id": "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-005"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"run_id\": \"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8\", \"status\": \"completed\", \"steps\": [{\"executed_by_this_worker\": false, \"invocations\": 101, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"refund\", \"suppressed_attempts\": 100}, {\"executed_by_this_worker\": true, \"invocations\": 1, \"reason\": null, \"state\": \"COMMITTED\", \"step\": \"receipt\", \"suppressed_attempts\": 0}], \"worker_id\": \"concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-005\"}\n",
+          "worker_index": 5
+        },
+        {
+          "output": {
+            "run_id": "plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8",
+            "status": "completed",
+            "steps": [
+              {
+                "executed_by_this_worker": false,
+                "invocations": 101,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "refund",
+                "suppressed_attempts": 100
+              },
+              {
+                "executed_by_this_worker": false,
+                "invocations": 6,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "receipt",
+                "suppressed_attempts": 5
+              }
+            ],
+            "worker_id": "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-006"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"run_id\": \"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8\", \"status\": \"completed\", \"steps\": [{\"executed_by_this_worker\": false, \"invocations\": 101, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"refund\", \"suppressed_attempts\": 100}, {\"executed_by_this_worker\": false, \"invocations\": 6, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"receipt\", \"suppressed_attempts\": 5}], \"worker_id\": \"concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-006\"}\n",
+          "worker_index": 6
+        },
+        {
+          "output": {
+            "run_id": "plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8",
+            "status": "completed",
+            "steps": [
+              {
+                "executed_by_this_worker": false,
+                "invocations": 96,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "refund",
+                "suppressed_attempts": 95
+              },
+              {
+                "executed_by_this_worker": false,
+                "invocations": 1,
+                "reason": "effect_not_intended:COMMITTED",
+                "state": "COMMITTED",
+                "step": "receipt",
+                "suppressed_attempts": 0
+              }
+            ],
+            "worker_id": "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-007"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"run_id\": \"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8\", \"status\": \"completed\", \"steps\": [{\"executed_by_this_worker\": false, \"invocations\": 96, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"refund\", \"suppressed_attempts\": 95}, {\"executed_by_this_worker\": false, \"invocations\": 1, \"reason\": \"effect_not_intended:COMMITTED\", \"state\": \"COMMITTED\", \"step\": \"receipt\", \"suppressed_attempts\": 0}], \"worker_id\": \"concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-007\"}\n",
+          "worker_index": 7
+        }
+      ],
+      "completed_competitors": 7,
+      "crashed_winner": {
+        "output": null,
+        "return_code": 86,
+        "stderr": "PLUGPULL_CONCURRENT_CRASH: provider committed; terminating winning worker\n",
+        "stdout": "",
+        "worker_index": 0
+      },
+      "duration_ms": 3544.408,
+      "expected_competitors": 7,
+      "ledger_attempt_count": 2,
+      "ledger_effect_count": 2,
+      "ledger_states": {
+        "COMMITTED": 2
+      },
+      "logical_effects": [
+        {
+          "effect_key": "order:order-be322eb29388-8:refund",
+          "effect_statuses": [
+            "COMMITTED"
+          ],
+          "logical_id": "plugpull-tool-v1:[\"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8\",\"workflow/payments\",\"payments.refund\",\"order:order-be322eb29388-8:refund\"]",
+          "passed": true,
+          "provider_effect_ids": [
+            "d9680df1-e45a-4ac5-983d-702146c1f46e"
+          ],
+          "provider_effect_instances": 1,
+          "provider_request_ids": [
+            "2d05a0dc-eebf-46fe-aa41-3e8dcb838794"
+          ],
+          "provider_requests": 1,
+          "request_outcomes": [
+            "COMMITTED_CLIENT_KILL_REQUESTED"
+          ],
+          "request_worker_ids": [
+            "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-000"
+          ],
+          "scope_path": "workflow/payments",
+          "step": "refund",
+          "tool_name": "payments.refund"
+        },
+        {
+          "effect_key": "order:order-be322eb29388-8:receipt",
+          "effect_statuses": [
+            "COMMITTED"
+          ],
+          "logical_id": "plugpull-tool-v1:[\"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8\",\"workflow/notifications\",\"notifications.send_receipt\",\"order:order-be322eb29388-8:receipt\"]",
+          "passed": true,
+          "provider_effect_ids": [
+            "aed051e5-b340-43fe-bd87-075992190f61"
+          ],
+          "provider_effect_instances": 1,
+          "provider_request_ids": [
+            "acd1cdd0-b16b-4acf-998b-dbc59b8f4cdc"
+          ],
+          "provider_requests": 1,
+          "request_outcomes": [
+            "COMMITTED"
+          ],
+          "request_worker_ids": [
+            "concurrent-crash-plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8-005"
+          ],
+          "scope_path": "workflow/notifications",
+          "step": "receipt",
+          "tool_name": "notifications.send_receipt"
+        }
+      ],
+      "passed": true,
+      "pre_reconciliation_oracle": {
+        "effect_instances": 1,
+        "provider_requests": 1
+      },
+      "provider_effect_instance_count": 2,
+      "provider_request_count": 2,
+      "receipt_dispatchers": 1,
+      "reconciliation": {
+        "effect_id": "9cd1376a-7f07-5edb-baad-ca46425baf88",
+        "effect_key": "plugpull-tool-v1:[\"plugpull-concurrent-crash-recovery-v1:be322eb2938840b19d0726adaf4d68af:workers-8\",\"workflow/payments\",\"payments.refund\",\"order:order-be322eb29388-8:refund\"]",
+        "expired_leases": 1,
+        "lease_expiry_wait_ms": 1700.0,
+        "oracle_effect_count": 1,
+        "oracle_lookup_status": "FOUND",
+        "reconciliation_ms": 77.275,
+        "recovery_total_ms": 1777.564,
+        "state": "COMMITTED"
+      },
+      "suppressed_invocations": 701,
+      "worker_count": 8
+    }
+  ],
+  "results_log_path": "C:\\Users\\SurajNarayanDarade\\Documents\\plugpull\\results\\log.jsonl",
+  "schema_version": 1,
+  "seed": 20261231,
+  "started_at_unix": 1798474010.2393537,
+  "total_completed_competitors": 11,
+  "total_crashed_winners": 3,
+  "total_provider_effect_instances": 6,
+  "total_provider_requests": 6,
+  "total_suppressed_invocations": 1135,
+  "total_workers": 14,
+  "worker_level_count": 3,
+  "workflow_steps": [
+    "refund",
+    "receipt"
+  ]
+}

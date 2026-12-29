@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Literal
 
 from plugpull.harness.adaptive_architecture import (
     AdaptiveSQLiteBenchmarkConfig,
@@ -27,6 +28,10 @@ from plugpull.harness.concurrency_reliability import (
     ConcurrentEffectBenchmarkConfig,
     parse_worker_counts,
     run_concurrent_effect_benchmark,
+)
+from plugpull.harness.concurrent_crash_recovery import (
+    ConcurrentCrashRecoveryBenchmarkConfig,
+    run_concurrent_crash_recovery_benchmark,
 )
 from plugpull.harness.controller import HarnessConfig, run_crash_comparison
 from plugpull.harness.matrix import FaultMatrixConfig, run_fault_matrix
@@ -91,6 +96,16 @@ def main() -> int:
         action="store_true",
         help="race concurrent workers on the same multi-step business effects",
     )
+    modes.add_argument(
+        "--concurrent-crash-recovery-benchmark",
+        action="store_true",
+        help="crash the winning concurrent worker after refund commit and reconcile",
+    )
+    modes.add_argument(
+        "--multi-step-crash-recovery-benchmark",
+        action="store_true",
+        help="crash after receipt commit while preserving the previously committed refund",
+    )
 
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--samples", type=int, default=20)
@@ -126,6 +141,8 @@ def main() -> int:
         help="process counts for the concurrent effect benchmark (comma-separated)",
     )
     parser.add_argument("--provider-delay-seconds", type=float, default=0.2)
+    parser.add_argument("--concurrent-crash-lease-ttl", type=float, default=1.5)
+    parser.add_argument("--concurrent-crash-provider-start-delay", type=float, default=0.4)
     parser.add_argument("--agent-process-timeout", type=float, default=120.0)
     parser.add_argument("--agent-http-timeout", type=float, default=30.0)
     parser.add_argument("--agent-step-timeout", type=float, default=45.0)
@@ -150,6 +167,33 @@ def main() -> int:
     )
 
     args = parser.parse_args()
+
+    if args.concurrent_crash_recovery_benchmark or args.multi_step_crash_recovery_benchmark:
+        try:
+            worker_counts = parse_worker_counts(args.agent_worker_counts)
+        except ValueError as exc:
+            parser.error(str(exc))
+
+        crash_step: Literal["refund", "receipt"] = (
+            "receipt" if args.multi_step_crash_recovery_benchmark else "refund"
+        )
+        default_seed = 20261232 if crash_step == "receipt" else 20261231
+        crash_report = run_concurrent_crash_recovery_benchmark(
+            ConcurrentCrashRecoveryBenchmarkConfig(
+                oracle_url=args.oracle_url,
+                work_dir=args.work_dir,
+                concurrency_levels=worker_counts,
+                seed=default_seed if args.seed is None else args.seed,
+                lease_ttl_seconds=args.concurrent_crash_lease_ttl,
+                provider_start_delay_seconds=args.concurrent_crash_provider_start_delay,
+                process_timeout_seconds=args.agent_process_timeout,
+                http_timeout_seconds=args.agent_http_timeout,
+                step_timeout_seconds=args.agent_step_timeout,
+                crash_step=crash_step,
+            )
+        )
+        print(json.dumps(crash_report, indent=2, sort_keys=True))
+        return 0 if crash_report["passed"] else 1
 
     if args.concurrent_effect_benchmark:
         try:
