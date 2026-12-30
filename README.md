@@ -6,13 +6,13 @@ PlugPull crash-tests agent setups from the outside against an independent ground
 
 ## Project status
 
-The foundational reliability programme V1–V10 is implemented and committed: durable effect execution, SQLite/PostgreSQL storage, independent Effect Oracle verification, crash recovery, concurrency, framework replay, and PostgreSQL network-fault recovery. The current phase is Evals V1: a provider-neutral framework for reproducible agent tasks, normalized traces, deterministic scoring, and machine-readable reports. Real model-backed evaluations and production-readiness validation remain future work.
+The foundational reliability programme V1–V10 is implemented and committed: durable effect execution, SQLite/PostgreSQL storage, independent Effect Oracle verification, crash recovery, concurrency, framework replay, and PostgreSQL network-fault recovery. Evals V1 supplies datasets, normalized traces, deterministic scoring, and reports. Evals V2 adds real model-backed tool-calling runs for OpenAI Responses, Anthropic Messages, and Gemini Interactions against a controlled Effect Oracle sandbox. Live provider acceptance runs, Evals V3 comparative benchmarking, and production-readiness validation remain outstanding.
 
 ## Scope and guarantees
 
 PlugPull does not claim exactly-once delivery. Its target is effectively-once effects under explicitly stated provider and storage assumptions, while surfacing ambiguous outcomes as `UNKNOWN` rather than guessing.
 
-The harness and its independent effect oracle remain central product components. The reference runtime is one system under test as well as a reusable library. The reliability suite now includes process crashes, multi-instance PostgreSQL coordination, and PostgreSQL TCP network faults. The separate `plugpull.evals` package evaluates agent task behavior; it requires adapters to provide observations and independent provider-effect truth. Evals V1 does not make live LLM calls or claim model-quality results.
+The harness and its independent effect oracle remain central product components. The reference runtime is one system under test as well as a reusable library. The reliability suite now includes process crashes, multi-instance PostgreSQL coordination, and PostgreSQL TCP network faults. The separate `plugpull.evals` package evaluates agent task behavior with deterministic scorers and real model adapters. Evals V2 uses explicit allow-listed tools backed by the simulated Effect Oracle; it does not connect to production customer systems.
 
 ## Development
 
@@ -57,7 +57,7 @@ are scored from the Oracle's independent ground truth under a unique run directo
 See [docs/CRASH_HARNESS.md](docs/CRASH_HARNESS.md) for the sequence, assumptions,
 and transport-fidelity limitations.
 
-## Agent evaluations (Evals V1)
+## Agent evaluations (Evals V1 and V2)
 
 List and validate the bundled evaluation datasets:
 
@@ -66,11 +66,12 @@ List and validate the bundled evaluation datasets:
 .\.venv\Scripts\python.exe -m plugpull.evals validate failure_recovery
 ```
 
-The `plugpull.evals` API provides versioned JSONL datasets, sync/async callable
-agent adapters, deterministic task/tool/side-effect/reliability/safety/efficiency
-scorers, and JSON run reports. It intentionally does not ship a live model client
-in V1. See [docs/EVALS_V1.md](docs/EVALS_V1.md) for the adapter contract, dataset
-schema, evidence requirements, and programmatic quick start.
+The `plugpull.evals` API provides versioned JSONL datasets, deterministic
+scorers, model-neutral traces, and JSON reports. Evals V2 adds OpenAI Responses,
+Anthropic Messages, and Gemini Interactions clients, a bounded tool-calling loop,
+and a simulated Effect Oracle sandbox. See [docs/EVALS_V1.md](docs/EVALS_V1.md)
+for the framework contract and [docs/EVALS_V2.md](docs/EVALS_V2.md) for provider
+configuration, live-run commands, and the safety boundaries.
 
 ## Engineering rules
 

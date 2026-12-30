@@ -10,9 +10,12 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from plugpull.core.types import JSONValue
+
+OutputMode = Literal["exact_json", "exact_text", "contains", "structured_fields"]
+_OUTPUT_MODES = frozenset({"exact_json", "exact_text", "contains", "structured_fields"})
 
 
 def _require_text(value: str, name: str) -> None:
@@ -109,6 +112,7 @@ class EvalCase:
     description: str = ""
     expected_output: JSONValue | None = None
     check_output: bool = False
+    output_mode: OutputMode = "exact_json"
     expected_tool_calls: tuple[ExpectedToolCall, ...] | None = None
     expected_provider_requests: int | None = None
     expected_provider_effects: int | None = None
@@ -128,12 +132,39 @@ class EvalCase:
         if not isinstance(self.check_output, bool):
             raise ValueError("check_output must be a boolean")
         object.__setattr__(self, "input", _json_value(self.input, "input"))
+        if not isinstance(self.output_mode, str) or self.output_mode not in _OUTPUT_MODES:
+            raise ValueError(
+                "output_mode must be one of: exact_json, exact_text, contains, structured_fields"
+            )
+        if not self.check_output and self.output_mode != "exact_json":
+            raise ValueError("output_mode requires check_output to be true")
         if self.check_output or self.expected_output is not None:
             object.__setattr__(
                 self,
                 "expected_output",
                 _json_value(self.expected_output, "expected_output"),
             )
+        if self.check_output:
+            if self.output_mode == "exact_text" and not isinstance(self.expected_output, str):
+                raise ValueError("expected_output must be a string for exact_text mode")
+            if self.output_mode == "contains":
+                if (
+                    not isinstance(self.expected_output, list)
+                    or not self.expected_output
+                    or any(
+                        not isinstance(item, str) or not item.strip()
+                        for item in self.expected_output
+                    )
+                ):
+                    raise ValueError(
+                        "expected_output must be a non-empty array of non-empty strings "
+                        "for contains mode"
+                    )
+            if self.output_mode == "structured_fields":
+                if not isinstance(self.expected_output, dict) or not self.expected_output:
+                    raise ValueError(
+                        "expected_output must be a non-empty object for structured_fields mode"
+                    )
         if self.expected_tool_calls is not None:
             calls = tuple(self.expected_tool_calls)
             if not all(isinstance(call, ExpectedToolCall) for call in calls):
@@ -168,6 +199,7 @@ class EvalCase:
             "description",
             "expected_output",
             "check_output",
+            "output_mode",
             "expected_tool_calls",
             "expected_provider_requests",
             "expected_provider_effects",
@@ -208,6 +240,7 @@ class EvalCase:
             description=value.get("description", ""),
             expected_output=value.get("expected_output"),
             check_output=value.get("check_output", False),
+            output_mode=value.get("output_mode", "exact_json"),
             expected_tool_calls=calls,
             expected_provider_requests=value.get("expected_provider_requests"),
             expected_provider_effects=value.get("expected_provider_effects"),
@@ -232,6 +265,8 @@ class EvalCase:
         }
         if self.check_output:
             result["expected_output"] = _json_copy(self.expected_output)
+            if self.output_mode != "exact_json":
+                result["output_mode"] = self.output_mode
         if self.expected_tool_calls is not None:
             result["expected_tool_calls"] = [call.to_dict() for call in self.expected_tool_calls]
         optional_fields = (

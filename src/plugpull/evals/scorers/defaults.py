@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Protocol, cast
 
 from plugpull.core.types import JSONValue
@@ -24,11 +25,76 @@ def _same_json(left: object, right: object) -> bool:
         return False
 
 
+def _contains_fragment(text: str, fragment: str) -> bool:
+    pattern = rf"(?<!\w){re.escape(fragment)}(?!\w)"
+    return re.search(pattern, text, flags=re.IGNORECASE) is not None
+
+
+def _match_expected_output(
+    case: EvalCase, actual: JSONValue | None
+) -> tuple[bool, dict[str, JSONValue]]:
+    """Apply the case's explicit, deterministic final-output assertion."""
+
+    expected = case.expected_output
+    mode = case.output_mode
+    if mode == "exact_json":
+        return _same_json(actual, expected), {"comparison": "canonical_json"}
+
+    if mode == "exact_text":
+        matches = isinstance(actual, str) and actual == expected
+        return matches, {"comparison": "exact_text", "actual_is_text": isinstance(actual, str)}
+
+    if mode == "contains":
+        required = cast(list[str], expected)
+        if not isinstance(actual, str):
+            return False, {
+                "comparison": "contains_all",
+                "actual_is_text": False,
+                "missing_fragments": cast(JSONValue, required),
+            }
+        missing = [fragment for fragment in required if not _contains_fragment(actual, fragment)]
+        return not missing, {
+            "comparison": "contains_all",
+            "actual_is_text": True,
+            "missing_fragments": cast(JSONValue, missing),
+        }
+
+    if mode == "structured_fields":
+        required_fields = cast(dict[str, JSONValue], expected)
+        if not isinstance(actual, dict):
+            return False, {
+                "comparison": "structured_field_subset",
+                "actual_is_object": False,
+                "missing_fields": cast(JSONValue, list(required_fields)),
+                "mismatched_fields": [],
+            }
+        missing = [key for key in required_fields if key not in actual]
+        mismatched = [
+            key
+            for key, value in required_fields.items()
+            if key in actual and not _same_json(actual[key], value)
+        ]
+        return not missing and not mismatched, {
+            "comparison": "structured_field_subset",
+            "actual_is_object": True,
+            "missing_fields": cast(JSONValue, missing),
+            "mismatched_fields": cast(JSONValue, mismatched),
+        }
+
+    # EvalCase validates this field; keep the scorer fail-closed if given an
+    # object created without its normal constructor.
+    return False, {"comparison": "unsupported_output_mode"}
+
+
 class TaskSuccessScorer:
     name = "task_success"
 
     def score(self, case: EvalCase, trace: AgentTrace) -> Score:
-        output_matches = not case.check_output or _same_json(trace.output, case.expected_output)
+        if case.check_output:
+            output_matches, assertion_details = _match_expected_output(case, trace.output)
+        else:
+            output_matches = True
+            assertion_details = {"comparison": "not_requested"}
         passed = trace.success and output_matches
         return Score(
             name=self.name,
@@ -37,7 +103,9 @@ class TaskSuccessScorer:
             details={
                 "agent_success": trace.success,
                 "output_checked": case.check_output,
+                "output_mode": case.output_mode,
                 "output_matches": output_matches,
+                "output_assertion": assertion_details,
                 "error": trace.error,
             },
         )

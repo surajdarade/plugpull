@@ -1,3 +1,13 @@
+## Unreleased — Agent Evaluations V2
+
+- Added real model-backed tool-calling clients for OpenAI Responses, Anthropic Messages, and Google Gemini Interactions using a provider-neutral protocol and the standard-library HTTP transport.
+- Added a bounded model/tool loop with explicit tool allow-listing, JSON Schema argument checks, token/tool/turn budgets, refusal and incomplete-response handling, optional explicit-price cost accounting, and normalized agent traces.
+- Added Oracle-backed sandbox order/refund/receipt tools, run-scoped provider identities, and independent request/effect verification; bundled tools do not call production payment or email systems.
+- Made the failure-recovery fixture commit a refund in the Oracle and deliberately drop its response, so the model must reconcile a genuine ambiguous acknowledgement rather than a preloaded successful effect.
+- Added stateless Gemini Interactions history replay that preserves all model-generated steps exactly, including thought and function-call steps, and returns function results by call ID.
+- Added live-run CLI options, provider setup and safety documentation, a V2 experiment definition, and offline provider/adapter/sandbox regression tests.
+- V2 is single-session and is not yet the baseline-versus-PlugPull comparative benchmark; concurrent multi-session evaluation and managed-runtime comparisons are reserved for V3.
+
 ## Unreleased — Agent Evaluations V1
 
 - Added the provider-neutral `plugpull.evals` package with validated cases,
@@ -13,8 +23,8 @@
   missing side-effect or policy evidence fails closed rather than passing.
 - Added atomic JSON report output, report loading, same-dataset run comparison,
   dataset list/validation CLI commands, package data configuration, and unit tests.
-- Evals V1 does not invoke live LLM APIs or contain precomputed model results;
-  real model-backed adapters and controlled agent experiments are deferred to V2.
+- Evals V1 provides the provider-neutral dataset, trace, scoring, and reporting
+  foundations; real model-backed tool-calling agents are implemented in V2.
 
 ## Unreleased — PostgreSQL Network Faults V10
 
