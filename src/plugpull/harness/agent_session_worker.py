@@ -72,7 +72,7 @@ def _build_managed_tool(
         provider_reference=_provider_reference,
     )
     if hasattr(managed, "crash_after_managed_commit"):
-        managed.crash_after_managed_commit = True  # type: ignore[attr-defined]
+        managed.crash_after_managed_commit = True
     return managed, storage
 
 

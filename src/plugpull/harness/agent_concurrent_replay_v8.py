@@ -239,7 +239,7 @@ def _run_concurrent_cohort(
     gate_file.write_text("release\n", encoding="utf-8")
 
     results: list[dict[str, Any]] = []
-    for framework, worker_id, process in processes:
+    for result_framework, worker_id, process in processes:
         try:
             stdout_raw, stderr_raw = process.communicate(timeout=config.process_timeout_seconds)
             stdout = stdout_raw or ""
@@ -247,7 +247,7 @@ def _run_concurrent_cohort(
             output = _parse_worker_output(stdout)
             results.append(
                 {
-                    "framework": framework,
+                    "framework": result_framework,
                     "worker_id": worker_id,
                     "return_code": process.returncode,
                     "start_barrier_ready": barrier_ready,
@@ -271,7 +271,7 @@ def _run_concurrent_cohort(
             stderr = stderr_raw or ""
             results.append(
                 {
-                    "framework": framework,
+                    "framework": result_framework,
                     "worker_id": worker_id,
                     "return_code": process.returncode,
                     "start_barrier_ready": barrier_ready,

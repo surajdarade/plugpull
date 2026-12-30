@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Literal
 
 from plugpull.harness.adaptive_architecture import (
     AdaptiveSQLiteBenchmarkConfig,
@@ -257,8 +258,11 @@ def main() -> int:
         except ValueError as exc:
             parser.error(str(exc))
 
-        crash_step = "receipt" if args.multi_step_crash_recovery_benchmark else "refund"
+        crash_step: Literal["refund", "receipt"] = (
+            "receipt" if args.multi_step_crash_recovery_benchmark else "refund"
+        )
         default_seed = 20261232 if crash_step == "receipt" else 20261231
+
         crash_report = run_concurrent_crash_recovery_benchmark(
             ConcurrentCrashRecoveryBenchmarkConfig(
                 oracle_url=args.oracle_url,

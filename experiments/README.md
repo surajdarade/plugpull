@@ -45,3 +45,11 @@ added-latency probe. The harness routes worker connections through a local
 protocol-agnostic TCP proxy and uses the independent Effect Oracle to verify
 provider-side outcomes. See `docs/POSTGRES_NETWORK_FAULTS_V10.md` for the exact
 fault model, commands, success criteria, and limitations.
+
+## Agent Evaluations V1
+
+`evals-v1.toml` defines the provider-neutral dataset, adapter, scorer, and
+independent-evidence contract. The five bundled JSONL datasets are task
+specifications only; no model results are embedded or implied. Use
+`python -m plugpull.evals list` and `python -m plugpull.evals validate <name>`
+to discover and validate them. Real model-backed runs are deferred to Evals V2.

@@ -1,3 +1,21 @@
+## Unreleased — Agent Evaluations V1
+
+- Added the provider-neutral `plugpull.evals` package with validated cases,
+  datasets, normalized agent traces, run results, and aggregate metrics.
+- Added built-in JSONL starter datasets for tool selection, argument extraction,
+  multi-step workflows, failure recovery, and concurrent execution.
+- Added sync/async callable and deterministic scripted adapters, run-scoped
+  `EvalContext` identities, bounded async evaluation execution, and deterministic
+  task/tool/side-effect/reliability/safety/efficiency scorers.
+- Added a standard-library Effect Oracle client that cross-checks request/effect
+  rows against Oracle truth; reports retain the run-scoped logical IDs inspected.
+- Required independent observer provenance for provider request/effect counts;
+  missing side-effect or policy evidence fails closed rather than passing.
+- Added atomic JSON report output, report loading, same-dataset run comparison,
+  dataset list/validation CLI commands, package data configuration, and unit tests.
+- Evals V1 does not invoke live LLM APIs or contain precomputed model results;
+  real model-backed adapters and controlled agent experiments are deferred to V2.
+
 ## Unreleased — PostgreSQL Network Faults V10
 
 - Added a protocol-agnostic PostgreSQL TCP fault proxy with abortive active-connection reset, rejection of new connections, and per-chunk latency injection.

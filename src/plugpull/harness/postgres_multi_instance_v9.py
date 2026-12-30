@@ -34,6 +34,7 @@ from plugpull.core.types import (
     BudgetRequest,
     ContractClass,
     EffectSpec,
+    JSONValue,
     PolicyDecision,
     PolicyDecisionKind,
 )
@@ -244,7 +245,11 @@ def _make_effect(
     order_id: str,
     amount: float,
 ) -> EffectSpec:
-    arguments = {"order_id": order_id, "amount": amount, "currency": "USD"}
+    arguments: dict[str, JSONValue] = {
+        "order_id": order_id,
+        "amount": amount,
+        "currency": "USD",
+    }
     fingerprint = hashlib.sha256(
         json.dumps(arguments, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()

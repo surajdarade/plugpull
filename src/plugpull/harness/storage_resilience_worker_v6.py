@@ -10,7 +10,6 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from plugpull.core.clock import SystemClock
 from plugpull.core.types import (
     Claim,
     ExecutionOutcome,
@@ -25,34 +24,25 @@ from plugpull.harness.storage_process_crash_v5 import (
     _event_types,
     _make_spec,
 )
+from plugpull.storage.postgres import PostgresStorage
 from plugpull.storage.sqlite import SQLiteStorage
 
 
-def _open_storage(backend: str, sqlite_path: Path | None, schema: str | None) -> Any:
+def _open_storage(
+    backend: str,
+    sqlite_path: Path | None,
+    schema: str | None,
+) -> SQLiteStorage | PostgresStorage:
     if backend == "sqlite":
         if sqlite_path is None:
-            raise ValueError("SQLite workers require --sqlite-path")
-        storage = SQLiteStorage(
-            sqlite_path,
-            clock=SystemClock(),
-            settle_window_seconds=10.0,
-            max_attempts=3,
-        )
-        return storage
+            raise ValueError("SQLite path is required")
+        return SQLiteStorage(sqlite_path)
 
     dsn = os.environ.get("PLUGPULL_TEST_POSTGRES_DSN")
     if not dsn or not schema:
-        raise ValueError("PostgreSQL workers require PLUGPULL_TEST_POSTGRES_DSN and --schema")
-    from plugpull.storage.postgres import PostgresStorage
+        raise ValueError("PostgreSQL DSN and schema are required")
 
-    storage = PostgresStorage(
-        dsn,
-        clock=SystemClock(),
-        settle_window_seconds=10.0,
-        max_attempts=3,
-        schema=schema,
-    )
-    return storage
+    return PostgresStorage(dsn, schema=schema)
 
 
 def _atomic_json(path: Path, payload: dict[str, Any]) -> None:

@@ -85,7 +85,7 @@ def build_server(args: argparse.Namespace) -> tuple[Any, SQLiteStorage]:
         provider_reference=_provider_reference,
     )
     if hasattr(managed, "crash_after_managed_commit"):
-        managed.crash_after_managed_commit = True  # type: ignore[attr-defined]
+        managed.crash_after_managed_commit = True
 
     adapter = MCPManagedTool(
         managed,

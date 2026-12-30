@@ -38,7 +38,7 @@ from plugpull.core.types import (
 )
 from plugpull.harness.benchmark import percentile_summary
 from plugpull.harness.storage_load_v3 import _current_rss_bytes, _database_size_bytes, _query_rows
-from plugpull.harness.storage_soak_v4 import _make_spec
+from plugpull.harness.storage_soak_v4 import _make_spec as _make_spec
 from plugpull.storage.sqlite import SQLiteStorage
 
 SUITE_NAME = "storage-differential-process-crash-v5"

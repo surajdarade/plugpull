@@ -727,8 +727,8 @@ def run_storage_soak_v4(
                 }
             )
 
-    passed = sum(item["status"] == "PASS" for item in comparisons)
-    failed = len(comparisons) - passed
+    passed_count = sum(item["status"] == "PASS" for item in comparisons)
+    failed_count = len(comparisons) - passed_count
     backend_summaries: dict[str, dict[str, Any]] = {}
     for backend in ("sqlite", "postgres"):
         backend_trials = [item for item in trials if item["backend"] == backend]
@@ -804,9 +804,9 @@ def run_storage_soak_v4(
         },
         "comparison": {
             "trial_count": len(comparisons),
-            "passed": passed,
-            "failed": failed,
-            "all_passed": failed == 0,
+            "passed": passed_count,
+            "failed": failed_count,
+            "all_passed": failed_count == 0,
             "trials": comparisons,
         },
         "backend_summaries": backend_summaries,

@@ -16,6 +16,7 @@ import tempfile
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 from threading import Barrier, Lock
 from typing import Any
@@ -24,7 +25,6 @@ from uuid import uuid4
 from plugpull.core.clock import Clock
 from plugpull.core.errors import BudgetExceeded
 from plugpull.core.state_machine import EffectState
-from plugpull.core.storage import Storage
 from plugpull.core.types import (
     BudgetRequest,
     Claim,
@@ -40,6 +40,7 @@ from plugpull.core.types import (
     ReconcileResolution,
 )
 from plugpull.failpoints import FailpointTriggered, configure_failpoints
+from plugpull.storage._relational import RelationalStorage
 from plugpull.storage.sqlite import SQLiteStorage
 
 SUITE_NAME = "storage-differential-reliability-v2"
@@ -112,7 +113,7 @@ def _budget_request(
     return BudgetRequest(key, amount, WINDOW_START, limit)
 
 
-def _allow(storage: Storage, effect: EffectRecord) -> None:
+def _allow(storage: RelationalStorage, effect: EffectRecord) -> None:
     storage.record_policy_decision(
         effect.effect_id,
         PolicyDecision(PolicyDecisionKind.ALLOW, "differential-policy-v2", "fault-matrix"),
@@ -120,7 +121,7 @@ def _allow(storage: Storage, effect: EffectRecord) -> None:
 
 
 def _new_effect(
-    storage: Storage,
+    storage: RelationalStorage,
     seed: int,
     scenario: str,
     name: str,
@@ -136,14 +137,25 @@ def _new_effect(
     return effect, key
 
 
-def _claim(storage: Storage, effect: EffectRecord, worker: str, *, ttl: float = 30.0) -> Claim:
+def _claim(
+    storage: RelationalStorage,
+    effect: EffectRecord,
+    worker: str,
+    *,
+    ttl: float = 30.0,
+) -> Claim:
     result = storage.claim_execution(effect.effect_id, worker, ttl=ttl)
     if not isinstance(result, Claim):
         raise AssertionError(f"Expected execution claim, received {result!r}")
     return result
 
 
-def _complete(storage: Storage, effect: EffectRecord, fence: int, suffix: str) -> EffectRecord:
+def _complete(
+    storage: RelationalStorage,
+    effect: EffectRecord,
+    fence: int,
+    suffix: str,
+) -> EffectRecord:
     result = storage.complete(
         effect.effect_id,
         fence,
@@ -176,12 +188,19 @@ def _arm_and_expect(point: str, operation: Callable[[], Any]) -> None:
         configure_failpoints(None)
 
 
-def _rows(storage: Storage, statement: str, parameters: tuple[Any, ...]) -> list[dict[str, Any]]:
+def _rows(
+    storage: RelationalStorage,
+    statement: str,
+    parameters: tuple[Any, ...],
+) -> list[dict[str, Any]]:
     with storage.connection() as connection:
         return [dict(row) for row in connection.execute(statement, parameters).fetchall()]
 
 
-def _effect_row(storage: Storage, effect_id: str) -> dict[str, Any] | None:
+def _effect_row(
+    storage: RelationalStorage,
+    effect_id: str,
+) -> dict[str, Any] | None:
     rows = _rows(
         storage,
         """SELECT state, version, fence, attempt_count, lease_owner, lease_expires_at,
@@ -200,7 +219,11 @@ def _effect_row(storage: Storage, effect_id: str) -> dict[str, Any] | None:
     return row
 
 
-def _budget_snapshot(storage: Storage, effect_id: str, key: str) -> dict[str, Any]:
+def _budget_snapshot(
+    storage: RelationalStorage,
+    effect_id: str,
+    key: str,
+) -> dict[str, Any]:
     budgets = _rows(
         storage,
         """SELECT window_start, limit_amount, held, consumed
@@ -227,7 +250,11 @@ def _budget_snapshot(storage: Storage, effect_id: str, key: str) -> dict[str, An
     }
 
 
-def _snapshot(storage: Storage, effect_id: str, key: str) -> dict[str, Any]:
+def _snapshot(
+    storage: RelationalStorage,
+    effect_id: str,
+    key: str,
+) -> dict[str, Any]:
     attempts = _rows(
         storage,
         """SELECT attempt_no, fence, started_at, ended_at, outcome,
@@ -277,7 +304,7 @@ def _assert_integrity(snapshot: dict[str, Any]) -> None:
 
 
 def _prepare_unknown(
-    storage: Storage,
+    storage: RelationalStorage,
     clock: DeterministicClock,
     seed: int,
     scenario: str,
@@ -292,7 +319,7 @@ def _prepare_unknown(
 
 
 def _finish_unknown(
-    storage: Storage,
+    storage: RelationalStorage,
     clock: DeterministicClock,
     effect: EffectRecord,
     *,
@@ -320,7 +347,7 @@ def _finish_unknown(
     _complete(storage, effect, retry.fence, suffix)
 
 
-def _rollback_intent(storage: Storage, seed: int) -> dict[str, Any]:
+def _rollback_intent(storage: RelationalStorage, seed: int) -> dict[str, Any]:
     scenario = "intent_mid_transaction_rollback"
     spec = _spec(seed, scenario, "order-intent")
     key = _budget_key(seed, scenario)
@@ -348,7 +375,7 @@ def _rollback_intent(storage: Storage, seed: int) -> dict[str, Any]:
     return {"rollback_verified": rollback_verified, "recovered": True, "snapshot": final}
 
 
-def _after_commit_intent(storage: Storage, seed: int) -> dict[str, Any]:
+def _after_commit_intent(storage: RelationalStorage, seed: int) -> dict[str, Any]:
     scenario = "intent_after_commit_ack_loss"
     spec = _spec(seed, scenario, "order-intent")
     key = _budget_key(seed, scenario)
@@ -373,7 +400,7 @@ def _after_commit_intent(storage: Storage, seed: int) -> dict[str, Any]:
     return {"commit_survived_lost_ack": True, "retry_was_idempotent": True, "snapshot": final}
 
 
-def _rollback_claim(storage: Storage, seed: int) -> dict[str, Any]:
+def _rollback_claim(storage: RelationalStorage, seed: int) -> dict[str, Any]:
     scenario = "claim_mid_transaction_rollback"
     effect, key = _new_effect(storage, seed, scenario, "order-claim")
     _arm_and_expect(
@@ -406,7 +433,7 @@ def _rollback_claim(storage: Storage, seed: int) -> dict[str, Any]:
     return {"rollback_verified": True, "recovered": True, "snapshot": final}
 
 
-def _after_commit_claim(storage: Storage, seed: int) -> dict[str, Any]:
+def _after_commit_claim(storage: RelationalStorage, seed: int) -> dict[str, Any]:
     scenario = "claim_after_commit_ack_loss"
     effect, key = _new_effect(storage, seed, scenario, "order-claim")
     _arm_and_expect(
@@ -426,7 +453,7 @@ def _after_commit_claim(storage: Storage, seed: int) -> dict[str, Any]:
     }
 
 
-def _rollback_complete(storage: Storage, seed: int) -> dict[str, Any]:
+def _rollback_complete(storage: RelationalStorage, seed: int) -> dict[str, Any]:
     scenario = "complete_mid_transaction_rollback"
     effect, key = _new_effect(storage, seed, scenario, "order-complete")
     claim = _claim(storage, effect, "completion-worker")
@@ -459,7 +486,7 @@ def _rollback_complete(storage: Storage, seed: int) -> dict[str, Any]:
     return {"rollback_verified": True, "recovered": True, "snapshot": final}
 
 
-def _after_commit_complete(storage: Storage, seed: int) -> dict[str, Any]:
+def _after_commit_complete(storage: RelationalStorage, seed: int) -> dict[str, Any]:
     scenario = "complete_after_commit_ack_loss"
     effect, key = _new_effect(storage, seed, scenario, "order-complete")
     claim = _claim(storage, effect, "completion-worker")
@@ -487,7 +514,11 @@ def _after_commit_complete(storage: Storage, seed: int) -> dict[str, Any]:
     }
 
 
-def _rollback_sweeper(storage: Storage, clock: DeterministicClock, seed: int) -> dict[str, Any]:
+def _rollback_sweeper(
+    storage: RelationalStorage,
+    clock: DeterministicClock,
+    seed: int,
+) -> dict[str, Any]:
     scenario = "sweeper_mid_transaction_rollback"
     effect, key = _new_effect(storage, seed, scenario, "order-sweeper")
     first = _claim(storage, effect, "expiring-worker", ttl=2.0)
@@ -522,7 +553,11 @@ def _rollback_sweeper(storage: Storage, clock: DeterministicClock, seed: int) ->
     return {"rollback_verified": True, "recovered": True, "snapshot": final}
 
 
-def _after_commit_sweeper(storage: Storage, clock: DeterministicClock, seed: int) -> dict[str, Any]:
+def _after_commit_sweeper(
+    storage: RelationalStorage,
+    clock: DeterministicClock,
+    seed: int,
+) -> dict[str, Any]:
     scenario = "sweeper_after_commit_ack_loss"
     effect, key = _new_effect(storage, seed, scenario, "order-sweeper")
     _claim(storage, effect, "expiring-worker", ttl=2.0)
@@ -538,7 +573,7 @@ def _after_commit_sweeper(storage: Storage, clock: DeterministicClock, seed: int
 
 
 def _rollback_reconcile_claim(
-    storage: Storage, clock: DeterministicClock, seed: int
+    storage: RelationalStorage, clock: DeterministicClock, seed: int
 ) -> dict[str, Any]:
     scenario = "reconcile_claim_mid_transaction_rollback"
     effect, key, _ = _prepare_unknown(storage, clock, seed, scenario)
@@ -571,7 +606,7 @@ def _rollback_reconcile_claim(
 
 
 def _after_commit_reconcile_claim(
-    storage: Storage, clock: DeterministicClock, seed: int
+    storage: RelationalStorage, clock: DeterministicClock, seed: int
 ) -> dict[str, Any]:
     scenario = "reconcile_claim_after_commit_ack_loss"
     effect, key, _ = _prepare_unknown(storage, clock, seed, scenario)
@@ -600,7 +635,7 @@ def _after_commit_reconcile_claim(
 
 
 def _rollback_reconcile_resolve(
-    storage: Storage, clock: DeterministicClock, seed: int
+    storage: RelationalStorage, clock: DeterministicClock, seed: int
 ) -> dict[str, Any]:
     scenario = "reconcile_resolve_mid_transaction_rollback"
     effect, key, _ = _prepare_unknown(storage, clock, seed, scenario)
@@ -646,7 +681,7 @@ def _rollback_reconcile_resolve(
 
 
 def _after_commit_reconcile_resolve(
-    storage: Storage, clock: DeterministicClock, seed: int
+    storage: RelationalStorage, clock: DeterministicClock, seed: int
 ) -> dict[str, Any]:
     scenario = "reconcile_resolve_after_commit_ack_loss"
     effect, key, _ = _prepare_unknown(storage, clock, seed, scenario)
@@ -676,7 +711,7 @@ def _after_commit_reconcile_resolve(
     return {"commit_survived_lost_ack": True, "snapshot": final}
 
 
-def _concurrent_claims(storage: Storage, seed: int, count: int) -> dict[str, Any]:
+def _concurrent_claims(storage: RelationalStorage, seed: int, count: int) -> dict[str, Any]:
     scenario = f"concurrent_execution_claims_{count}"
     effect, key = _new_effect(storage, seed, scenario, "shared-order")
     barrier = Barrier(count)
@@ -706,7 +741,7 @@ def _concurrent_claims(storage: Storage, seed: int, count: int) -> dict[str, Any
 
 
 def _concurrent_completion_and_budget_finalization(
-    storage: Storage, seed: int, count: int
+    storage: RelationalStorage, seed: int, count: int
 ) -> dict[str, Any]:
     scenario = f"concurrent_completion_and_budget_finalization_{count}"
     effect, key = _new_effect(storage, seed, scenario, "shared-order")
@@ -760,7 +795,11 @@ def _concurrent_completion_and_budget_finalization(
     }
 
 
-def _concurrent_budget_reservations(storage: Storage, seed: int, count: int) -> dict[str, Any]:
+def _concurrent_budget_reservations(
+    storage: RelationalStorage,
+    seed: int,
+    count: int,
+) -> dict[str, Any]:
     scenario = f"concurrent_budget_reservations_{count}"
     key = _budget_key(seed, scenario)
     specs = [_spec(seed, scenario, f"order-{index:02d}") for index in range(count)]
@@ -820,7 +859,7 @@ def _concurrent_budget_reservations(storage: Storage, seed: int, count: int) -> 
     }
 
 
-def run_backend_suite(storage: Storage, *, seed: int) -> dict[str, dict[str, Any]]:
+def run_backend_suite(storage: RelationalStorage, *, seed: int) -> dict[str, dict[str, Any]]:
     """Run the 18-case fault and concurrency matrix against one backend."""
 
     clock = getattr(storage, "clock", None)
@@ -849,14 +888,14 @@ def run_backend_suite(storage: Storage, *, seed: int) -> dict[str, dict[str, Any
         ),
     }
     for count in CONCURRENCY_LEVELS:
-        runners[f"concurrent_execution_claims_{count}"] = lambda count=count: _concurrent_claims(
-            storage, seed, count
+        runners[f"concurrent_execution_claims_{count}"] = partial(
+            _concurrent_claims, storage, seed, count
         )
-        runners[f"concurrent_completion_and_budget_finalization_{count}"] = lambda count=count: (
-            _concurrent_completion_and_budget_finalization(storage, seed, count)
+        runners[f"concurrent_completion_and_budget_finalization_{count}"] = partial(
+            _concurrent_completion_and_budget_finalization, storage, seed, count
         )
-        runners[f"concurrent_budget_reservations_{count}"] = lambda count=count: (
-            _concurrent_budget_reservations(storage, seed, count)
+        runners[f"concurrent_budget_reservations_{count}"] = partial(
+            _concurrent_budget_reservations, storage, seed, count
         )
 
     results: dict[str, dict[str, Any]] = {}
@@ -887,12 +926,12 @@ def _differences(left: Any, right: Any, path: str = "$") -> list[str]:
                 paths.extend(_differences(left[key], right[key], f"{path}.{key}"))
         return paths
     if isinstance(left, list) and isinstance(right, list):
-        paths: list[str] = []
+        list_paths: list[str] = []
         if len(left) != len(right):
-            paths.append(f"{path}: length {len(left)} != {len(right)}")
+            list_paths.append(f"{path}: length {len(left)} != {len(right)}")
         for index, (left_item, right_item) in enumerate(zip(left, right, strict=False)):
-            paths.extend(_differences(left_item, right_item, f"{path}[{index}]"))
-        return paths
+            list_paths.extend(_differences(left_item, right_item, f"{path}[{index}]"))
+        return list_paths
     if left != right:
         return [f"{path}: {left!r} != {right!r}"]
     return []

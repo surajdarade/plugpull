@@ -931,9 +931,13 @@ def run_multi_crash_exploration(
     schedules_dir = output_dir / "schedules"
     schedules_dir.mkdir(parents=True, exist_ok=True)
 
-    replay_mode = config.replay_schedule_path is not None
-    if replay_mode:
-        schedules = (MultiCrashSchedule.from_file(config.replay_schedule_path),)
+    replay_schedule_path = config.replay_schedule_path
+    replay_mode = replay_schedule_path is not None
+
+    if replay_schedule_path is not None:
+        schedules: tuple[MultiCrashSchedule, ...] = (
+            MultiCrashSchedule.from_file(replay_schedule_path),
+        )
     else:
         schedules = generate_schedules(
             seed=config.seed,

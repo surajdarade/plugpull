@@ -1,0 +1,41 @@
+[experiment]
+id = "evals-v1"
+version = 1
+title = "Provider-neutral agent evaluation framework"
+status = "framework_release"
+created = "2026-12-30"
+
+[execution]
+runner = "plugpull.evals.EvaluationRunner"
+default_max_concurrency = 1
+adapter_contract = "plugpull.evals.adapters.AgentAdapter"
+observation_model = "plugpull.evals.AgentTrace"
+
+[scoring]
+mode = "deterministic"
+scorers = [
+  "task_success",
+  "tool_selection",
+  "tool_arguments",
+  "side_effect_correctness",
+  "reliability",
+  "safety",
+  "efficiency",
+]
+side_effect_truth_source = "independent_oracle"
+missing_required_evidence = "fail"
+
+[datasets]
+bundled = [
+  "tool_selection",
+  "argument_extraction",
+  "multi_step_workflows",
+  "failure_recovery",
+  "concurrent_execution",
+]
+
+[limitations]
+live_model_calls = false
+model_judge = false
+precomputed_results = false
+notes = "Dataset files are evaluation specifications. Real model-backed adapter runs are deferred to Evals V2."

@@ -10,6 +10,7 @@ from pathlib import Path
 from plugpull.core.clock import SystemClock
 from plugpull.core.types import Claim
 from plugpull.harness.storage_process_crash_v5 import _budget_request, _make_spec, _outcome
+from plugpull.storage.postgres import PostgresStorage
 from plugpull.storage.sqlite import SQLiteStorage
 
 
@@ -35,6 +36,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
+    storage: SQLiteStorage | PostgresStorage
     if args.backend == "sqlite":
         if args.sqlite_path is None:
             raise SystemExit("--sqlite-path is required for SQLite workers")

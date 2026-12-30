@@ -17,12 +17,12 @@ from plugpull.core.state_machine import EffectState
 from plugpull.harness.agent_reliability import (
     AgentFramework,
     AgentReliabilityBenchmarkError,
-    _configure_oracle,
     _oracle_truth,
-    _reconcile_after_crash,
-    _restore_oracle_config,
     _truth_counts,
 )
+from plugpull.harness.agent_reliability import _configure_oracle as _configure_oracle
+from plugpull.harness.agent_reliability import _reconcile_after_crash as _reconcile_after_crash
+from plugpull.harness.agent_reliability import _restore_oracle_config as _restore_oracle_config
 from plugpull.storage.sqlite import SQLiteStorage
 
 SessionWorkerMode = Literal["crash", "recover"]
@@ -259,24 +259,33 @@ def _run_checkpoint_session_recovery(
             amount=config.amount,
         )
 
-    crash_worker_arguments = {
-        "framework": framework,
-        "mode": "crash",
-        "runtime_db_path": runtime_db_path,
-        "state_db_path": state_db_path,
-        "pid_file": crash_pid_file,
-        "run_id": run_id,
-        "effect_key": effect_key,
-        "session_id": session_id,
-        "order_id": order_id,
-        "transport_call_id": initial_call_id,
-    }
     if crash_phase == "provider_commit_before_local_completion":
-        crashed = _run_worker(config, **crash_worker_arguments)
+        crashed = _run_worker(
+            config,
+            framework=framework,
+            mode="crash",
+            runtime_db_path=runtime_db_path,
+            state_db_path=state_db_path,
+            pid_file=crash_pid_file,
+            run_id=run_id,
+            effect_key=effect_key,
+            session_id=session_id,
+            order_id=order_id,
+            transport_call_id=initial_call_id,
+        )
     else:
         crashed = _run_worker(
             config,
-            **crash_worker_arguments,
+            framework=framework,
+            mode="crash",
+            runtime_db_path=runtime_db_path,
+            state_db_path=state_db_path,
+            pid_file=crash_pid_file,
+            run_id=run_id,
+            effect_key=effect_key,
+            session_id=session_id,
+            order_id=order_id,
+            transport_call_id=initial_call_id,
             crash_phase=crash_phase,
         )
     crash_observed = (

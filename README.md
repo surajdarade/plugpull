@@ -6,13 +6,13 @@ PlugPull crash-tests agent setups from the outside against an independent ground
 
 ## Project status
 
-Early implementation. The effect state machine, storage contract, SQLite backend, independent Effect Oracle, reference runtime, and first process-crash comparison are implemented. No performance benchmark claims are published; experiment observations are saved in per-run JSON reports and must be reproduced before broader claims are made.
+The foundational reliability programme V1–V10 is implemented and committed: durable effect execution, SQLite/PostgreSQL storage, independent Effect Oracle verification, crash recovery, concurrency, framework replay, and PostgreSQL network-fault recovery. The current phase is Evals V1: a provider-neutral framework for reproducible agent tasks, normalized traces, deterministic scoring, and machine-readable reports. Real model-backed evaluations and production-readiness validation remain future work.
 
 ## Scope and guarantees
 
 PlugPull does not claim exactly-once delivery. Its target is effectively-once effects under explicitly stated provider and storage assumptions, while surfacing ambiguous outcomes as `UNKNOWN` rather than guessing.
 
-The harness and its independent effect oracle are the primary product. The reference runtime is one system under test as well as a reusable library. The first process-crash comparison now injects a real post-commit TCP reset through a local fault proxy; broader transport and provider-contract fault matrices remain future work.
+The harness and its independent effect oracle remain central product components. The reference runtime is one system under test as well as a reusable library. The reliability suite now includes process crashes, multi-instance PostgreSQL coordination, and PostgreSQL TCP network faults. The separate `plugpull.evals` package evaluates agent task behavior; it requires adapters to provide observations and independent provider-effect truth. Evals V1 does not make live LLM calls or claim model-quality results.
 
 ## Development
 
@@ -56,6 +56,21 @@ connection without forwarding the response. Results include the proxy event and
 are scored from the Oracle's independent ground truth under a unique run directory.
 See [docs/CRASH_HARNESS.md](docs/CRASH_HARNESS.md) for the sequence, assumptions,
 and transport-fidelity limitations.
+
+## Agent evaluations (Evals V1)
+
+List and validate the bundled evaluation datasets:
+
+```powershell
+.\.venv\Scripts\python.exe -m plugpull.evals list
+.\.venv\Scripts\python.exe -m plugpull.evals validate failure_recovery
+```
+
+The `plugpull.evals` API provides versioned JSONL datasets, sync/async callable
+agent adapters, deterministic task/tool/side-effect/reliability/safety/efficiency
+scorers, and JSON run reports. It intentionally does not ship a live model client
+in V1. See [docs/EVALS_V1.md](docs/EVALS_V1.md) for the adapter contract, dataset
+schema, evidence requirements, and programmatic quick start.
 
 ## Engineering rules
 

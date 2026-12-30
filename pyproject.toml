@@ -82,3 +82,6 @@ forbidden_modules = [
   "mcp",
   "psycopg",
 ]
+
+[tool.setuptools.package-data]
+"plugpull.evals.datasets" = ["*.jsonl"]

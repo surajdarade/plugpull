@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import mmap
 import os
 import platform
 import sqlite3
@@ -109,9 +110,9 @@ def _current_rss_bytes() -> int | None:
             return int(counters.WorkingSetSize) if ok else None
         if Path("/proc/self/statm").exists():
             resident_pages = int(Path("/proc/self/statm").read_text().split()[1])
-            return resident_pages * os.sysconf("SC_PAGE_SIZE")
+            return resident_pages * mmap.PAGESIZE
         try:
-            import psutil  # type: ignore[import-not-found]
+            import psutil  # type: ignore[import-untyped]
 
             return int(psutil.Process().memory_info().rss)
         except ImportError:
