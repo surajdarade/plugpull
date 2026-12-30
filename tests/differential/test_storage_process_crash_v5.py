@@ -33,9 +33,7 @@ def test_sqlite_hard_process_crashes_recover_with_survivor_traffic(tmp_path: Pat
     assert result["counts"]["integrity_violations"] == []
     assert result["budget"]["held"] == 0.0
     assert result["budget"]["consumed"] == result["budget"]["expected_budgeted_effects"]
-    assert [item["probe"] for item in result["probes"]] == [
-        item["name"] for item in CRASH_PROBES
-    ]
+    assert [item["probe"] for item in result["probes"]] == [item["name"] for item in CRASH_PROBES]
     assert all(item["child_exit_code"] == EXPECTED_KILL_EXIT_CODE for item in result["probes"])
     assert all(item["process_crash_confirmed"] for item in result["probes"])
     assert all(item["recovered_state"] == "COMMITTED" for item in result["probes"])

@@ -18,10 +18,11 @@ import sqlite3
 import statistics
 import tempfile
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
-from typing import Any, Callable
+from typing import Any
 from uuid import uuid4
 
 from plugpull.core.clock import SystemClock
@@ -381,7 +382,11 @@ def _run_soak_profile(
     while time.perf_counter() < deadline:
         start_gate = Barrier(workers + 1)
 
-        def worker_task(worker_id: int) -> tuple[list[dict[str, float]], int]:
+        def worker_task(
+            worker_id: int,
+            start_gate: Barrier = start_gate,
+            epoch: int = epoch,
+        ) -> tuple[list[dict[str, float]], int]:
             local_samples: list[dict[str, float]] = []
             local_budgeted = 0
             start_gate.wait(timeout=120.0)
@@ -470,9 +475,9 @@ def _run_soak_profile(
         )
     }
     committed = int(
-        _query_rows(
-            storage, "SELECT COUNT(*) AS count FROM pp_effects WHERE state = 'COMMITTED'"
-        )[0]["count"]
+        _query_rows(storage, "SELECT COUNT(*) AS count FROM pp_effects WHERE state = 'COMMITTED'")[
+            0
+        ]["count"]
     )
     budget_rows = _query_rows(
         storage,
@@ -505,8 +510,7 @@ def _run_soak_profile(
     if budget["consumed"] != float(expected_budgeted):
         raise AssertionError(f"{backend} budget consumption mismatch: {budget}")
     if any(
-        not item["verified"] or item["recovered_state"] != "COMMITTED"
-        for item in fault_results
+        not item["verified"] or item["recovered_state"] != "COMMITTED" for item in fault_results
     ):
         raise AssertionError(f"{backend} has an unverified fault recovery probe")
     for stage, values in samples.items():
@@ -515,7 +519,6 @@ def _run_soak_profile(
                 f"{backend} recorded {len(values)} {stage} samples for {measured_effects} effects"
             )
 
-    latency = {stage: percentile_summary(values) for stage, values in samples.items()}
     return {
         "backend": backend,
         "seed": seed,

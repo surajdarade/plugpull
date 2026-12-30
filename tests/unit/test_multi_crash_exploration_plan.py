@@ -22,10 +22,15 @@ def test_schedule_generation_is_seed_deterministic_and_covers_worker_levels() ->
 
     assert first == second
     assert {schedule.worker_count for schedule in first} == {3, 5, 9}
-    assert all(schedule.lease_ttl_seconds > max(
-        schedule.refund_provider_delay_seconds,
-        schedule.receipt_provider_delay_seconds,
-    ) + 0.2 for schedule in first)
+    assert all(
+        schedule.lease_ttl_seconds
+        > max(
+            schedule.refund_provider_delay_seconds,
+            schedule.receipt_provider_delay_seconds,
+        )
+        + 0.2
+        for schedule in first
+    )
     assert all(schedule.schedule_id.startswith("seed-20261240-trial-") for schedule in first)
 
 

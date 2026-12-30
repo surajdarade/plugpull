@@ -9,6 +9,7 @@ and competitor release order. Failed schedules can be minimized and replayed.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
@@ -75,8 +76,10 @@ class MultiCrashSchedule:
             self.receipt_provider_delay_seconds,
         )
         if any(
-            isinstance(value, bool) or not isinstance(value, (int, float))
-            or not math.isfinite(value) or value <= 0
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or value <= 0
             for value in timings
         ):
             raise ValueError("schedule timings must be finite and positive")
@@ -350,10 +353,8 @@ def _stop_processes(processes: list[tuple[int, subprocess.Popen[str]]]) -> None:
         if process.poll() is None:
             process.kill()
     for _, process in processes:
-        try:
+        with contextlib.suppress(subprocess.TimeoutExpired):
             process.communicate(timeout=5)
-        except subprocess.TimeoutExpired:
-            pass
 
 
 def _start_workers(
@@ -976,10 +977,9 @@ def run_multi_crash_exploration(
                     schedule,
                     attempt_dir=output_dir / f"confirm-{index:03d}-{uuid.uuid4().hex[:8]}",
                 )
-                reproduced = (
-                    not confirmation.get("passed")
-                    and confirmation.get("failure_signature") == result.get("failure_signature")
-                )
+                reproduced = not confirmation.get("passed") and confirmation.get(
+                    "failure_signature"
+                ) == result.get("failure_signature")
                 result["failure_reproduced"] = reproduced
                 result["confirmation_attempt"] = {
                     "passed": confirmation.get("passed"),
@@ -1046,9 +1046,7 @@ def run_multi_crash_exploration(
         "report_path": str(report_path),
     }
     report["passed"] = (
-        bool(trial_results)
-        and failed_count == 0
-        and report["oracle_config_restored"] is True
+        bool(trial_results) and failed_count == 0 and report["oracle_config_restored"] is True
     )
     _write_json(report_path, report)
     results_log = config.results_log_path or Path("results/log.jsonl")

@@ -241,9 +241,7 @@ def _run_concurrent_cohort(
     results: list[dict[str, Any]] = []
     for framework, worker_id, process in processes:
         try:
-            stdout_raw, stderr_raw = process.communicate(
-                timeout=config.process_timeout_seconds
-            )
+            stdout_raw, stderr_raw = process.communicate(timeout=config.process_timeout_seconds)
             stdout = stdout_raw or ""
             stderr = stderr_raw or ""
             output = _parse_worker_output(stdout)
@@ -307,9 +305,7 @@ def _shared_effect_result(
 ) -> dict[str, Any]:
     durable_key = _durable_logical_id_v2(run_id, effect_key)
     ledger = _read_local_effect_snapshot(runtime_db_path, durable_key)
-    truth = _truth_counts(
-        _oracle_truth(oracle_url, durable_key, timeout=http_timeout)
-    )
+    truth = _truth_counts(_oracle_truth(oracle_url, durable_key, timeout=http_timeout))
     integrity = _runtime_integrity(runtime_db_path)
     event_types = [] if ledger is None else list(ledger.get("event_types", []))
     alternate_terminal = (
@@ -341,10 +337,7 @@ def _run_competing_identity_scenario(
     execution_id: str,
 ) -> dict[str, Any]:
     runtime_db_path = (
-        config.work_dir
-        / "runtime"
-        / execution_id
-        / "concurrent-shared-effect.sqlite3"
+        config.work_dir / "runtime" / execution_id / "concurrent-shared-effect.sqlite3"
     )
     _initialize_runtime_db(runtime_db_path)
     run_id = f"plugpull-agent-concurrent-v8:{execution_id}:shared-race"
@@ -371,12 +364,9 @@ def _run_competing_identity_scenario(
         (item.get("output") or {}).get("refund_status") == "committed" for item in workers
     )
     suppressed_workers = sum(
-        (item.get("output") or {}).get("refund_status") == "already_committed"
-        for item in workers
+        (item.get("output") or {}).get("refund_status") == "already_committed" for item in workers
     )
-    unique_session_count = len(
-        {(item.get("output") or {}).get("session_id") for item in workers}
-    )
+    unique_session_count = len({(item.get("output") or {}).get("session_id") for item in workers})
     passed = (
         len(workers) == config.worker_count
         and all(item["passed"] for item in workers)
@@ -406,10 +396,7 @@ def _run_crash_recovery_replay_scenario(
     execution_id: str,
 ) -> dict[str, Any]:
     runtime_db_path = (
-        config.work_dir
-        / "runtime"
-        / execution_id
-        / "crash-recovery-shared-effect.sqlite3"
+        config.work_dir / "runtime" / execution_id / "crash-recovery-shared-effect.sqlite3"
     )
     _initialize_runtime_db(runtime_db_path)
     run_id = f"plugpull-agent-concurrent-v8:{execution_id}:crash-recovery"
@@ -509,15 +496,19 @@ def _run_crash_recovery_replay_scenario(
             transport_call_id=f"v8-owner-replay-{execution_id[:8]}",
         )
 
-    workers = _run_concurrent_cohort(
-        config,
-        execution_id=execution_id,
-        cohort_name="post-crash-cross-framework-replay",
-        runtime_db_path=runtime_db_path,
-        run_id=run_id,
-        effect_key=effect_key,
-        order_id=order_id,
-    ) if precondition_passed and reconciliation is not None else []
+    workers = (
+        _run_concurrent_cohort(
+            config,
+            execution_id=execution_id,
+            cohort_name="post-crash-cross-framework-replay",
+            runtime_db_path=runtime_db_path,
+            run_id=run_id,
+            effect_key=effect_key,
+            order_id=order_id,
+        )
+        if precondition_passed and reconciliation is not None
+        else []
+    )
 
     effect = _shared_effect_result(
         runtime_db_path=runtime_db_path,
@@ -591,7 +582,6 @@ def run_agent_concurrent_replay_v8(
         amount=config.amount,
     )
     previous_oracle_config = _configure_oracle(_as_v1_config(oracle_config))
-    started_at = time.time()
     started = time.perf_counter()
     oracle_config_restored = False
     scenarios: list[dict[str, Any]] = []

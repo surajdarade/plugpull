@@ -8,10 +8,12 @@ changing the Storage semantics.
 
 from __future__ import annotations
 
+import contextlib
 import re
+from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Any, Iterator
+from typing import Any
 
 from plugpull.core.clock import Clock
 from plugpull.core.errors import SchemaVersionError
@@ -280,10 +282,8 @@ class PostgresStorage(RelationalStorage):
                     if failpoint_operation is not None:
                         hit_transaction_failpoint(failpoint_operation, "mid_txn")
                 except BaseException:
-                    try:
+                    with contextlib.suppress(Exception):
                         connection.execute("ROLLBACK")
-                    except Exception:
-                        pass
                     raise
                 else:
                     connection.execute("COMMIT")
@@ -306,8 +306,7 @@ class PostgresStorage(RelationalStorage):
             )
             for key, value in metadata:
                 connection.execute(
-                    "INSERT INTO pp_meta(key, value) VALUES (?, ?) "
-                    "ON CONFLICT(key) DO NOTHING",
+                    "INSERT INTO pp_meta(key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING",
                     (key, value),
                 )
             row = connection.execute(
@@ -316,8 +315,7 @@ class PostgresStorage(RelationalStorage):
             if row is None or row["value"] != SCHEMA_VERSION:
                 found = None if row is None else row["value"]
                 raise SchemaVersionError(
-                    f"Unsupported PostgreSQL schema version: {found!r}; "
-                    f"expected {SCHEMA_VERSION!r}"
+                    f"Unsupported PostgreSQL schema version: {found!r}; expected {SCHEMA_VERSION!r}"
                 )
             backend_row = connection.execute(
                 "SELECT value FROM pp_meta WHERE key = 'backend'"

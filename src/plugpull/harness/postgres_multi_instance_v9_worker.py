@@ -178,7 +178,7 @@ def _run(args: argparse.Namespace) -> int:
                 (
                     "PLUGPULL_V9: provider committed; terminating runtime instance "
                     f"{args.worker_id} before local completion\n"
-                ).encode("utf-8"),
+                ).encode(),
             )
             # Intentional hard termination: the provider committed, but this
             # runtime instance must not persist the local completion.

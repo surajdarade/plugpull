@@ -1,0 +1,2327 @@
+{
+  "cases": [
+    {
+      "active_connections_before_query_release": 1,
+      "active_connections_before_reset": 1,
+      "backend_pid": 33691,
+      "errors": [],
+      "in_flight_query_observed": true,
+      "passed": true,
+      "postgres_query_confirmed_active": true,
+      "reconnected_after_reset": true,
+      "reset_connections": 1,
+      "scenario": "active_transaction_tcp_reset",
+      "worker": {
+        "error": "consuming input failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+        "error_class": "OperationalError",
+        "pid": 18568,
+        "status": "connection_interrupted"
+      },
+      "worker_exit_code": 0,
+      "worker_stderr": "",
+      "worker_stdout": ""
+    },
+    {
+      "configured_latency_ms_per_forwarded_chunk": 3.0,
+      "errors": [],
+      "median_ms": 37.36,
+      "p95_ms": 59.047,
+      "passed": true,
+      "samples_ms": [
+        37.36,
+        59.047,
+        34.194,
+        36.864,
+        40.16
+      ],
+      "scenario": "added_network_latency",
+      "successful_queries": 5
+    },
+    {
+      "before_outage_snapshot": {
+        "attempt_count": 0,
+        "budget": {
+          "consumed": 0.0,
+          "held": 42.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "HELD"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n2:claim_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617846.05019,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n2:claim_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617846.055144,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617846.109134,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          }
+        ],
+        "fence": 0,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "INTENDED",
+        "version": 1
+      },
+      "blocked_connections_observed": 2,
+      "claim_outage_ledger_differences": [],
+      "duration_ms": 2165.135,
+      "errors": [],
+      "final_snapshot": {
+        "attempt_count": 1,
+        "budget": {
+          "consumed": 42.0,
+          "held": 0.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "CONSUMED"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n2:claim_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617846.05019,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n2:claim_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617846.055144,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617846.109134,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 5,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798617849.250533
+            },
+            "timestamp_unix": 1798617847.790252,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "runtime-01-8f98e5"
+          },
+          {
+            "event_id": 6,
+            "fence": 1,
+            "from_state": "EXECUTING",
+            "payload": {
+              "error_class": null,
+              "error_detail": null,
+              "not_before": null,
+              "provider_ref": "99a159bb-fccc-4b90-a58e-d3833ec0afd9",
+              "settle_until": null
+            },
+            "timestamp_unix": 1798617847.997437,
+            "to_state": "COMMITTED",
+            "type": "EXECUTION_COMMITTED",
+            "worker_id": "runtime-01-8f98e5"
+          },
+          {
+            "event_id": 7,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "hold_count": 1
+            },
+            "timestamp_unix": 1798617848.013279,
+            "to_state": null,
+            "type": "BUDGET_CONSUMED",
+            "worker_id": null
+          }
+        ],
+        "fence": 1,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "COMMITTED",
+        "version": 3
+      },
+      "network_outage_workers": [
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 26208,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-f898c7"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 52304,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-309833"
+        }
+      ],
+      "passed": true,
+      "pre_retry_snapshot": {
+        "attempt_count": 0,
+        "budget": {
+          "consumed": 0.0,
+          "held": 42.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "HELD"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n2:claim_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617846.05019,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n2:claim_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617846.055144,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617846.109134,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          }
+        ],
+        "fence": 0,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "INTENDED",
+        "version": 1
+      },
+      "provider_truth": {
+        "provider_effects": 1,
+        "provider_requests": 1
+      },
+      "repetition": 1,
+      "reset_connections_during_outage": 0,
+      "retry_workers": [
+        {
+          "elapsed_ms": 70.619,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "pid": 23704,
+          "reason": "claim_race_lost",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-282659"
+        },
+        {
+          "attempt_no": 1,
+          "elapsed_ms": 290.26,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "fence": 1,
+          "pid": 55276,
+          "provider_effect_id": "99a159bb-fccc-4b90-a58e-d3833ec0afd9",
+          "status": "committed",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-8f98e5"
+        }
+      ],
+      "runtime_instance_count": 2,
+      "scenario": "claim_outage_retry",
+      "seed": 20261230
+    },
+    {
+      "blocked_connections_observed": 2,
+      "duration_ms": 5479.435,
+      "errors": [],
+      "final_snapshot": {
+        "attempt_count": 1,
+        "budget": {
+          "consumed": 42.0,
+          "held": 0.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "CONSUMED"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n2:recovery_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617848.684649,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n2:recovery_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617848.689005,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617848.744453,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 5,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798617850.970844
+            },
+            "timestamp_unix": 1798617849.5178,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "runtime-00-5edb1b"
+          },
+          {
+            "event_id": 6,
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 1798617852.591868
+            },
+            "timestamp_unix": 1798617852.683692,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker_id": "runtime-00-5edb1b"
+          },
+          {
+            "event_id": 7,
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 1798617857.841882
+            },
+            "timestamp_unix": 1798617852.889038,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker_id": "runtime-00-0c5ea5:reconciler"
+          },
+          {
+            "event_id": 8,
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": "ab1476da-fbdb-4f4c-8860-98a6ee58cf8f",
+              "reason": "Independent provider lookup found one committed effect."
+            },
+            "timestamp_unix": 1798617852.978166,
+            "to_state": "COMMITTED",
+            "type": "RECONCILE_COMMITTED",
+            "worker_id": "runtime-00-0c5ea5:reconciler"
+          },
+          {
+            "event_id": 9,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "hold_count": 1
+            },
+            "timestamp_unix": 1798617853.004052,
+            "to_state": null,
+            "type": "BUDGET_CONSUMED",
+            "worker_id": null
+          },
+          {
+            "event_id": 10,
+            "fence": 1,
+            "from_state": null,
+            "payload": {
+              "current_fence": 3,
+              "current_state": "COMMITTED"
+            },
+            "timestamp_unix": 1798617854.016003,
+            "to_state": null,
+            "type": "STALE_COMPLETION_REJECTED",
+            "worker_id": null
+          }
+        ],
+        "fence": 3,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "COMMITTED",
+        "version": 5
+      },
+      "network_outage_workers": [
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 48292,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-a0ad65"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 48968,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-72b0f5"
+        }
+      ],
+      "passed": true,
+      "pre_recovery_provider_truth": {
+        "provider_effects": 1,
+        "provider_requests": 1
+      },
+      "pre_recovery_snapshot": {
+        "attempt_count": 1,
+        "budget": {
+          "consumed": 0.0,
+          "held": 42.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "HELD"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n2:recovery_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617848.684649,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n2:recovery_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617848.689005,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617848.744453,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 5,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798617850.970844
+            },
+            "timestamp_unix": 1798617849.5178,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "runtime-00-5edb1b"
+          }
+        ],
+        "fence": 1,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "EXECUTING",
+        "version": 2
+      },
+      "provider_owner": {
+        "exit_code": 86,
+        "exit_code_expected": 86,
+        "exit_ok": true,
+        "pid": 44160,
+        "status": "hard_crash_observed",
+        "stderr": "PLUGPULL_V9: provider committed; terminating runtime instance runtime-00-5edb1b before local completion\n",
+        "stdout": "",
+        "worker_id": "runtime-00-5edb1b"
+      },
+      "provider_truth": {
+        "provider_effects": 1,
+        "provider_requests": 1
+      },
+      "recovery_workers": [
+        {
+          "elapsed_ms": 451.938,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 0,
+          "fence": 3,
+          "pid": 16020,
+          "state": "COMMITTED",
+          "status": "reconciled",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-0c5ea5"
+        },
+        {
+          "elapsed_ms": 341.737,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 1,
+          "pid": 1620,
+          "reason": "reconcile_already_claimed",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-3293f3"
+        }
+      ],
+      "repetition": 1,
+      "reset_connections_during_outage": 0,
+      "runtime_instance_count": 2,
+      "scenario": "recovery_outage_retry",
+      "seed": 20261230,
+      "stale_owner_probe": {
+        "elapsed_ms": 80.425,
+        "exit_code": 0,
+        "exit_code_expected": 0,
+        "exit_ok": true,
+        "pid": 31732,
+        "reason": "stale_fence_or_state",
+        "status": "rejected",
+        "stderr": "",
+        "stdout": "",
+        "worker_id": "runtime-00-dbf190"
+      }
+    },
+    {
+      "before_outage_snapshot": {
+        "attempt_count": 0,
+        "budget": {
+          "consumed": 0.0,
+          "held": 42.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "HELD"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n4:claim_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617854.606799,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n4:claim_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617854.612065,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617854.668509,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          }
+        ],
+        "fence": 0,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "INTENDED",
+        "version": 1
+      },
+      "blocked_connections_observed": 4,
+      "claim_outage_ledger_differences": [],
+      "duration_ms": 2487.05,
+      "errors": [],
+      "final_snapshot": {
+        "attempt_count": 1,
+        "budget": {
+          "consumed": 42.0,
+          "held": 0.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "CONSUMED"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n4:claim_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617854.606799,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n4:claim_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617854.612065,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617854.668509,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 5,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798617858.169361
+            },
+            "timestamp_unix": 1798617856.71367,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "runtime-03-f5b75b"
+          },
+          {
+            "event_id": 6,
+            "fence": 1,
+            "from_state": "EXECUTING",
+            "payload": {
+              "error_class": null,
+              "error_detail": null,
+              "not_before": null,
+              "provider_ref": "d8e3651d-f5db-4d10-bd0c-6f2a6a7fdfe1",
+              "settle_until": null
+            },
+            "timestamp_unix": 1798617856.910669,
+            "to_state": "COMMITTED",
+            "type": "EXECUTION_COMMITTED",
+            "worker_id": "runtime-03-f5b75b"
+          },
+          {
+            "event_id": 7,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "hold_count": 1
+            },
+            "timestamp_unix": 1798617856.932875,
+            "to_state": null,
+            "type": "BUDGET_CONSUMED",
+            "worker_id": null
+          }
+        ],
+        "fence": 1,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "COMMITTED",
+        "version": 3
+      },
+      "network_outage_workers": [
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 33088,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-463e1a"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 46556,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-8e81ab"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 54760,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-02-72e42d"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 3408,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-03-aa9906"
+        }
+      ],
+      "passed": true,
+      "pre_retry_snapshot": {
+        "attempt_count": 0,
+        "budget": {
+          "consumed": 0.0,
+          "held": 42.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "HELD"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n4:claim_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617854.606799,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n4:claim_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617854.612065,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617854.668509,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          }
+        ],
+        "fence": 0,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "INTENDED",
+        "version": 1
+      },
+      "provider_truth": {
+        "provider_effects": 1,
+        "provider_requests": 1
+      },
+      "repetition": 1,
+      "reset_connections_during_outage": 0,
+      "retry_workers": [
+        {
+          "elapsed_ms": 91.109,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "pid": 4432,
+          "reason": "effect_not_intended:EXECUTING",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-b32fd3"
+        },
+        {
+          "elapsed_ms": 78.877,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "pid": 54336,
+          "reason": "claim_race_lost",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-650272"
+        },
+        {
+          "elapsed_ms": 89.353,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "pid": 32084,
+          "reason": "effect_not_intended:EXECUTING",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-02-c0aef5"
+        },
+        {
+          "attempt_no": 1,
+          "elapsed_ms": 297.562,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "fence": 1,
+          "pid": 10888,
+          "provider_effect_id": "d8e3651d-f5db-4d10-bd0c-6f2a6a7fdfe1",
+          "status": "committed",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-03-f5b75b"
+        }
+      ],
+      "runtime_instance_count": 4,
+      "scenario": "claim_outage_retry",
+      "seed": 20261230
+    },
+    {
+      "blocked_connections_observed": 4,
+      "duration_ms": 5955.899,
+      "errors": [],
+      "final_snapshot": {
+        "attempt_count": 1,
+        "budget": {
+          "consumed": 42.0,
+          "held": 0.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "CONSUMED"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n4:recovery_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617857.583989,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n4:recovery_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617857.587817,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617857.652095,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 5,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798617860.02267
+            },
+            "timestamp_unix": 1798617858.601262,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "runtime-00-5ad42d"
+          },
+          {
+            "event_id": 6,
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 1798617861.978313
+            },
+            "timestamp_unix": 1798617862.033954,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker_id": "runtime-00-5ad42d"
+          },
+          {
+            "event_id": 7,
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 1798617867.179359
+            },
+            "timestamp_unix": 1798617862.223399,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker_id": "runtime-02-ae01fb:reconciler"
+          },
+          {
+            "event_id": 8,
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": "f1cf7fbe-a49b-4270-a5b6-f62d361d215d",
+              "reason": "Independent provider lookup found one committed effect."
+            },
+            "timestamp_unix": 1798617862.3118,
+            "to_state": "COMMITTED",
+            "type": "RECONCILE_COMMITTED",
+            "worker_id": "runtime-02-ae01fb:reconciler"
+          },
+          {
+            "event_id": 9,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "hold_count": 1
+            },
+            "timestamp_unix": 1798617862.338449,
+            "to_state": null,
+            "type": "BUDGET_CONSUMED",
+            "worker_id": null
+          },
+          {
+            "event_id": 10,
+            "fence": 1,
+            "from_state": null,
+            "payload": {
+              "current_fence": 3,
+              "current_state": "COMMITTED"
+            },
+            "timestamp_unix": 1798617863.349682,
+            "to_state": null,
+            "type": "STALE_COMPLETION_REJECTED",
+            "worker_id": null
+          }
+        ],
+        "fence": 3,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "COMMITTED",
+        "version": 5
+      },
+      "network_outage_workers": [
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 18732,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-7f3541"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 50212,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-62ba7d"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 33092,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-02-7067e1"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 40024,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-03-d0b403"
+        }
+      ],
+      "passed": true,
+      "pre_recovery_provider_truth": {
+        "provider_effects": 1,
+        "provider_requests": 1
+      },
+      "pre_recovery_snapshot": {
+        "attempt_count": 1,
+        "budget": {
+          "consumed": 0.0,
+          "held": 42.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "HELD"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n4:recovery_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617857.583989,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n4:recovery_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617857.587817,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617857.652095,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 5,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798617860.02267
+            },
+            "timestamp_unix": 1798617858.601262,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "runtime-00-5ad42d"
+          }
+        ],
+        "fence": 1,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "EXECUTING",
+        "version": 2
+      },
+      "provider_owner": {
+        "exit_code": 86,
+        "exit_code_expected": 86,
+        "exit_ok": true,
+        "pid": 51588,
+        "status": "hard_crash_observed",
+        "stderr": "PLUGPULL_V9: provider committed; terminating runtime instance runtime-00-5ad42d before local completion\n",
+        "stdout": "",
+        "worker_id": "runtime-00-5ad42d"
+      },
+      "provider_truth": {
+        "provider_effects": 1,
+        "provider_requests": 1
+      },
+      "recovery_workers": [
+        {
+          "elapsed_ms": 278.923,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 0,
+          "pid": 5332,
+          "reason": "reconcile_already_claimed",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-56bcb4"
+        },
+        {
+          "elapsed_ms": 282.216,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 0,
+          "pid": 43864,
+          "reason": "reconcile_already_claimed",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-aa5ffc"
+        },
+        {
+          "elapsed_ms": 398.657,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 1,
+          "fence": 3,
+          "pid": 28172,
+          "state": "COMMITTED",
+          "status": "reconciled",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-02-ae01fb"
+        },
+        {
+          "elapsed_ms": 279.364,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 0,
+          "pid": 34092,
+          "reason": "reconcile_already_claimed",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-03-4bc597"
+        }
+      ],
+      "repetition": 1,
+      "reset_connections_during_outage": 0,
+      "runtime_instance_count": 4,
+      "scenario": "recovery_outage_retry",
+      "seed": 20261230,
+      "stale_owner_probe": {
+        "elapsed_ms": 127.052,
+        "exit_code": 0,
+        "exit_code_expected": 0,
+        "exit_ok": true,
+        "pid": 19264,
+        "reason": "stale_fence_or_state",
+        "status": "rejected",
+        "stderr": "",
+        "stdout": "",
+        "worker_id": "runtime-00-4a05c3"
+      }
+    },
+    {
+      "before_outage_snapshot": {
+        "attempt_count": 0,
+        "budget": {
+          "consumed": 0.0,
+          "held": 42.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "HELD"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n8:claim_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617864.039653,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n8:claim_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617864.044932,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617864.105201,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          }
+        ],
+        "fence": 0,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "INTENDED",
+        "version": 1
+      },
+      "blocked_connections_observed": 8,
+      "claim_outage_ledger_differences": [],
+      "duration_ms": 3282.778,
+      "errors": [],
+      "final_snapshot": {
+        "attempt_count": 1,
+        "budget": {
+          "consumed": 42.0,
+          "held": 0.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "CONSUMED"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n8:claim_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617864.039653,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n8:claim_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617864.044932,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617864.105201,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 5,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798617868.252215
+            },
+            "timestamp_unix": 1798617866.836859,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "runtime-00-d019e0"
+          },
+          {
+            "event_id": 6,
+            "fence": 1,
+            "from_state": "EXECUTING",
+            "payload": {
+              "error_class": null,
+              "error_detail": null,
+              "not_before": null,
+              "provider_ref": "e0de08af-474a-4acc-9b7b-8164747ee886",
+              "settle_until": null
+            },
+            "timestamp_unix": 1798617867.080139,
+            "to_state": "COMMITTED",
+            "type": "EXECUTION_COMMITTED",
+            "worker_id": "runtime-00-d019e0"
+          },
+          {
+            "event_id": 7,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "hold_count": 1
+            },
+            "timestamp_unix": 1798617867.101572,
+            "to_state": null,
+            "type": "BUDGET_CONSUMED",
+            "worker_id": null
+          }
+        ],
+        "fence": 1,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "COMMITTED",
+        "version": 3
+      },
+      "network_outage_workers": [
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 34548,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-3cb0f1"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 37776,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-da3655"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 53076,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-02-70689b"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 48100,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-03-ca4c1b"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 35060,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-04-9cff82"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 2160,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-05-8ffd21"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 21352,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-06-0a6376"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 3000,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-07-806dac"
+        }
+      ],
+      "passed": true,
+      "pre_retry_snapshot": {
+        "attempt_count": 0,
+        "budget": {
+          "consumed": 0.0,
+          "held": 42.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "HELD"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n8:claim_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617864.039653,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n8:claim_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617864.044932,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617864.105201,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          }
+        ],
+        "fence": 0,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "INTENDED",
+        "version": 1
+      },
+      "provider_truth": {
+        "provider_effects": 1,
+        "provider_requests": 1
+      },
+      "repetition": 1,
+      "reset_connections_during_outage": 0,
+      "retry_workers": [
+        {
+          "attempt_no": 1,
+          "elapsed_ms": 394.146,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "fence": 1,
+          "pid": 37404,
+          "provider_effect_id": "e0de08af-474a-4acc-9b7b-8164747ee886",
+          "status": "committed",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-d019e0"
+        },
+        {
+          "elapsed_ms": 142.671,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "pid": 51756,
+          "reason": "effect_not_intended:EXECUTING",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-fb1a6d"
+        },
+        {
+          "elapsed_ms": 130.238,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "pid": 9524,
+          "reason": "claim_race_lost",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-02-5cdebe"
+        },
+        {
+          "elapsed_ms": 140.423,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "pid": 38240,
+          "reason": "effect_not_intended:EXECUTING",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-03-88c402"
+        },
+        {
+          "elapsed_ms": 140.152,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "pid": 50196,
+          "reason": "effect_not_intended:EXECUTING",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-04-717869"
+        },
+        {
+          "elapsed_ms": 140.238,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "pid": 39532,
+          "reason": "effect_not_intended:EXECUTING",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-05-bba1e9"
+        },
+        {
+          "elapsed_ms": 172.044,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "pid": 21040,
+          "reason": "effect_not_intended:EXECUTING",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-06-1e061b"
+        },
+        {
+          "elapsed_ms": 136.3,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "pid": 53544,
+          "reason": "effect_not_intended:EXECUTING",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-07-0e8344"
+        }
+      ],
+      "runtime_instance_count": 8,
+      "scenario": "claim_outage_retry",
+      "seed": 20261230
+    },
+    {
+      "blocked_connections_observed": 8,
+      "duration_ms": 6543.138,
+      "errors": [],
+      "final_snapshot": {
+        "attempt_count": 1,
+        "budget": {
+          "consumed": 42.0,
+          "held": 0.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "CONSUMED"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n8:recovery_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617867.889919,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n8:recovery_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617867.895473,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617867.957713,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 5,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798617870.343958
+            },
+            "timestamp_unix": 1798617868.897878,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "runtime-00-c78dc7"
+          },
+          {
+            "event_id": 6,
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 1798617872.682741
+            },
+            "timestamp_unix": 1798617872.760456,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker_id": "runtime-00-c78dc7"
+          },
+          {
+            "event_id": 7,
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 1798617877.960338
+            },
+            "timestamp_unix": 1798617873.029025,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker_id": "runtime-02-c9799c:reconciler"
+          },
+          {
+            "event_id": 8,
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": "8ddc5167-49d1-43de-9e4b-9d06f1251fca",
+              "reason": "Independent provider lookup found one committed effect."
+            },
+            "timestamp_unix": 1798617873.140038,
+            "to_state": "COMMITTED",
+            "type": "RECONCILE_COMMITTED",
+            "worker_id": "runtime-02-c9799c:reconciler"
+          },
+          {
+            "event_id": 9,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "hold_count": 1
+            },
+            "timestamp_unix": 1798617873.172976,
+            "to_state": null,
+            "type": "BUDGET_CONSUMED",
+            "worker_id": null
+          },
+          {
+            "event_id": 10,
+            "fence": 1,
+            "from_state": null,
+            "payload": {
+              "current_fence": 3,
+              "current_state": "COMMITTED"
+            },
+            "timestamp_unix": 1798617874.2343,
+            "to_state": null,
+            "type": "STALE_COMPLETION_REJECTED",
+            "worker_id": null
+          }
+        ],
+        "fence": 3,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "COMMITTED",
+        "version": 5
+      },
+      "network_outage_workers": [
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 10488,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-ecf8a9"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 17012,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-1fab5e"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 25076,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-02-66644b"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 54612,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-03-080a6a"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 10644,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-04-d8b28a"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 50908,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-05-858dc8"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 10248,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-06-e7c22b"
+        },
+        {
+          "error": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 59575 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+          "exit_code": 1,
+          "exit_ok": false,
+          "pid": 40560,
+          "status": "error",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-07-0b341c"
+        }
+      ],
+      "passed": true,
+      "pre_recovery_provider_truth": {
+        "provider_effects": 1,
+        "provider_requests": 1
+      },
+      "pre_recovery_snapshot": {
+        "attempt_count": 1,
+        "budget": {
+          "consumed": 0.0,
+          "held": 42.0,
+          "limit": 84.0
+        },
+        "budget_holds": [
+          {
+            "amount": 42.0,
+            "status": "HELD"
+          }
+        ],
+        "events": [
+          {
+            "event_id": 2,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "LOOKUP_RECONCILABLE",
+              "effect_key": "refund-order:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n8:recovery_outage_retry",
+              "tool": "payments.refund"
+            },
+            "timestamp_unix": 1798617867.889919,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker_id": null
+          },
+          {
+            "event_id": 3,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 42.0,
+                  "budget_key": "refund-budget:v10:eff4ff627ca74069801a7bd8d8faea19:20261230:r1:n8:recovery_outage_retry",
+                  "window_start": 1798617600.0
+                }
+              ]
+            },
+            "timestamp_unix": 1798617867.895473,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker_id": null
+          },
+          {
+            "event_id": 4,
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "postgres-multi-instance-v9"
+            },
+            "timestamp_unix": 1798617867.957713,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker_id": null
+          },
+          {
+            "event_id": 5,
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 1798617870.343958
+            },
+            "timestamp_unix": 1798617868.897878,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker_id": "runtime-00-c78dc7"
+          }
+        ],
+        "fence": 1,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "state": "EXECUTING",
+        "version": 2
+      },
+      "provider_owner": {
+        "exit_code": 86,
+        "exit_code_expected": 86,
+        "exit_ok": true,
+        "pid": 14804,
+        "status": "hard_crash_observed",
+        "stderr": "PLUGPULL_V9: provider committed; terminating runtime instance runtime-00-c78dc7 before local completion\n",
+        "stdout": "",
+        "worker_id": "runtime-00-c78dc7"
+      },
+      "provider_truth": {
+        "provider_effects": 1,
+        "provider_requests": 1
+      },
+      "recovery_workers": [
+        {
+          "elapsed_ms": 387.799,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 0,
+          "pid": 30012,
+          "reason": "reconcile_claim_race_lost",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-00-85b1f6"
+        },
+        {
+          "elapsed_ms": 411.147,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 0,
+          "pid": 24452,
+          "reason": "reconcile_already_claimed",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-01-60b595"
+        },
+        {
+          "elapsed_ms": 533.012,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 0,
+          "fence": 3,
+          "pid": 48116,
+          "state": "COMMITTED",
+          "status": "reconciled",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-02-c9799c"
+        },
+        {
+          "elapsed_ms": 384.488,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 0,
+          "pid": 24772,
+          "reason": "reconcile_already_claimed",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-03-727ec7"
+        },
+        {
+          "elapsed_ms": 411.131,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 0,
+          "pid": 32144,
+          "reason": "reconcile_already_claimed",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-04-a1b7d7"
+        },
+        {
+          "elapsed_ms": 420.528,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 1,
+          "pid": 12420,
+          "reason": "reconcile_already_claimed",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-05-8fb8c1"
+        },
+        {
+          "elapsed_ms": 465.076,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 0,
+          "pid": 18144,
+          "reason": "reconcile_already_claimed",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-06-eae9fa"
+        },
+        {
+          "elapsed_ms": 396.815,
+          "exit_code": 0,
+          "exit_code_expected": 0,
+          "exit_ok": true,
+          "expired_leases": 0,
+          "pid": 48460,
+          "reason": "reconcile_claim_race_lost",
+          "status": "denied",
+          "stderr": "",
+          "stdout": "",
+          "worker_id": "runtime-07-09f132"
+        }
+      ],
+      "repetition": 1,
+      "reset_connections_during_outage": 0,
+      "runtime_instance_count": 8,
+      "scenario": "recovery_outage_retry",
+      "seed": 20261230,
+      "stale_owner_probe": {
+        "elapsed_ms": 102.943,
+        "exit_code": 0,
+        "exit_code_expected": 0,
+        "exit_ok": true,
+        "pid": 45284,
+        "reason": "stale_fence_or_state",
+        "status": "rejected",
+        "stderr": "",
+        "stdout": "",
+        "worker_id": "runtime-00-0318d9"
+      }
+    }
+  ],
+  "duration_seconds": 30.142,
+  "execution_id": "eff4ff627ca74069801a7bd8d8faea19",
+  "failed_scenarios": 0,
+  "instance_counts": [
+    2,
+    4,
+    8
+  ],
+  "oracle_config_restored": true,
+  "passed": true,
+  "passed_scenarios": 8,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "proxy_final_snapshot": {
+    "accepted_connections": 177,
+    "active_connections": 0,
+    "blocked_connections": 28,
+    "bytes_client_to_server": 130099,
+    "bytes_server_to_client": 280747,
+    "latency_ms_per_forwarded_chunk": 0.0,
+    "new_connections_blocked": false,
+    "reset_connections": 1,
+    "upstream_failures": 0
+  },
+  "python_version": "3.14.3",
+  "repetitions": 1,
+  "report_path": "artifacts\\postgres-network-faults-v10-full-retry-20261230\\postgres-network-faults-v10-report.json",
+  "report_type": "plugpull_postgres_network_faults_v10",
+  "scenario_count": 8,
+  "schema_version": 1,
+  "scope": {
+    "deployment": "same-host TCP proxy and independent worker processes; not a multi-host WAN, router/firewall, PostgreSQL server crash, or machine power-loss test",
+    "network_faults": [
+      "abortive TCP reset of an in-flight read-only PostgreSQL transaction",
+      "reject new PostgreSQL TCP connections and reset accepted proxy streams during a bounded outage",
+      "added per-forwarded-chunk latency"
+    ],
+    "provider": "independent local Effect Oracle; no live payment provider",
+    "recovery": "fresh independent runtime processes retry after connectivity returns; provider-committed effects are reconciled using the independent Oracle",
+    "transaction_semantics": "the active-connection reset probe is read-only; this suite does not claim to simulate a lost PostgreSQL COMMIT acknowledgement after server commit"
+  },
+  "seed": 20261230,
+  "suite": "postgres-network-faults-v10"
+}

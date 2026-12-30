@@ -13,13 +13,18 @@ import json
 import os
 import time
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from plugpull.core.state_machine import EffectState
-from plugpull.core.types import ContractClass, PolicyDecision, PolicyDecisionKind
+from plugpull.core.types import (
+    ContractClass,
+    JSONValue,
+    PolicyDecision,
+    PolicyDecisionKind,
+)
 from plugpull.integrations import ManagedTool
 from plugpull.runtime import EffectRuntime
 from plugpull.storage.sqlite import SQLiteStorage
@@ -46,10 +51,13 @@ def _request_json(method: str, url: str, *, timeout: float) -> dict[str, Any]:
         response = urlopen(request, timeout=timeout)
     except (HTTPError, URLError, OSError) as exc:
         raise RuntimeError(f"Oracle request failed: {type(exc).__name__}") from exc
+
     with response:
         decoded = json.loads(response.read())
+
     if not isinstance(decoded, dict):
         raise RuntimeError("Oracle returned a non-object JSON response")
+
     return decoded
 
 
@@ -73,6 +81,7 @@ def _provider_call(
         "X-PP-Worker-ID": worker_id,
         "X-PP-Benchmark": "concurrent-crash-recovery-v1",
     }
+
     if crash_on_commit:
         # The marker is written while the winner still holds the EXECUTING
         # lease. The controller releases competitors before this provider call.
@@ -87,14 +96,17 @@ def _provider_call(
         headers=headers,
         method="POST",
     )
+
     try:
         response = urlopen(request, timeout=http_timeout)
     except HTTPError as exc:
         raw = exc.read()
+
         try:
             decoded = json.loads(raw) if raw else {}
         except json.JSONDecodeError:
             decoded = {}
+
         if (
             crash_on_commit
             and exc.code == 599
@@ -117,24 +129,38 @@ def _provider_call(
                 b"PLUGPULL_CONCURRENT_CRASH: provider committed; terminating winning worker\n",
             )
             os._exit(CRASH_EXIT_CODE)
+
         raise RuntimeError(f"Oracle provider request returned HTTP {exc.code}") from exc
+
     except (URLError, OSError) as exc:
         raise RuntimeError(f"Oracle provider request failed: {type(exc).__name__}") from exc
 
     with response:
         status = int(response.status)
         decoded = json.loads(response.read())
+
     if crash_on_commit:
         raise RuntimeError(
-            "Oracle did not trigger the expected post-commit client termination "
-            f"(HTTP {status})"
+            f"Oracle did not trigger the expected post-commit client termination (HTTP {status})"
         )
+
     if not 200 <= status < 300 or not isinstance(decoded, dict):
         raise RuntimeError(f"Oracle provider returned HTTP {status}")
+
     result = decoded.get("result")
     if not isinstance(result, dict):
         raise RuntimeError("Oracle provider response omitted its result object")
+
     return result
+
+
+def _provider_reference(value: JSONValue) -> str | None:
+    """Extract a string provider reference from a JSON value."""
+    if not isinstance(value, dict):
+        return None
+
+    reference = value.get("provider_effect_id")
+    return reference if isinstance(reference, str) else None
 
 
 def _run_step(
@@ -159,6 +185,7 @@ def _run_step(
     def provider_call(_arguments: Any, context: Any) -> dict[str, Any]:
         payload = dict(arguments)
         payload["logical_id"] = context.logical_id
+
         return _provider_call(
             endpoint=endpoint,
             payload=payload,
@@ -176,7 +203,9 @@ def _run_step(
     def provider_lookup(context: Any) -> dict[str, Any]:
         query = urlencode({"logical_id": context.logical_id})
         return _request_json(
-            "GET", f"{oracle_url.rstrip('/')}/lookup?{query}", timeout=http_timeout
+            "GET",
+            f"{oracle_url.rstrip('/')}/lookup?{query}",
+            timeout=http_timeout,
         )
 
     managed = ManagedTool(
@@ -187,22 +216,28 @@ def _run_step(
         contract_class=ContractClass.LOOKUP_RECONCILABLE,
         provider_call=provider_call,
         provider_lookup=provider_lookup,
-        provider_reference=lambda value: (
-            value.get("provider_effect_id") if isinstance(value, dict) else None
-        ),
+        provider_reference=_provider_reference,
     )
-    policy = PolicyDecision(PolicyDecisionKind.ALLOW, "concurrent-crash-recovery-v1")
+
+    policy = PolicyDecision(
+        PolicyDecisionKind.ALLOW,
+        "concurrent-crash-recovery-v1",
+    )
+
     deadline = time.monotonic() + step_timeout
     suppressed = 0
     invocations = 0
+
     while time.monotonic() < deadline:
         invocations += 1
+
         result = managed.execute(
             run_id=run_id,
             effect_key=effect_key,
-            arguments=cast(dict[str, Any], arguments),
+            arguments=arguments,
             policy=policy,
         )
+
         if result.effect.state is EffectState.COMMITTED:
             return {
                 "step": step_name,
@@ -212,17 +247,21 @@ def _run_step(
                 "invocations": invocations,
                 "reason": result.reason,
             }
+
         if result.effect.state not in {
             EffectState.INTENDED,
             EffectState.EXECUTING,
             EffectState.UNKNOWN,
         }:
             raise RuntimeError(
-                f"{step_name} entered unexpected state {result.effect.state.value}: "
+                f"{step_name} entered unexpected state "
+                f"{result.effect.state.value}: "
                 f"{result.reason or 'no reason supplied'}"
             )
+
         suppressed += 1
         time.sleep(0.015)
+
     raise TimeoutError(f"Timed out waiting for concurrent {step_name} recovery")
 
 
@@ -235,9 +274,15 @@ def main() -> int:
     parser.add_argument("--amount", type=float, required=True)
     parser.add_argument("--worker-id", required=True)
     parser.add_argument(
-        "--role", choices=("winner", "recovery_winner", "competitor"), required=True
+        "--role",
+        choices=("winner", "recovery_winner", "competitor"),
+        required=True,
     )
-    parser.add_argument("--crash-step", choices=("refund", "receipt"), default="refund")
+    parser.add_argument(
+        "--crash-step",
+        choices=("refund", "receipt"),
+        default="refund",
+    )
     parser.add_argument("--ready-file", type=Path, required=True)
     parser.add_argument("--winner-release-file", type=Path, required=True)
     parser.add_argument("--competitors-release-file", type=Path, required=True)
@@ -249,10 +294,12 @@ def main() -> int:
     parser.add_argument("--lease-ttl", type=float, required=True)
     parser.add_argument("--http-timeout", type=float, required=True)
     parser.add_argument("--step-timeout", type=float, required=True)
+
     args = parser.parse_args()
 
     args.ready_file.parent.mkdir(parents=True, exist_ok=True)
     args.ready_file.write_text(str(os.getpid()), encoding="utf-8")
+
     if args.role == "winner":
         gate = args.winner_release_file
     elif args.role == "recovery_winner":
@@ -261,15 +308,21 @@ def main() -> int:
         gate = args.recovery_winner_release_file
     else:
         gate = args.competitors_release_file
+
     _wait_for_file(gate, args.step_timeout, f"{args.role} release gate")
 
-    storage = SQLiteStorage(args.runtime_db_path, settle_window_seconds=0.0)
+    storage = SQLiteStorage(
+        args.runtime_db_path,
+        settle_window_seconds=0.0,
+    )
     storage.initialize()
+
     runtime = EffectRuntime(
         storage,
         worker_id=args.worker_id,
         lease_ttl=args.lease_ttl,
     )
+
     try:
         refund = _run_step(
             runtime=runtime,
@@ -279,7 +332,11 @@ def main() -> int:
             scope_path="workflow/payments",
             run_id=args.run_id,
             effect_key=f"order:{args.order_id}:refund",
-            arguments={"order_id": args.order_id, "amount": args.amount, "currency": "USD"},
+            arguments={
+                "order_id": args.order_id,
+                "amount": args.amount,
+                "currency": "USD",
+            },
             worker_id=args.worker_id,
             oracle_url=args.oracle_url,
             http_timeout=args.http_timeout,
@@ -291,8 +348,10 @@ def main() -> int:
             crash_observed_file=args.crash_observed_file,
             provider_start_delay=args.provider_start_delay,
         )
+
         if args.role == "winner" and args.crash_step == "refund":
             raise RuntimeError("Winner completed refund without the required crash")
+
         if args.progress_file is not None:
             _write_json(
                 args.progress_file,
@@ -303,6 +362,7 @@ def main() -> int:
                     "refund_executed_by_this_worker": refund.get("executed_by_this_worker"),
                 },
             )
+
         receipt = _run_step(
             runtime=runtime,
             endpoint="emails",
@@ -328,6 +388,7 @@ def main() -> int:
             crash_observed_file=args.crash_observed_file,
             provider_start_delay=0.0,
         )
+
         if args.progress_file is not None:
             _write_json(
                 args.progress_file,
@@ -339,8 +400,10 @@ def main() -> int:
                     "receipt_state": receipt.get("state"),
                 },
             )
+
         if args.role in {"winner", "recovery_winner"} and args.crash_step == "receipt":
             raise RuntimeError("Winner completed receipt without the required crash")
+
         print(
             json.dumps(
                 {
@@ -353,6 +416,7 @@ def main() -> int:
             )
         )
         return 0
+
     finally:
         storage.close()
 

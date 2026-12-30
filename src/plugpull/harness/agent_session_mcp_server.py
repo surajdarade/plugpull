@@ -65,14 +65,12 @@ def build_server(args: argparse.Namespace) -> tuple[Any, SQLiteStorage]:
         framework="mcp",
         seed=args.seed,
         crash_after_commit=(
-            args.mode == "crash"
-            and args.crash_phase == "provider_commit_before_local_completion"
+            args.mode == "crash" and args.crash_phase == "provider_commit_before_local_completion"
         ),
     )
     managed_tool_class = make_benchmark_managed_tool_class(
         crash_after_managed_commit=(
-            args.mode == "crash"
-            and args.crash_phase == "managed_commit_before_framework_ack"
+            args.mode == "crash" and args.crash_phase == "managed_commit_before_framework_ack"
         )
     )
 

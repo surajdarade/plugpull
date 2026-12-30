@@ -179,8 +179,7 @@ def _run_survivor(args: argparse.Namespace, storage: Any) -> int:
                         "operation": operation,
                     },
                     provider_ref=(
-                        f"v6-survivor-{args.seed}-{args.repetition}-"
-                        f"{args.worker_index}-{operation}"
+                        f"v6-survivor-{args.seed}-{args.repetition}-{args.worker_index}-{operation}"
                     ),
                 ),
             )

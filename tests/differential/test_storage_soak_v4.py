@@ -37,9 +37,7 @@ def test_sqlite_soak_repeats_worker_epochs_and_recovers_faults(tmp_path: Path) -
     assert profile["budget"]["held"] == 0.0
     assert profile["budget"]["hold_count"] == profile["counts"]["expected_budgeted_effects"]
     assert profile["throughput"]["worker_effects_per_second"] > 0
-    assert profile["latency_ms"]["end_to_end"]["sample_count"] == profile[
-        "measured_worker_effects"
-    ]
+    assert profile["latency_ms"]["end_to_end"]["sample_count"] == profile["measured_worker_effects"]
 
 
 def test_validation_rejects_invalid_soak_parameters() -> None:

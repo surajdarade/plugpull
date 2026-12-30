@@ -45,8 +45,7 @@ def _wait_for_committed(args: argparse.Namespace) -> dict[str, Any]:
             "NEEDS_HUMAN",
         }:
             raise RuntimeError(
-                "shared effect reached an unexpected terminal state: "
-                f"{last_snapshot.get('state')}"
+                f"shared effect reached an unexpected terminal state: {last_snapshot.get('state')}"
             )
         time.sleep(0.02)
     raise TimeoutError(
@@ -119,7 +118,6 @@ def _resolve_langgraph_refund(adapter: Any, runtime_context: Any, args: argparse
 
 
 def _run_langgraph(args: argparse.Namespace) -> dict[str, Any]:
-    import sqlite3
 
     from langchain_core.runnables import RunnableConfig
     from langgraph.checkpoint.sqlite import SqliteSaver
@@ -396,8 +394,7 @@ async def _run_mcp(args: argparse.Namespace) -> dict[str, Any]:
             error_text = "\n".join(str(getattr(block, "text", "")) for block in replay.content)
             if "state=COMMITTED" not in error_text:
                 raise RuntimeError(
-                    "MCP duplicate suppression did not observe COMMITTED: "
-                    f"{error_text}"
+                    f"MCP duplicate suppression did not observe COMMITTED: {error_text}"
                 )
             refund_status = "already_committed"
         else:
@@ -427,19 +424,25 @@ def _preflight_framework(framework: str) -> None:
     if framework == "langgraph":
         from langchain_core.runnables import RunnableConfig as _RunnableConfig
         from langgraph.checkpoint.sqlite import SqliteSaver as _SqliteSaver
-        from langgraph.graph import END as _END, START as _START, StateGraph as _StateGraph
+        from langgraph.graph import END as _END
+        from langgraph.graph import START as _START
+        from langgraph.graph import StateGraph as _StateGraph
         from pydantic import BaseModel as _BaseModel
 
         del _RunnableConfig, _SqliteSaver, _END, _START, _StateGraph, _BaseModel
     elif framework == "openai-agents":
-        from agents import Agent as _Agent, FunctionTool as _FunctionTool
-        from agents import RunConfig as _RunConfig, Runner as _Runner, SQLiteSession as _SQLiteSession
+        from agents import Agent as _Agent
+        from agents import FunctionTool as _FunctionTool
+        from agents import RunConfig as _RunConfig
+        from agents import Runner as _Runner
+        from agents import SQLiteSession as _SQLiteSession
         from agents.testing import ScriptedModel as _ScriptedModel
         from pydantic import BaseModel as _BaseModel
 
         del _Agent, _FunctionTool, _RunConfig, _Runner, _SQLiteSession, _ScriptedModel, _BaseModel
     elif framework == "mcp":
-        from mcp import Client as _Client, StdioServerParameters as _StdioServerParameters
+        from mcp import Client as _Client
+        from mcp import StdioServerParameters as _StdioServerParameters
         from mcp.server import MCPServer as _MCPServer
         from pydantic import BaseModel as _BaseModel
 

@@ -328,9 +328,11 @@ from mcp.server import MCPServer
 
 from plugpull.integrations.mcp import MCPManagedTool
 
+
 class RefundInput(BaseModel):
     order_id: str
     amount: float = Field(gt=0)
+
 
 managed_refund = MCPManagedTool(
     refund_managed_tool,
@@ -532,3 +534,13 @@ $ExitCode = $LASTEXITCODE
 See [Unified Reliability Fault Matrix v1](docs/UNIFIED_RELIABILITY_FAULT_MATRIX_V1.md)
 for the complete case inventory, acceptance criteria, output layout, and
 interpretation limits.
+## PostgreSQL network-fault experiment V10
+
+The PostgreSQL-backed runtime includes independent-process coordination coverage
+(V9) and a TCP-proxy network-fault experiment (V10). V10 injects active
+connection resets, bounded connection outages, and added latency, then verifies
+explicit fresh-process retry and provider-outcome reconciliation against the
+independent Effect Oracle. It is a same-host network-path experiment; it does not
+claim multi-host WAN or PostgreSQL server-failure coverage. See
+[`docs/POSTGRES_MULTI_INSTANCE_RUNTIME_V9.md`](docs/POSTGRES_MULTI_INSTANCE_RUNTIME_V9.md)
+and [`docs/POSTGRES_NETWORK_FAULTS_V10.md`](docs/POSTGRES_NETWORK_FAULTS_V10.md).

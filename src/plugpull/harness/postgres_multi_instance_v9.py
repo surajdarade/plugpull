@@ -13,6 +13,7 @@ hosts, network partitions, PostgreSQL server failure, or machine power loss.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import math
@@ -302,10 +303,8 @@ def _prepare_case(
         )
         return storage, created.effect.effect_id, window_start
     except BaseException:
-        try:
+        with contextlib.suppress(Exception):
             storage.drop_schema()
-        except Exception:
-            pass
         storage.close()
         raise
 
@@ -498,9 +497,7 @@ def _run_wave(
         raise MultiInstanceV9Error(
             f"Only {ready_count}/{len(processes)} runtime instances reached the {action} barrier"
         )
-    observed_crashes = sum(
-        record.get("exit_code") == CRASH_EXIT_CODE for record in records
-    )
+    observed_crashes = sum(record.get("exit_code") == CRASH_EXIT_CODE for record in records)
     if expected_crash_count and observed_crashes != expected_crash_count:
         raise MultiInstanceV9Error("Observed hard-crash count did not match expectation")
     return records
@@ -812,9 +809,12 @@ def _run_crash_recovery(
                     "SELECT lease_expires_at FROM pp_effects WHERE effect_id = ?",
                     (effect_id,),
                 ).fetchone()
-            if row is not None and row["lease_expires_at"] is not None:
-                if float(row["lease_expires_at"]) <= storage.clock.now():
-                    break
+            if (
+                row is not None
+                and row["lease_expires_at"] is not None
+                and float(row["lease_expires_at"]) <= storage.clock.now()
+            ):
+                break
             time.sleep(0.025)
         else:
             raise MultiInstanceV9Error("execution lease did not expire before recovery wave")
@@ -948,8 +948,7 @@ def run_benchmark(config: PostgresMultiInstanceV9Config) -> dict[str, Any]:
         "passed_scenarios": passed_count,
         "failed_scenarios": failed_count,
         "passed": (
-            failed_count == 0
-            and len(cases) == config.repetitions * len(config.instances) * 2
+            failed_count == 0 and len(cases) == config.repetitions * len(config.instances) * 2
         ),
         "oracle_config_restored": True,
         "platform": platform.platform(),
@@ -962,8 +961,7 @@ def run_benchmark(config: PostgresMultiInstanceV9Config) -> dict[str, Any]:
             ),
             "coordination": "one shared PostgreSQL schema per scenario",
             "deployment": (
-                "same-host multi-process; no multi-host network or "
-                "physical-failure simulation"
+                "same-host multi-process; no multi-host network or physical-failure simulation"
             ),
             "provider": "independent local Effect Oracle; no live payment provider",
         },

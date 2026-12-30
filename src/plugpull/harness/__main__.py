@@ -241,9 +241,7 @@ def main() -> int:
                 http_timeout_seconds=args.http_timeout,
                 provider_delay_seconds=args.provider_delay_seconds,
                 crash_lease_ttl_seconds=args.concurrent_crash_lease_ttl,
-                crash_provider_start_delay_seconds=(
-                    args.concurrent_crash_provider_start_delay
-                ),
+                crash_provider_start_delay_seconds=(args.concurrent_crash_provider_start_delay),
                 agent_process_timeout_seconds=args.agent_process_timeout,
                 agent_http_timeout_seconds=args.agent_http_timeout,
                 agent_step_timeout_seconds=args.agent_step_timeout,

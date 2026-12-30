@@ -29,7 +29,6 @@ from plugpull.core.storage import Storage
 from plugpull.core.types import (
     BudgetRequest,
     Claim,
-    ContractClass,
     EffectRecord,
     EffectSpec,
     ExecutionOutcome,
@@ -432,12 +431,12 @@ def _run_probe_with_survivors(
         go_file.touch()
         try:
             stdout, stderr = process.communicate(timeout=45.0)
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as exc:
             process.kill()
             stdout, stderr = process.communicate()
             raise TimeoutError(
                 f"Crash worker timed out for {probe['name']}; stdout={stdout!r}, stderr={stderr!r}"
-            )
+            ) from exc
         process_elapsed_ms = (time.perf_counter() - process_started) * 1_000.0
         survivors = [future.result(timeout=60.0) for future in futures]
         survivor_elapsed_ms = (time.perf_counter() - survivor_started) * 1_000.0
@@ -520,8 +519,8 @@ def _run_probe_with_survivors(
         else:
             if persisted["state"] != "EXECUTING" or persisted["attempt_count"] != 1:
                 raise AssertionError(
-                f"Claim acknowledgement loss did not persist claim: {persisted}"
-            )
+                    f"Claim acknowledgement loss did not persist claim: {persisted}"
+                )
             fence = persisted["fence"]
         _complete(
             storage,
@@ -694,13 +693,11 @@ def _run_backend_trial(
     }
     if counts["effects"] != expected_effects or committed != expected_effects:
         raise AssertionError(
-            f"{backend} effect reconciliation mismatch: {counts}, "
-            f"expected {expected_effects}"
+            f"{backend} effect reconciliation mismatch: {counts}, expected {expected_effects}"
         )
     if counts["attempts"] != expected_effects:
         raise AssertionError(
-            f"{backend} attempt reconciliation mismatch: {counts}, "
-            f"expected {expected_effects}"
+            f"{backend} attempt reconciliation mismatch: {counts}, expected {expected_effects}"
         )
     if budget["row_count"] != 1 or budget["hold_count"] != expected_budgeted:
         raise AssertionError(f"{backend} budget hold reconciliation mismatch: {budget}")
@@ -859,9 +856,7 @@ def run_storage_process_crash_v5(
         for repetition in range(repetitions):
             current_seed = seed + repetition
             backend_order = (
-                ("sqlite", "postgres")
-                if repetition % 2 == 0
-                else ("postgres", "sqlite")
+                ("sqlite", "postgres") if repetition % 2 == 0 else ("postgres", "sqlite")
             )
             pair: dict[str, dict[str, Any]] = {}
             for backend in backend_order:
@@ -991,8 +986,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     if not args.postgres_dsn:
         raise SystemExit(
-            "PostgreSQL DSN required. Set PLUGPULL_TEST_POSTGRES_DSN "
-            "or pass --postgres-dsn."
+            "PostgreSQL DSN required. Set PLUGPULL_TEST_POSTGRES_DSN or pass --postgres-dsn."
         )
     try:
         report = run_storage_process_crash_v5(

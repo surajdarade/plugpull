@@ -56,7 +56,7 @@ def test_durable_effect_key_matches_the_v7_managed_tool_identity_contract() -> N
 
 def test_worker_output_parser_uses_last_json_object() -> None:
     parsed = benchmark._parse_worker_output(
-        "diagnostic line\n{not-json}\n{\"status\":\"completed\",\"receipt_status\":\"sent\"}\n"
+        'diagnostic line\n{not-json}\n{"status":"completed","receipt_status":"sent"}\n'
     )
     assert parsed == {"status": "completed", "receipt_status": "sent"}
 

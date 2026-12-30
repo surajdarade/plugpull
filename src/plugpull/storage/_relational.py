@@ -134,6 +134,7 @@ class RelationalStorage(Storage):
                 }
             )
         return events
+
     def begin_run(self, run_id: str, input_fingerprint: str | None = None) -> RunRecord:
         self._require_text(run_id, "run_id")
         now = self.clock.now()
@@ -156,6 +157,7 @@ class RelationalStorage(Storage):
                     payload={"input_fingerprint": input_fingerprint},
                 )
             return self._run_record(row)
+
     def record_intent(
         self,
         effect: EffectSpec,
@@ -177,6 +179,7 @@ class RelationalStorage(Storage):
             raise conflict
         assert result is not None
         return result
+
     def _record_intent_in_transaction(
         self,
         connection: Any,
@@ -279,6 +282,7 @@ class RelationalStorage(Storage):
         ).fetchone()
         assert row is not None
         return RecordIntentResult(self._effect_record(row), True), None
+
     def record_policy_decision(
         self,
         effect_id: str,
@@ -293,6 +297,7 @@ class RelationalStorage(Storage):
                 decision,
                 now=now,
             )
+
     def _record_policy_decision_in_transaction(
         self,
         connection: Any,
@@ -356,6 +361,7 @@ class RelationalStorage(Storage):
             if target is EffectState.DENIED:
                 self._finalize_budget_rows(connection, effect_id, "RELEASED")
         return decision
+
     def prepare_effect(
         self,
         effect: EffectSpec,
@@ -418,6 +424,7 @@ class RelationalStorage(Storage):
             raise conflict
         assert prepared is not None
         return prepared
+
     def request_approval(
         self,
         effect_id: str,
@@ -471,6 +478,7 @@ class RelationalStorage(Storage):
             ).fetchone()
             assert created is not None
             return self._approval_record(created)
+
     def decide_approval(
         self,
         approval_id: str,
@@ -538,6 +546,7 @@ class RelationalStorage(Storage):
             ).fetchone()
             assert updated is not None
             return self._approval_record(updated)
+
     def claim_execution(
         self,
         effect_id: str,
@@ -615,6 +624,7 @@ class RelationalStorage(Storage):
                 payload={"attempt_no": attempt_no, "lease_expires_at": expires},
             )
             return Claim(fence=fence, attempt_no=attempt_no)
+
     def renew_lease(self, effect_id: str, fence: int, *, ttl: float) -> bool:
         self._validate_ttl(ttl)
         now = self.clock.now()
@@ -652,6 +662,7 @@ class RelationalStorage(Storage):
                 )
                 return True
             return False
+
     def complete(
         self,
         effect_id: str,
@@ -762,6 +773,7 @@ class RelationalStorage(Storage):
                 self._finalize_budget_rows(connection, effect_id, "RELEASED")
             updated = self._effect_row(connection, effect_id)
             return self._effect_record(updated)
+
     def expire_leases(self, *, limit: int) -> int:
         if limit < 1:
             raise ValueError("limit must be at least 1")
@@ -809,6 +821,7 @@ class RelationalStorage(Storage):
                 )
                 expired_count += 1
         return expired_count
+
     def claim_reconcile(
         self,
         effect_id: str,
@@ -855,6 +868,7 @@ class RelationalStorage(Storage):
                 payload={"lease_expires_at": expires},
             )
             return Claim(fence=fence, attempt_no=int(row["reconcile_attempts"]) + 1)
+
     def resolve_unknown(
         self,
         effect_id: str,
@@ -944,6 +958,7 @@ class RelationalStorage(Storage):
                 self._finalize_budget_rows(connection, effect_id, "CONSUMED")
             updated = self._effect_row(connection, effect_id)
             return self._effect_record(updated)
+
     def operator_resolve(
         self,
         effect_id: str,
@@ -1015,6 +1030,7 @@ class RelationalStorage(Storage):
             elif target is EffectState.FAILED:
                 self._finalize_budget_rows(connection, effect_id, "RELEASED")
             return self._effect_record(self._effect_row(connection, effect_id))
+
     def due_work(self, *, limit: int) -> Sequence[EffectRecord]:
         if limit < 1:
             raise ValueError("limit must be at least 1")
@@ -1031,6 +1047,7 @@ class RelationalStorage(Storage):
                 (now, now, now, limit),
             ).fetchall()
             return tuple(self._effect_record(row) for row in rows)
+
     def finalize_budget(self, effect_id: str, outcome: OutcomeKind) -> None:
         """Finalize budget holds idempotently after a terminal provider outcome."""
 
@@ -1050,6 +1067,7 @@ class RelationalStorage(Storage):
                     f"Budget outcome {outcome.value} does not match effect state {effect['state']}"
                 )
             self._finalize_budget_rows(connection, effect_id, target_status)
+
     def verify_integrity(self) -> IntegrityReport:
         violations: list[str] = []
         with self.connection() as connection:
@@ -1229,6 +1247,7 @@ class RelationalStorage(Storage):
             )
 
         return IntegrityReport(ok=not violations, violations=tuple(violations))
+
     @staticmethod
     def _run_record(row: Any) -> RunRecord:
         return RunRecord(
@@ -1236,6 +1255,7 @@ class RelationalStorage(Storage):
             status=RunStatus(row["status"]),
             input_fingerprint=row["input_fingerprint"],
         )
+
     @staticmethod
     def _effect_record(row: Any) -> EffectRecord:
         return EffectRecord(
@@ -1247,6 +1267,7 @@ class RelationalStorage(Storage):
             fence=int(row["fence"]),
             attempt_count=int(row["attempt_count"]),
         )
+
     @staticmethod
     def _approval_record(row: Any) -> ApprovalRecord:
         return ApprovalRecord(
@@ -1257,6 +1278,7 @@ class RelationalStorage(Storage):
             status=ApprovalStatus(row["status"]),
             expires_at=row["expires_at"],
         )
+
     @staticmethod
     def _effect_row(connection: Any, effect_id: str) -> Any:
         row = cast(
@@ -1268,6 +1290,7 @@ class RelationalStorage(Storage):
         if row is None:
             raise EffectNotFound(f"Effect {effect_id!r} does not exist")
         return row
+
     def _event(
         self,
         connection: Any,
@@ -1298,6 +1321,7 @@ class RelationalStorage(Storage):
                 self._json_dumps(payload),
             ),
         )
+
     def _transition(
         self,
         connection: Any,
@@ -1331,6 +1355,7 @@ class RelationalStorage(Storage):
             fence=row["fence"],
             payload=payload,
         )
+
     def _reserve_budget(
         self,
         connection: Any,
@@ -1366,6 +1391,7 @@ class RelationalStorage(Storage):
                ) VALUES (?, ?, ?, ?, 'HELD')""",
             (effect_id, request.budget_key, request.window_start, request.amount),
         )
+
     def _finalize_budget_rows(
         self,
         connection: Any,
@@ -1440,14 +1466,17 @@ class RelationalStorage(Storage):
             ensure_ascii=False,
             allow_nan=False,
         )
+
     @staticmethod
     def _new_id() -> str:
         # Attempt IDs are physical-attempt identifiers, not idempotency keys.
         return str(uuid4())
+
     @staticmethod
     def _require_text(value: str, label: str) -> None:
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{label} must be a non-empty string")
+
     @classmethod
     def _validate_effect_spec(cls, effect: EffectSpec) -> None:
         for value, label in (
@@ -1460,6 +1489,7 @@ class RelationalStorage(Storage):
             (effect.args_fingerprint, "args_fingerprint"),
         ):
             cls._require_text(value, label)
+
     @classmethod
     def _validate_budget_requests(cls, requests: Sequence[BudgetRequest]) -> None:
         seen: set[str] = set()
@@ -1475,6 +1505,7 @@ class RelationalStorage(Storage):
                 raise ValueError("Budget amount and limit must be non-negative")
             if request.amount > request.limit_amount:
                 raise BudgetExceeded("A single budget request exceeds its limit")
+
     @staticmethod
     def _validate_ttl(ttl: float) -> None:
         if not math.isfinite(ttl) or ttl <= 0:

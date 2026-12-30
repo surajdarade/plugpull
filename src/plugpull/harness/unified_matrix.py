@@ -17,13 +17,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from plugpull.harness.concurrent_crash_recovery import (
-    ConcurrentCrashRecoveryBenchmarkConfig,
-    run_concurrent_crash_recovery_benchmark,
-)
 from plugpull.harness.concurrency_reliability import (
     ConcurrentEffectBenchmarkConfig,
     run_concurrent_effect_benchmark,
+)
+from plugpull.harness.concurrent_crash_recovery import (
+    ConcurrentCrashRecoveryBenchmarkConfig,
+    run_concurrent_crash_recovery_benchmark,
 )
 from plugpull.harness.matrix import (
     FaultMatrixConfig,
@@ -100,9 +100,7 @@ class UnifiedReliabilityMatrixError(RuntimeError):
 
 def _capture_oracle_config(config: UnifiedReliabilityMatrixConfig) -> dict[str, Any]:
     base = config.oracle_url.rstrip("/")
-    status, health = _request_json(
-        "GET", f"{base}/health", timeout=config.http_timeout_seconds
-    )
+    status, health = _request_json("GET", f"{base}/health", timeout=config.http_timeout_seconds)
     if status != 200 or health.get("status") != "ok":
         raise UnifiedReliabilityMatrixError(
             f"Effect Oracle health check failed: HTTP {status}, {health!r}"
@@ -178,9 +176,7 @@ def _summarize_fault_matrix(report: Any) -> tuple[dict[str, Any], list[dict[str,
                 case_id=case_id,
                 passed=bool(score.get("passed")),
                 provider_requests=_optional_int(score.get("actual_provider_requests")),
-                provider_effect_instances=_optional_int(
-                    score.get("actual_effect_instances")
-                ),
+                provider_effect_instances=_optional_int(score.get("actual_effect_instances")),
                 details={
                     "crash_point": case.get("crash_point"),
                     "lookup_mode": case.get("lookup_mode"),
@@ -213,9 +209,7 @@ def _summarize_concurrency_report(
                 case_id=f"workers_{worker_count}",
                 passed=bool(item.get("passed")),
                 provider_requests=_optional_int(item.get("provider_request_count")),
-                provider_effect_instances=_optional_int(
-                    item.get("provider_effect_instance_count")
-                ),
+                provider_effect_instances=_optional_int(item.get("provider_effect_instance_count")),
                 worker_count=worker_count,
                 details={
                     "duration_ms": item.get("duration_ms"),
@@ -323,9 +317,7 @@ def run_unified_reliability_matrix(
                     results_log_path=config.results_log_path,
                 )
             )
-            summary, rows = _summarize_concurrency_report(
-                dispatch_report, suite_id=suite_id
-            )
+            summary, rows = _summarize_concurrency_report(dispatch_report, suite_id=suite_id)
             suite_summaries.append(summary)
             case_rows.extend(rows)
         except Exception as exc:
@@ -343,9 +335,7 @@ def run_unified_reliability_matrix(
                         concurrency_levels=config.concurrency_levels,
                         seed=config.seed + seed_offset,
                         lease_ttl_seconds=config.crash_lease_ttl_seconds,
-                        provider_start_delay_seconds=(
-                            config.crash_provider_start_delay_seconds
-                        ),
+                        provider_start_delay_seconds=(config.crash_provider_start_delay_seconds),
                         process_timeout_seconds=config.agent_process_timeout_seconds,
                         http_timeout_seconds=config.agent_http_timeout_seconds,
                         step_timeout_seconds=config.agent_step_timeout_seconds,
@@ -353,9 +343,7 @@ def run_unified_reliability_matrix(
                         crash_step=crash_step,  # type: ignore[arg-type]
                     )
                 )
-                summary, rows = _summarize_concurrency_report(
-                    crash_report, suite_id=suite_id
-                )
+                summary, rows = _summarize_concurrency_report(crash_report, suite_id=suite_id)
                 suite_summaries.append(summary)
                 case_rows.extend(rows)
             except Exception as exc:
@@ -371,9 +359,7 @@ def run_unified_reliability_matrix(
     duration_seconds = time.perf_counter() - started
     passed_case_count = sum(row["passed"] for row in case_rows)
     provider_requests = sum(int(row.get("provider_requests", 0)) for row in case_rows)
-    provider_effects = sum(
-        int(row.get("provider_effect_instances", 0)) for row in case_rows
-    )
+    provider_effects = sum(int(row.get("provider_effect_instances", 0)) for row in case_rows)
     report: dict[str, Any] = {
         "schema_version": 1,
         "report_type": "plugpull_unified_reliability_fault_matrix_v1",
@@ -444,8 +430,7 @@ def run_unified_reliability_matrix(
     }
     with log_path.open("a", encoding="utf-8") as stream:
         stream.write(
-            json.dumps(log_entry, sort_keys=True, separators=(",", ":"), allow_nan=False)
-            + "\n"
+            json.dumps(log_entry, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
         )
     report["results_log_path"] = str(log_path)
     report_path.write_text(

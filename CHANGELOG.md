@@ -1,3 +1,12 @@
+## Unreleased — PostgreSQL Network Faults V10
+
+- Added a protocol-agnostic PostgreSQL TCP fault proxy with abortive active-connection reset, rejection of new connections, and per-chunk latency injection.
+- Added independent-process claim retry and provider-outcome recovery scenarios across network outages, backed by direct PostgreSQL ledger inspection and independent Effect Oracle truth.
+- Added stale-fence verification after reconnection, active read-only transaction interruption coverage, latency samples, pre-registered experiment configuration, and explicit transport-fidelity limits.
+- Hardened the active-transaction reset probe with a controller-driven query gate, reset both active and new proxy connections during outages, and corrected claim-outage ledger validation to use the canonical `INTENDED` state with full before/after snapshot comparison.
+- Prevented partially ready outage waves from being released without the fault injector armed; added regression tests for initial-state and ledger-mutation scoring.
+- V10 does not claim multi-host WAN coverage, PostgreSQL server failure coverage, transparent in-transaction retries, or a lost COMMIT-acknowledgement-after-server-commit test.
+
 ## Unreleased — PostgreSQL Multi-Instance Runtime V9
 
 - Added independent OS-process runtime instances coordinating through shared PostgreSQL schemas, including execution-claim races, provider-commit crashes, concurrent reconciliation, and stale-fence rejection.

@@ -297,20 +297,23 @@ def _run_checkpoint_session_recovery(
     pre_counts = _truth_counts(pre_reconciliation_truth)
     pre_recovery_ledger = _read_local_effect_snapshot(runtime_db_path, logical_id)
     expected_pre_recovery_state = (
-        "EXECUTING"
-        if crash_phase == "provider_commit_before_local_completion"
-        else "COMMITTED"
+        "EXECUTING" if crash_phase == "provider_commit_before_local_completion" else "COMMITTED"
     )
     ledger_matches_boundary = (
         pre_recovery_ledger is not None
         and pre_recovery_ledger["state"] == expected_pre_recovery_state
     )
-    if not crash_observed or pre_counts != {
-        "provider_requests": 1,
-        "effect_instances": 1,
-    } or (
-        (verify_pre_recovery_ledger or crash_phase != "provider_commit_before_local_completion")
-        and not ledger_matches_boundary
+    if (
+        not crash_observed
+        or pre_counts
+        != {
+            "provider_requests": 1,
+            "effect_instances": 1,
+        }
+        or (
+            (verify_pre_recovery_ledger or crash_phase != "provider_commit_before_local_completion")
+            and not ledger_matches_boundary
+        )
     ):
         return {
             "scenario": "checkpoint-session-recovery",
@@ -419,19 +422,15 @@ def _run_checkpoint_session_recovery(
             and crash_pid != recovery_pid
             and recovery_output.get("client_reconnected") is True
         )
-    reconciliation_valid = (
-        reconciliation.get("state") == EffectState.COMMITTED.value
-        and (
-            (
-                crash_phase == "provider_commit_before_local_completion"
-                and reconciliation.get("oracle_lookup_status") == "FOUND"
-                and reconciliation.get("oracle_effect_count") == 1
-            )
-            or (
-                crash_phase == "managed_commit_before_framework_ack"
-                and reconciliation.get("source")
-                == "plugpull_local_commit_before_framework_ack"
-            )
+    reconciliation_valid = reconciliation.get("state") == EffectState.COMMITTED.value and (
+        (
+            crash_phase == "provider_commit_before_local_completion"
+            and reconciliation.get("oracle_lookup_status") == "FOUND"
+            and reconciliation.get("oracle_effect_count") == 1
+        )
+        or (
+            crash_phase == "managed_commit_before_framework_ack"
+            and reconciliation.get("source") == "plugpull_local_commit_before_framework_ack"
         )
     )
     expected_terminal_event = (
@@ -439,21 +438,14 @@ def _run_checkpoint_session_recovery(
         if crash_phase == "provider_commit_before_local_completion"
         else "EXECUTION_COMMITTED"
     )
-    final_ledger_valid = (
-        not verify_pre_recovery_ledger
-        or _final_ledger_matches_crash_phase(final_ledger, crash_phase)
+    final_ledger_valid = not verify_pre_recovery_ledger or _final_ledger_matches_crash_phase(
+        final_ledger, crash_phase
     )
     passed = (
         crash_observed
         and pre_counts == {"provider_requests": 1, "effect_instances": 1}
-        and (
-            not verify_pre_recovery_ledger
-            or ledger_matches_boundary
-        )
-        and (
-            crash_phase == "provider_commit_before_local_completion"
-            or ledger_matches_boundary
-        )
+        and (not verify_pre_recovery_ledger or ledger_matches_boundary)
+        and (crash_phase == "provider_commit_before_local_completion" or ledger_matches_boundary)
         and reconciliation_valid
         and final_ledger_valid
         and (
@@ -525,15 +517,9 @@ def _final_ledger_matches_crash_phase(
 
     event_types = set(ledger.get("event_types", []))
     if crash_phase == "provider_commit_before_local_completion":
-        return (
-            "RECONCILE_COMMITTED" in event_types
-            and "EXECUTION_COMMITTED" not in event_types
-        )
+        return "RECONCILE_COMMITTED" in event_types and "EXECUTION_COMMITTED" not in event_types
     if crash_phase == "managed_commit_before_framework_ack":
-        return (
-            "EXECUTION_COMMITTED" in event_types
-            and "RECONCILE_COMMITTED" not in event_types
-        )
+        return "EXECUTION_COMMITTED" in event_types and "RECONCILE_COMMITTED" not in event_types
     return False
 
 

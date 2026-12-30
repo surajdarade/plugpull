@@ -4,9 +4,9 @@ import pytest
 
 from plugpull.harness.postgres_multi_instance_v9 import (
     PostgresMultiInstanceV9Config,
+    _case_identity,
     _evaluate_claim_race,
     _evaluate_recovery,
-    _case_identity,
     _new_schema,
     parse_instances,
 )
@@ -24,8 +24,7 @@ def _snapshot(
         "attempt_count": attempt_count,
         "fence": fence,
         "events": [
-            {"type": item}
-            for item in (events or ["EXECUTION_CLAIMED", "EXECUTION_COMMITTED"])
+            {"type": item} for item in (events or ["EXECUTION_CLAIMED", "EXECUTION_COMMITTED"])
         ],
         "budget": {"held": 0.0, "consumed": 42.0},
         "integrity": {"ok": True, "violations": []},
@@ -57,7 +56,6 @@ def test_schema_names_are_safe_postgres_identifiers() -> None:
     assert schema.startswith("ppv9_")
     assert len(schema) <= 63
     assert schema.replace("_", "").isalnum()
-
 
 
 def test_case_identity_is_unique_per_repetition_instance_count_and_scenario() -> None:

@@ -1,0 +1,1 @@
+{"error": "'Namespace' object has no attribute 'query_start_delay_seconds'", "error_class": "AttributeError", "pid": 19012, "status": "connection_interrupted"}

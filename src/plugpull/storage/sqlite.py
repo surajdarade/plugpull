@@ -18,11 +18,9 @@ from typing import Any, Literal, Protocol, cast
 
 from plugpull.core.clock import Clock, SystemClock
 from plugpull.core.errors import SchemaVersionError
+from plugpull.storage._relational import RelationalStorage
+from plugpull.storage._relational import hit_transaction_failpoint as _hit_transaction_failpoint
 from plugpull.storage.adaptive import AdaptiveSQLiteDecision, AdaptiveSQLitePolicy
-from plugpull.storage._relational import (
-    RelationalStorage,
-    hit_transaction_failpoint as _hit_transaction_failpoint,
-)
 from plugpull.storage.writer_queue import SQLiteWriterQueue
 
 SCHEMA_VERSION = "1"
@@ -512,7 +510,6 @@ class SQLiteStorage(RelationalStorage):
             yield
         finally:
             self._writer_gate.release()
-
 
     def initialize(self) -> None:
         """Create the current schema idempotently and verify its schema version."""

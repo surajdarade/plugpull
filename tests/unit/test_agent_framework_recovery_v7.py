@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -10,10 +9,10 @@ from plugpull.core.types import ContractClass, PolicyDecision, PolicyDecisionKin
 from plugpull.harness import agent_framework_recovery_v7 as benchmark
 from plugpull.harness.agent_session_crash_hooks import CrashAfterManagedCommitTool
 from plugpull.harness.agent_session_reliability import (
+    AgentSessionReliabilityBenchmarkConfig,
     _final_ledger_matches_crash_phase,
     _read_local_effect_snapshot,
 )
-from plugpull.harness.agent_session_reliability import AgentSessionReliabilityBenchmarkConfig
 from plugpull.runtime import EffectRuntime
 from plugpull.storage.sqlite import SQLiteStorage
 
@@ -54,9 +53,7 @@ def test_v7_runs_both_crash_phases_for_every_selected_framework(
     assert report["scenario_count"] == 6
     assert report["passed_scenarios"] == 6
     assert set(observed) == {
-        (framework, phase)
-        for framework in config.frameworks
-        for phase in benchmark.CRASH_PHASES
+        (framework, phase) for framework in config.frameworks for phase in benchmark.CRASH_PHASES
     }
     report_path = Path(report["report_path"])
     assert report_path.is_file()
@@ -189,9 +186,7 @@ def test_provider_commit_crash_requires_reconciliation_terminal_event() -> None:
         ],
     }
 
-    assert _final_ledger_matches_crash_phase(
-        ledger, "provider_commit_before_local_completion"
-    )
+    assert _final_ledger_matches_crash_phase(ledger, "provider_commit_before_local_completion")
     assert not _final_ledger_matches_crash_phase(
         {**ledger, "event_types": [*ledger["event_types"], "EXECUTION_COMMITTED"]},
         "provider_commit_before_local_completion",
@@ -232,6 +227,4 @@ def test_final_ledger_validation_rejects_wrong_state_or_attempt_count() -> None:
         {**committed, "attempt_count": 2},
         "managed_commit_before_framework_ack",
     )
-    assert not _final_ledger_matches_crash_phase(
-        committed, "unknown-phase"
-    )
+    assert not _final_ledger_matches_crash_phase(committed, "unknown-phase")

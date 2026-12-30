@@ -37,3 +37,11 @@
   termination, cross-instance lease expiry and reconciliation, and rejection
   of completion attempts carrying a stale fence. It is a same-host
   multi-process experiment, not a multi-host or physical-infrastructure test.
+## PostgreSQL Network Faults V10
+
+`postgres-network-faults-v10.toml` pre-registers active PostgreSQL TCP reset,
+connection-outage retry, provider-outcome recovery after reconnection, and an
+added-latency probe. The harness routes worker connections through a local
+protocol-agnostic TCP proxy and uses the independent Effect Oracle to verify
+provider-side outcomes. See `docs/POSTGRES_NETWORK_FAULTS_V10.md` for the exact
+fault model, commands, success criteria, and limitations.

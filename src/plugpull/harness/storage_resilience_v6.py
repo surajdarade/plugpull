@@ -106,14 +106,10 @@ def _worker_failure(handle: dict[str, Any]) -> str:
     stdout_path: Path = handle["stdout_path"]
     stderr_path: Path = handle["stderr_path"]
     stdout = (
-        stdout_path.read_text(encoding="utf-8", errors="replace")
-        if stdout_path.exists()
-        else ""
+        stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.exists() else ""
     )
     stderr = (
-        stderr_path.read_text(encoding="utf-8", errors="replace")
-        if stderr_path.exists()
-        else ""
+        stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.exists() else ""
     )
     return f"stdout={stdout!r}; stderr={stderr!r}"
 
@@ -527,12 +523,12 @@ def _finish_processes(
         process: subprocess.Popen[str] = handle["process"]
         try:
             stdout, stderr = process.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as exc:
             process.kill()
             stdout, stderr = process.communicate()
             raise TimeoutError(
                 f"Child process timed out; stdout={stdout!r}; stderr={stderr!r}"
-            )
+            ) from exc
         if process.returncode != expected_code:
             raise RuntimeError(
                 f"Child process exit code {process.returncode}; expected {expected_code}; "
@@ -890,8 +886,7 @@ def _run_backend_trial(
     ):
         raise AssertionError(f"{backend} survivor traffic stalled during replacement recovery")
     if any(
-        int(item["completed"]) < minimum_survivor_ops_per_phase * 6
-        for item in survivor_summaries
+        int(item["completed"]) < minimum_survivor_ops_per_phase * 6 for item in survivor_summaries
     ):
         raise AssertionError(f"{backend} survivor worker did not span all fault waves")
 
@@ -1044,9 +1039,7 @@ def run_storage_resilience_v6(
         for repetition in range(repetitions):
             current_seed = seed + repetition
             backend_order = (
-                ("sqlite", "postgres")
-                if repetition % 2 == 0
-                else ("postgres", "sqlite")
+                ("sqlite", "postgres") if repetition % 2 == 0 else ("postgres", "sqlite")
             )
             pair: dict[str, dict[str, Any]] = {}
             for backend in backend_order:
