@@ -1,3 +1,11 @@
+## Unreleased — Real-Agent Cross-Framework Crash Recovery V7
+
+- Extended the LangGraph, OpenAI Agents SDK, and MCP session-recovery benchmark to two hard-crash boundaries: provider commit before PlugPull completion, and PlugPull completion before the framework receives the tool result.
+- Added a benchmark-only ManagedTool crash hook so the second boundary terminates only after the local effect, journal, and budget transaction have committed; the existing provider callback boundary remains unchanged.
+- Added pre-recovery ledger-state inspection, six framework/phase scenarios, fresh-process checkpoint/session recovery, replay suppression, receipt continuation, and independent Oracle truth scoring.
+- Corrected phase-specific terminal journal validation: provider-commit crashes must finish through `RECONCILE_COMMITTED`, while framework-acknowledgement crashes must retain `EXECUTION_COMMITTED`; added explicit validation details and regression tests.
+- Added a pre-registered V7 experiment, documentation, deterministic unit tests, and an optional-dependency integration test. V7 uses SQLite runtime ledgers and does not claim live LLM, live payment-provider, database-server-crash, or multi-host coverage.
+
 ## Unreleased — Storage Differential Process-Crash V5
 
 - Added hard OS-process termination at intent, claim and completion transaction boundaries for both SQLite and PostgreSQL.

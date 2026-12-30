@@ -1,0 +1,37 @@
+[experiment]
+id = "real-agent-cross-framework-recovery-v7"
+status = "pre-registered"
+seed = 20261230
+frameworks = ["langgraph", "openai-agents", "mcp"]
+crash_phases = [
+  "provider_commit_before_local_completion",
+  "managed_commit_before_framework_ack",
+]
+expected_scenarios = 6
+expected_provider_requests_per_scenario = 1
+expected_provider_effects_per_scenario = 1
+hard_crash_exit_code = 86
+
+[workflow]
+steps = ["plan", "refund", "receipt"]
+refund_is_provider_side_effect = true
+receipt_is_deterministic_continuation = true
+
+[acceptance]
+all_scenarios_pass = true
+pre_recovery_state_checked = true
+framework_state_reopened = true
+refund_replay_suppressed = true
+receipt_completed = true
+oracle_request_count_exact = true
+oracle_effect_count_exact = true
+mcp_server_pid_changes_on_recovery = true
+
+[scope]
+live_llm_calls = false
+live_payment_provider = false
+runtime_storage_backend = "sqlite"
+application_worker_process_crash = true
+database_server_crash = false
+machine_power_loss = false
+multi_host_network_partition = false

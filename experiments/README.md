@@ -24,3 +24,9 @@
   replacement processes recover each wave concurrently; every survivor must
   make progress before each crash wave and while replacements remain alive
   after recovery. Database-server and machine-level failures are out of scope.
+- `real-agent-cross-framework-recovery-v7.toml` pre-registers the two crash
+  boundaries exercised through LangGraph, OpenAI Agents SDK, and MCP: after
+  provider commit but before PlugPull completion, and after PlugPull completion
+  but before the framework receives the tool result. It requires checkpoint or
+  session restoration, replay suppression, receipt continuation, and exact
+  independent Oracle counts for all six framework/phase scenarios.

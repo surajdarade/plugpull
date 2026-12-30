@@ -17,6 +17,7 @@ from typing import Any, TypedDict
 
 from plugpull.core.types import ContractClass, PolicyDecision, PolicyDecisionKind
 from plugpull.harness.agent_provider import build_oracle_callbacks
+from plugpull.harness.agent_session_crash_hooks import make_benchmark_managed_tool_class
 from plugpull.integrations import ManagedTool
 from plugpull.runtime import EffectRuntime
 from plugpull.storage.sqlite import SQLiteStorage
@@ -51,9 +52,18 @@ def _build_managed_tool(
         timeout_seconds=args.http_timeout,
         framework=framework,
         seed=args.seed,
-        crash_after_commit=args.mode == "crash",
+        crash_after_commit=(
+            args.mode == "crash"
+            and args.crash_phase == "provider_commit_before_local_completion"
+        ),
     )
-    managed = ManagedTool(
+    managed_tool_class = make_benchmark_managed_tool_class(
+        crash_after_managed_commit=(
+            args.mode == "crash"
+            and args.crash_phase == "managed_commit_before_framework_ack"
+        )
+    )
+    managed = managed_tool_class(
         runtime,
         name="payments.refund",
         version="1",
@@ -63,6 +73,8 @@ def _build_managed_tool(
         provider_lookup=provider_lookup,
         provider_reference=_provider_reference,
     )
+    if hasattr(managed, "crash_after_managed_commit"):
+        managed.crash_after_managed_commit = True  # type: ignore[attr-defined]
     return managed, storage
 
 
@@ -440,6 +452,8 @@ async def _run_mcp(args: argparse.Namespace) -> dict[str, Any]:
             str(args.seed),
             "--mode",
             args.mode,
+            "--crash-phase",
+            args.crash_phase,
             "--pid-file",
             str(pid_file),
         ],
@@ -524,6 +538,14 @@ def main() -> int:
         required=True,
     )
     parser.add_argument("--mode", choices=("crash", "recover"), required=True)
+    parser.add_argument(
+        "--crash-phase",
+        choices=(
+            "provider_commit_before_local_completion",
+            "managed_commit_before_framework_ack",
+        ),
+        default="provider_commit_before_local_completion",
+    )
     parser.add_argument("--runtime-db-path", required=True)
     parser.add_argument("--state-db-path", required=True)
     parser.add_argument("--pid-file", required=True)

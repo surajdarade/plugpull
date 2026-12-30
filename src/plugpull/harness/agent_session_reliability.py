@@ -23,6 +23,7 @@ from plugpull.harness.agent_reliability import (
     _restore_oracle_config,
     _truth_counts,
 )
+from plugpull.storage.sqlite import SQLiteStorage
 
 SessionWorkerMode = Literal["crash", "recover"]
 
@@ -134,6 +135,7 @@ def _run_worker(
     session_id: str,
     order_id: str,
     transport_call_id: str,
+    crash_phase: str = "provider_commit_before_local_completion",
 ) -> SessionWorkerResult:
     command = [
         sys.executable,
@@ -169,6 +171,8 @@ def _run_worker(
         str(config.seed),
         "--transport-call-id",
         transport_call_id,
+        "--crash-phase",
+        crash_phase,
     ]
     started = time.perf_counter()
     try:
@@ -220,7 +224,17 @@ def _run_checkpoint_session_recovery(
     config: AgentSessionReliabilityBenchmarkConfig,
     framework: AgentFramework,
     execution_id: str,
+    *,
+    crash_phase: str = "provider_commit_before_local_completion",
+    verify_pre_recovery_ledger: bool = False,
 ) -> dict[str, Any]:
+    allowed_crash_phases = {
+        "provider_commit_before_local_completion",
+        "managed_commit_before_framework_ack",
+    }
+    if crash_phase not in allowed_crash_phases:
+        raise ValueError(f"crash_phase must be one of {sorted(allowed_crash_phases)}")
+
     scenario_dir = config.work_dir / "runtime" / execution_id / framework
     scenario_dir.mkdir(parents=True, exist_ok=True)
     runtime_db_path = scenario_dir / "plugpull-runtime.sqlite3"
@@ -245,19 +259,26 @@ def _run_checkpoint_session_recovery(
             amount=config.amount,
         )
 
-    crashed = _run_worker(
-        config,
-        framework=framework,
-        mode="crash",
-        runtime_db_path=runtime_db_path,
-        state_db_path=state_db_path,
-        pid_file=crash_pid_file,
-        run_id=run_id,
-        effect_key=effect_key,
-        session_id=session_id,
-        order_id=order_id,
-        transport_call_id=initial_call_id,
-    )
+    crash_worker_arguments = {
+        "framework": framework,
+        "mode": "crash",
+        "runtime_db_path": runtime_db_path,
+        "state_db_path": state_db_path,
+        "pid_file": crash_pid_file,
+        "run_id": run_id,
+        "effect_key": effect_key,
+        "session_id": session_id,
+        "order_id": order_id,
+        "transport_call_id": initial_call_id,
+    }
+    if crash_phase == "provider_commit_before_local_completion":
+        crashed = _run_worker(config, **crash_worker_arguments)
+    else:
+        crashed = _run_worker(
+            config,
+            **crash_worker_arguments,
+            crash_phase=crash_phase,
+        )
     crash_observed = (
         crashed.return_code == 86
         if framework != "mcp"
@@ -274,42 +295,70 @@ def _run_checkpoint_session_recovery(
         timeout=config.http_timeout_seconds,
     )
     pre_counts = _truth_counts(pre_reconciliation_truth)
+    pre_recovery_ledger = _read_local_effect_snapshot(runtime_db_path, logical_id)
+    expected_pre_recovery_state = (
+        "EXECUTING"
+        if crash_phase == "provider_commit_before_local_completion"
+        else "COMMITTED"
+    )
+    ledger_matches_boundary = (
+        pre_recovery_ledger is not None
+        and pre_recovery_ledger["state"] == expected_pre_recovery_state
+    )
     if not crash_observed or pre_counts != {
         "provider_requests": 1,
         "effect_instances": 1,
-    }:
+    } or (
+        (verify_pre_recovery_ledger or crash_phase != "provider_commit_before_local_completion")
+        and not ledger_matches_boundary
+    ):
         return {
             "scenario": "checkpoint-session-recovery",
             "passed": False,
+            "crash_phase": crash_phase,
             "crash_observed": crash_observed,
             "crash_worker": crashed.to_dict(),
             "pre_reconciliation_oracle": pre_counts,
+            "pre_recovery_ledger": pre_recovery_ledger,
             "reconciliation": None,
             "recovery_worker": None,
             "final_oracle": None,
             "failure": "Expected one provider commit followed by the configured crash boundary.",
         }
 
-    try:
-        reconciliation = _reconcile_after_crash(
-            runtime_db_path,
-            run_id=run_id,
-            logical_id=logical_id,
-            oracle_url=config.oracle_url,
-            lease_ttl_seconds=config.lease_ttl_seconds,
-            http_timeout_seconds=config.http_timeout_seconds,
-        )
-    except AgentReliabilityBenchmarkError as exc:
-        return {
-            "scenario": "checkpoint-session-recovery",
-            "passed": False,
-            "crash_observed": crash_observed,
-            "crash_worker": crashed.to_dict(),
-            "pre_reconciliation_oracle": pre_counts,
-            "reconciliation": None,
-            "recovery_worker": None,
-            "final_oracle": None,
-            "failure": str(exc),
+    if crash_phase == "provider_commit_before_local_completion":
+        try:
+            reconciliation = _reconcile_after_crash(
+                runtime_db_path,
+                run_id=run_id,
+                logical_id=logical_id,
+                oracle_url=config.oracle_url,
+                lease_ttl_seconds=config.lease_ttl_seconds,
+                http_timeout_seconds=config.http_timeout_seconds,
+            )
+        except AgentReliabilityBenchmarkError as exc:
+            return {
+                "scenario": "checkpoint-session-recovery",
+                "passed": False,
+                "crash_phase": crash_phase,
+                "crash_observed": crash_observed,
+                "crash_worker": crashed.to_dict(),
+                "pre_reconciliation_oracle": pre_counts,
+                "pre_recovery_ledger": pre_recovery_ledger,
+                "reconciliation": None,
+                "recovery_worker": None,
+                "final_oracle": None,
+                "failure": str(exc),
+            }
+    else:
+        assert pre_recovery_ledger is not None
+        reconciliation = {
+            "state": pre_recovery_ledger["state"],
+            "source": "plugpull_local_commit_before_framework_ack",
+            "oracle_lookup_status": "NOT_REQUIRED",
+            "oracle_effect_count": 1,
+            "attempt_count": pre_recovery_ledger["attempt_count"],
+            "event_types": pre_recovery_ledger["event_types"],
         }
 
     recovered = _run_worker(
@@ -331,6 +380,23 @@ def _run_checkpoint_session_recovery(
         timeout=config.http_timeout_seconds,
     )
     final_counts = _truth_counts(final_truth)
+    final_ledger = (
+        _read_local_effect_snapshot(runtime_db_path, logical_id)
+        if verify_pre_recovery_ledger
+        else None
+    )
+    storage_integrity: dict[str, Any] | None = None
+    if verify_pre_recovery_ledger:
+        integrity_storage = SQLiteStorage(runtime_db_path, settle_window_seconds=0.0)
+        integrity_storage.initialize()
+        try:
+            integrity = integrity_storage.verify_integrity()
+            storage_integrity = {
+                "ok": integrity.ok,
+                "violations": list(integrity.violations),
+            }
+        finally:
+            integrity_storage.close()
     recovery_output = recovered.output or {}
     state_restored = recovery_output.get("state_restored") is True
     effect_suppressed = recovery_output.get("refund_status") == "already_committed"
@@ -353,12 +419,47 @@ def _run_checkpoint_session_recovery(
             and crash_pid != recovery_pid
             and recovery_output.get("client_reconnected") is True
         )
+    reconciliation_valid = (
+        reconciliation.get("state") == EffectState.COMMITTED.value
+        and (
+            (
+                crash_phase == "provider_commit_before_local_completion"
+                and reconciliation.get("oracle_lookup_status") == "FOUND"
+                and reconciliation.get("oracle_effect_count") == 1
+            )
+            or (
+                crash_phase == "managed_commit_before_framework_ack"
+                and reconciliation.get("source")
+                == "plugpull_local_commit_before_framework_ack"
+            )
+        )
+    )
+    expected_terminal_event = (
+        "RECONCILE_COMMITTED"
+        if crash_phase == "provider_commit_before_local_completion"
+        else "EXECUTION_COMMITTED"
+    )
+    final_ledger_valid = (
+        not verify_pre_recovery_ledger
+        or _final_ledger_matches_crash_phase(final_ledger, crash_phase)
+    )
     passed = (
         crash_observed
         and pre_counts == {"provider_requests": 1, "effect_instances": 1}
-        and reconciliation.get("state") == EffectState.COMMITTED.value
-        and reconciliation.get("oracle_lookup_status") == "FOUND"
-        and reconciliation.get("oracle_effect_count") == 1
+        and (
+            not verify_pre_recovery_ledger
+            or ledger_matches_boundary
+        )
+        and (
+            crash_phase == "provider_commit_before_local_completion"
+            or ledger_matches_boundary
+        )
+        and reconciliation_valid
+        and final_ledger_valid
+        and (
+            not verify_pre_recovery_ledger
+            or (storage_integrity is not None and storage_integrity["ok"] is True)
+        )
         and recovered.return_code == 0
         and recovery_output.get("status") == "recovered"
         and state_restored
@@ -371,9 +472,24 @@ def _run_checkpoint_session_recovery(
     return {
         "scenario": "checkpoint-session-recovery",
         "passed": passed,
+        "crash_phase": crash_phase,
         "crash_observed": crash_observed,
         "crash_worker": crashed.to_dict(),
         "pre_reconciliation_oracle": pre_counts,
+        "pre_recovery_ledger": pre_recovery_ledger,
+        "final_ledger": final_ledger,
+        "final_ledger_validation": (
+            {
+                "expected_terminal_event": expected_terminal_event,
+                "observed_event_types": (
+                    list(final_ledger["event_types"]) if final_ledger is not None else []
+                ),
+                "passed": final_ledger_valid,
+            }
+            if verify_pre_recovery_ledger
+            else None
+        ),
+        "storage_integrity": storage_integrity,
         "reconciliation": reconciliation,
         "recovery_worker": recovered.to_dict(),
         "recovery_state": {
@@ -387,6 +503,71 @@ def _run_checkpoint_session_recovery(
         },
         "final_oracle": final_counts,
     }
+
+
+def _final_ledger_matches_crash_phase(
+    ledger: dict[str, Any] | None,
+    crash_phase: str,
+) -> bool:
+    """Validate the durable terminal event expected for the injected crash boundary.
+
+    A provider-side commit followed by worker death is completed by Oracle
+    reconciliation, so its terminal journal event is RECONCILE_COMMITTED. A
+    framework-acknowledgement loss happens after the runtime commit and must
+    retain EXECUTION_COMMITTED instead. Treating both paths as a normal runtime
+    completion incorrectly marks successful reconciliation as a failed trial.
+    """
+
+    if ledger is None or ledger.get("state") != EffectState.COMMITTED.value:
+        return False
+    if ledger.get("attempt_count") != 1:
+        return False
+
+    event_types = set(ledger.get("event_types", []))
+    if crash_phase == "provider_commit_before_local_completion":
+        return (
+            "RECONCILE_COMMITTED" in event_types
+            and "EXECUTION_COMMITTED" not in event_types
+        )
+    if crash_phase == "managed_commit_before_framework_ack":
+        return (
+            "EXECUTION_COMMITTED" in event_types
+            and "RECONCILE_COMMITTED" not in event_types
+        )
+    return False
+
+
+def _read_local_effect_snapshot(db_path: Path, effect_key: str) -> dict[str, Any] | None:
+    """Read the durable effect state and journal at the framework crash boundary."""
+
+    import sqlite3
+
+    if not db_path.is_file():
+        return None
+    connection = sqlite3.connect(db_path)
+    connection.row_factory = sqlite3.Row
+    try:
+        row = connection.execute(
+            "SELECT effect_id, state, attempt_count, fence, version "
+            "FROM pp_effects WHERE effect_key = ?",
+            (effect_key,),
+        ).fetchone()
+        if row is None:
+            return None
+        events = connection.execute(
+            "SELECT type FROM pp_events WHERE effect_id = ? ORDER BY event_id",
+            (row["effect_id"],),
+        ).fetchall()
+        return {
+            "effect_id": str(row["effect_id"]),
+            "state": str(row["state"]),
+            "attempt_count": int(row["attempt_count"]),
+            "fence": int(row["fence"]),
+            "version": int(row["version"]),
+            "event_types": [str(event["type"]) for event in events],
+        }
+    finally:
+        connection.close()
 
 
 def run_agent_session_reliability_benchmark(
