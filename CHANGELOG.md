@@ -1,3 +1,9 @@
+## Unreleased — PostgreSQL Multi-Instance Runtime V9
+
+- Added independent OS-process runtime instances coordinating through shared PostgreSQL schemas, including execution-claim races, provider-commit crashes, concurrent reconciliation, and stale-fence rejection.
+- Scoped each report case's run, effect, budget, order, and Oracle logical identities by execution, repetition, instance count, and scenario so cumulative Oracle evidence cannot leak across isolated cases.
+- Added unit and integration coverage, a pre-registered experiment, and same-host multi-process scope documentation.
+
 ## Unreleased — Real-Agent Cross-Framework Crash Recovery V7
 
 - Extended the LangGraph, OpenAI Agents SDK, and MCP session-recovery benchmark to two hard-crash boundaries: provider commit before PlugPull completion, and PlugPull completion before the framework receives the tool result.
@@ -309,20 +315,14 @@
   file-sharing locks with bounded atomic-replace retries and phase/traceback error
   diagnostics.
 
-## Unreleased — Real-agent concurrent replay V8
+## 2026-12-30 — PostgreSQL Multi-Instance Runtime V9
 
-- Added concurrent LangGraph, OpenAI Agents SDK, and MCP worker sessions with
-  independent native state stores and a synchronized process-start barrier.
-- Reused one trusted run ID and business-effect key across the cohort so only
-  one worker may execute the provider effect while all other sessions observe
-  durable duplicate suppression and complete their own receipt step.
-- Added a second scenario that hard-crashes a designated framework worker after
-  independent provider commit, reconciles the shared effect, restores the
-  original framework session, and releases a concurrent cross-framework replay
-  cohort against the same identity.
-- Added per-worker outcomes, shared-ledger and Oracle truth checks, terminal
-  journal validation, integrity checks, CLI, experiment specification, and
-  optional integration coverage.
-- Kept the benchmark on the local scripted Oracle; it does not invoke live LLMs
-  or payment providers and does not claim multi-host or database-server failure
-  coverage.
+- Added independent OS-process runtime instances that coordinate through a
+  shared PostgreSQL schema using separate `PostgresStorage` and
+  `EffectRuntime` objects.
+- Added synchronized cross-instance claim races with one provider winner and
+  shared budget finalization.
+- Added provider-committed hard worker termination, competing cross-instance
+  reconciliation, and stale-fence completion rejection.
+- Added per-scenario schema isolation, Oracle ground-truth checks, event-journal
+  snapshots, budget reconciliation, and storage integrity evidence.

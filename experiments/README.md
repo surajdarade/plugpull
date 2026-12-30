@@ -31,9 +31,9 @@
   session restoration, replay suppression, receipt continuation, and exact
   independent Oracle counts for all six framework/phase scenarios.
 
-## Real-agent concurrent replay V8
-
-`real-agent-concurrent-replay-v8.toml` defines the concurrent cross-framework
-shared-business-identity race and provider-crash/reconciliation replay storm.
-Run it with `python -m plugpull.harness.agent_concurrent_replay_v8` after
-starting the independent Oracle and installing the `agent-benchmark` extra.
+- `postgres-multi-instance-runtime-v9.toml` pre-registers independent PlugPull
+  runtime processes coordinating through one shared PostgreSQL schema. It
+  covers simultaneous execution-claim races, provider-committed hard worker
+  termination, cross-instance lease expiry and reconciliation, and rejection
+  of completion attempts carrying a stale fence. It is a same-host
+  multi-process experiment, not a multi-host or physical-infrastructure test.
