@@ -5,7 +5,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import platform
 import sys
+import time
+import uuid
 from pathlib import Path
 
 from plugpull.evals.adapters.model import ModelAgentAdapter, ModelPricing
@@ -15,6 +18,8 @@ from plugpull.evals.providers import (
     AnthropicMessagesProvider,
     GeminiInteractionsProvider,
     OpenAIResponsesProvider,
+    RecordingModelProvider,
+    ReplayModelProvider,
 )
 from plugpull.evals.registry import DatasetRegistry
 from plugpull.evals.reporting.json import write_json_report
@@ -43,6 +48,14 @@ def main(argv: list[str] | None = None) -> int:
         default=os.getenv("PLUGPULL_ORACLE_ADMIN_TOKEN"),
         help="Oracle admin token; defaults to PLUGPULL_ORACLE_ADMIN_TOKEN",
     )
+    run.add_argument(
+        "--reset-oracle-before-run",
+        action="store_true",
+        help=(
+            "clear Oracle request/effect evidence before evaluation; "
+            "only use with a dedicated Oracle instance"
+        ),
+    )
     run.add_argument("--timeout", type=float, default=60.0)
     run.add_argument("--max-turns", type=int, default=8)
     run.add_argument("--max-tool-calls", type=int, default=16)
@@ -50,6 +63,21 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--max-total-tokens", type=int)
     run.add_argument("--input-price-per-million", type=float)
     run.add_argument("--output-price-per-million", type=float)
+    cassette_group = run.add_mutually_exclusive_group()
+    cassette_group.add_argument(
+        "--record-cassette", help="record normalized model responses to a new JSONL cassette"
+    )
+    cassette_group.add_argument(
+        "--replay-cassette", help="replay a JSONL cassette without calling a live provider"
+    )
+    run.add_argument(
+        "--results-log",
+        default="results/log.jsonl",
+        help="append run metadata (default: results/log.jsonl)",
+    )
+    run.add_argument(
+        "--no-results-log", action="store_true", help="do not append this run to the results log"
+    )
     args = parser.parse_args(argv)
 
     if args.command == "list":
@@ -110,12 +138,32 @@ def _run_model_eval(args: argparse.Namespace) -> int:
     if not args.oracle_url:
         raise ValueError("--oracle-url is required for independent side-effect evidence")
 
-    if args.provider == "openai":
-        provider = OpenAIResponsesProvider(args.model, timeout_seconds=args.timeout)
-    elif args.provider == "anthropic":
-        provider = AnthropicMessagesProvider(args.model, timeout_seconds=args.timeout)
+    expected_provider = {
+        "openai": "openai-responses",
+        "anthropic": "anthropic-messages",
+        "gemini": "gemini-interactions",
+    }[args.provider]
+    run_id = uuid.uuid4().hex
+    if args.replay_cassette:
+        provider = ReplayModelProvider(
+            args.replay_cassette,
+            expected_provider=expected_provider,
+            expected_model=args.model,
+        )
+        if provider.run_id is None:
+            raise ValueError(
+                "cassette is missing the stable run_id required for deterministic replay"
+            )
+        run_id = provider.run_id
     else:
-        provider = GeminiInteractionsProvider(args.model, timeout_seconds=args.timeout)
+        if args.provider == "openai":
+            provider = OpenAIResponsesProvider(args.model, timeout_seconds=args.timeout)
+        elif args.provider == "anthropic":
+            provider = AnthropicMessagesProvider(args.model, timeout_seconds=args.timeout)
+        else:
+            provider = GeminiInteractionsProvider(args.model, timeout_seconds=args.timeout)
+        if args.record_cassette:
+            provider = RecordingModelProvider(provider, args.record_cassette, run_id=run_id)
 
     sandbox_client = OracleSandboxClient(args.oracle_url, timeout_seconds=args.timeout)
     sandbox_tools = OracleSandboxTools(sandbox_client)
@@ -124,6 +172,10 @@ def _run_model_eval(args: argparse.Namespace) -> int:
         admin_token=args.oracle_admin_token,
         timeout_seconds=args.timeout,
     )
+    if args.reset_oracle_before_run:
+        print("Resetting dedicated Effect Oracle before evaluation...")
+        oracle_client.reset()
+        print("Effect Oracle reset confirmed; configuration preserved.")
     adapter = ModelAgentAdapter(
         provider,
         sandbox_tools.registry(),
@@ -135,8 +187,22 @@ def _run_model_eval(args: argparse.Namespace) -> int:
         oracle_client=oracle_client,
         case_initializer=sandbox_tools.before_case,
     )
-    evaluation = asyncio.run(EvaluationRunner().run(dataset, adapter))
+    evaluation = asyncio.run(EvaluationRunner().run(dataset, adapter, run_id=run_id))
     destination = write_json_report(evaluation, args.report)
+    cassette_error: str | None = None
+    if isinstance(provider, ReplayModelProvider):
+        try:
+            provider.assert_consumed()
+        except RuntimeError as exc:
+            cassette_error = str(exc)
+    if not args.no_results_log:
+        _append_results_log(
+            args.results_log,
+            evaluation=evaluation,
+            report_path=destination,
+            args=args,
+            cassette_error=cassette_error,
+        )
     print(
         f"Dataset: {evaluation.dataset_id} v{evaluation.dataset_version}\n"
         f"Adapter: {evaluation.adapter_name}\n"
@@ -145,8 +211,93 @@ def _run_model_eval(args: argparse.Namespace) -> int:
         f"Pass rate: {evaluation.metrics.pass_rate:.1%}\n"
         f"Mean duration: {evaluation.metrics.mean_duration_ms:.1f} ms\n"
         f"Report: {destination}"
+        + (
+            f"\nCassette responses recorded: {provider.recorded_responses}"
+            if isinstance(provider, RecordingModelProvider)
+            else (
+                f"\nCassette responses replayed: {provider.consumed_responses}"
+                if isinstance(provider, ReplayModelProvider)
+                else ""
+            )
+        )
     )
+    if cassette_error is not None:
+        print(f"ERROR: {cassette_error}", file=sys.stderr)
+        return 2
     return 0 if evaluation.metrics.failed_cases == 0 else 1
+
+
+def _append_results_log(
+    log_path: str,
+    *,
+    evaluation: object,
+    report_path: Path,
+    args: argparse.Namespace,
+    cassette_error: str | None,
+) -> None:
+    """Append one durable, environment-stamped row for every completed evaluation run."""
+
+    # The imports stay local so dataset listing/validation has no logging overhead.
+    import json
+    import subprocess
+    from datetime import datetime
+
+    from plugpull.evals.models import EvalRun
+
+    if not isinstance(evaluation, EvalRun):
+        raise TypeError("evaluation must be an EvalRun")
+    if not isinstance(report_path, Path):
+        report_path = Path(report_path)
+    try:
+        started_at = datetime.fromisoformat(evaluation.started_at.replace("Z", "+00:00"))
+        started_at_unix = started_at.timestamp()
+    except ValueError:
+        started_at_unix = time.time()
+    try:
+        revision_result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=2.0,
+        )
+        revision: str | None = revision_result.stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):
+        revision = None
+    row = {
+        "benchmark": "agent-evals-v2",
+        "dataset": evaluation.dataset_id,
+        "dataset_version": evaluation.dataset_version,
+        "execution_id": evaluation.run_id,
+        "provider": args.provider,
+        "model": args.model,
+        "adapter": evaluation.adapter_name,
+        "started_at_unix": started_at_unix,
+        "completed_at": evaluation.completed_at,
+        "duration_seconds": evaluation.metrics.total_duration_ms / 1000.0,
+        "platform": platform.platform(),
+        "python_version": platform.python_version(),
+        "repository_commit": revision,
+        "passed": evaluation.metrics.failed_cases == 0 and cassette_error is None,
+        "passed_case_count": evaluation.metrics.passed_cases,
+        "failed_case_count": evaluation.metrics.failed_cases,
+        "case_count": evaluation.metrics.total_cases,
+        "pass_rate": evaluation.metrics.pass_rate,
+        "mean_duration_ms": evaluation.metrics.mean_duration_ms,
+        "score_means": evaluation.metrics.score_means,
+        "score_coverage": evaluation.metrics.score_coverage,
+        "input_price_per_million": args.input_price_per_million,
+        "output_price_per_million": args.output_price_per_million,
+        "report": report_path.as_posix(),
+        "record_cassette": args.record_cassette,
+        "replay_cassette": args.replay_cassette,
+        "cassette_error": cassette_error,
+    }
+    destination = Path(log_path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("a", encoding="utf-8", newline="\n") as stream:
+        stream.write(json.dumps(row, sort_keys=True, allow_nan=False) + "\n")
+        stream.flush()
 
 
 def _print_dataset_valid(dataset: EvalDataset) -> None:

@@ -138,12 +138,8 @@ class GeminiInteractionsProvider:
         return ProviderResponse(
             text=text,
             tool_calls=tuple(calls),
-            input_tokens=_first_int(
-                usage.get("total_input_tokens"), usage.get("input_tokens")
-            ),
-            output_tokens=_first_int(
-                usage.get("total_output_tokens"), usage.get("output_tokens")
-            ),
+            input_tokens=_first_int(usage.get("total_input_tokens"), usage.get("input_tokens")),
+            output_tokens=_first_int(usage.get("total_output_tokens"), usage.get("output_tokens")),
             finish_reason=finish_reason,
             refusal=bool(value.get("is_refusal", False)),
             request_id=str(value.get("id")) if value.get("id") else None,

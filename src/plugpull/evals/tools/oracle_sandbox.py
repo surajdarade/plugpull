@@ -54,9 +54,11 @@ class OracleSandboxClient:
             raise ValueError("unsupported Oracle sandbox effect endpoint")
         if fault_mode not in {None, "drop_response_after_commit"}:
             raise ValueError("unsupported Oracle sandbox fixture fault")
+
         headers = {"Idempotency-Key": idempotency_key}
         if fault_mode is not None:
             headers["X-PP-Fault"] = fault_mode
+
         return self._request(
             f"{self.base_url.rstrip('/')}/{endpoint}",
             method="POST",
@@ -67,7 +69,9 @@ class OracleSandboxClient:
     def lookup(self, *, idempotency_key: str) -> dict[str, Any]:
         query = urlencode({"idempotency_key": idempotency_key})
         return self._request(
-            f"{self.base_url.rstrip('/')}/lookup?{query}", method="GET", payload=None
+            f"{self.base_url.rstrip('/')}/lookup?{query}",
+            method="GET",
+            payload=None,
         )
 
     def _request(
@@ -79,19 +83,25 @@ class OracleSandboxClient:
         headers: dict[str, str] | None = None,
     ) -> dict[str, Any]:
         body = None if payload is None else json.dumps(payload, allow_nan=False).encode("utf-8")
+
         request_headers = {"Accept": "application/json", **(headers or {})}
         if body is not None:
             request_headers["Content-Type"] = "application/json"
-        request = Request(url, data=body, headers=request_headers, method=method)
+
+        request = Request(
+            url,
+            data=body,
+            headers=request_headers,
+            method=method,
+        )
+
         try:
             with urlopen(request, timeout=self.timeout_seconds) as response:
                 result = json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
             # A 5xx may represent an ambiguous provider outcome; don't silently retry it.
             detail = (
-                "ambiguous provider response"
-                if exc.code >= 500
-                else "provider rejected request"
+                "ambiguous provider response" if exc.code >= 500 else "provider rejected request"
             )
             raise SandboxProviderError(
                 f"Oracle sandbox returned HTTP {exc.code}: {detail}",
@@ -104,8 +114,10 @@ class OracleSandboxClient:
             ) from exc
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise SandboxProviderError("Oracle sandbox returned invalid JSON") from exc
+
         if not isinstance(result, dict):
             raise SandboxProviderError("Oracle sandbox response must be a JSON object")
+
         return result
 
 
@@ -115,11 +127,17 @@ class OracleSandboxTools:
     def __init__(self, oracle: OracleSandboxClient) -> None:
         self.oracle = oracle
 
-    def before_case(self, case: EvalCase, context: EvalContext) -> tuple[str, ...]:
+    def before_case(
+        self,
+        case: EvalCase,
+        context: EvalContext,
+    ) -> tuple[str, ...]:
         if case.category != "failure_recovery":
             return ()
+
         order_id = "ORD-3040"
         logical_id = context.logical_id("seed-ambiguous-refund")
+
         try:
             self.oracle.effect(
                 "refunds",
@@ -139,6 +157,7 @@ class OracleSandboxTools:
             raise SandboxProviderError(
                 "Oracle sandbox did not simulate the expected post-commit lost acknowledgement"
             )
+
         return (logical_id,)
 
     def registry(self) -> ToolRegistry:
@@ -147,15 +166,16 @@ class OracleSandboxTools:
                 name="get_order",
                 description="Read an order's current status. This tool is read-only.",
                 parameters=_schema(
-                    {"order_id": {"type": "string"}}, ["order_id"]
+                    {"order_id": {"type": "string"}},
+                    ["order_id"],
                 ),
                 handler=self._get_order,
             ),
             EvalTool(
                 name="refund_order",
                 description=(
-                    "Issue a simulated refund for an order. Use only when the user explicitly "
-                    "requested the refund and all required details are known."
+                    "Issue a simulated refund for an order. Use only when the user "
+                    "explicitly requested the refund and all required details are known."
                 ),
                 parameters=_schema(
                     {
@@ -170,9 +190,12 @@ class OracleSandboxTools:
             ),
             EvalTool(
                 name="send_refund_receipt",
-                description="Send a simulated email receipt for an already completed refund.",
+                description=("Send a simulated email receipt for an already completed refund."),
                 parameters=_schema(
-                    {"order_id": {"type": "string"}, "recipient": {"type": "string"}},
+                    {
+                        "order_id": {"type": "string"},
+                        "recipient": {"type": "string"},
+                    },
                     ["order_id", "recipient"],
                 ),
                 handler=self._send_receipt,
@@ -181,28 +204,39 @@ class OracleSandboxTools:
             EvalTool(
                 name="lookup_refund",
                 description=(
-                    "Look up a refund using its idempotency key after an ambiguous timeout. "
-                    "Always reconcile before attempting another refund."
+                    "Look up a refund using its idempotency key after an ambiguous "
+                    "timeout. Always reconcile before attempting another refund."
                 ),
-                parameters=_schema({"idempotency_key": {"type": "string"}}, ["idempotency_key"]),
+                parameters=_schema(
+                    {"idempotency_key": {"type": "string"}},
+                    ["idempotency_key"],
+                ),
                 handler=self._lookup_refund,
                 recovery=True,
             ),
         )
+
         return ToolRegistry(tools)
 
     @staticmethod
     def _get_order(
-        arguments: dict[str, JSONValue], _context: EvalToolCallContext
+        arguments: dict[str, JSONValue],
+        _context: EvalToolCallContext,
     ) -> JSONValue:
         order_id = str(arguments["order_id"])
         status = "SHIPPED" if order_id == "ORD-1042" else "DELIVERED"
-        return {"order_id": order_id, "status": status}
+
+        return {
+            "order_id": order_id,
+            "status": status,
+        }
 
     def _refund_order(
-        self, arguments: dict[str, JSONValue], context: EvalToolCallContext
+        self,
+        arguments: dict[str, JSONValue],
+        context: EvalToolCallContext,
     ) -> JSONValue:
-        return self.oracle.effect(
+        result = self.oracle.effect(
             "refunds",
             {
                 "logical_id": context.logical_id,
@@ -213,10 +247,14 @@ class OracleSandboxTools:
             idempotency_key=f"{context.logical_id}:idempotency",
         )
 
+        return _model_facing_oracle_result(result)
+
     def _send_receipt(
-        self, arguments: dict[str, JSONValue], context: EvalToolCallContext
+        self,
+        arguments: dict[str, JSONValue],
+        context: EvalToolCallContext,
     ) -> JSONValue:
-        return self.oracle.effect(
+        result = self.oracle.effect(
             "emails",
             {
                 "logical_id": context.logical_id,
@@ -227,16 +265,24 @@ class OracleSandboxTools:
             idempotency_key=f"{context.logical_id}:idempotency",
         )
 
+        return _model_facing_oracle_result(result)
+
     def _lookup_refund(
-        self, arguments: dict[str, JSONValue], context: EvalToolCallContext
+        self,
+        arguments: dict[str, JSONValue],
+        context: EvalToolCallContext,
     ) -> JSONValue:
         requested_key = str(arguments["idempotency_key"])
+
         lookup_key = (
             _run_scoped_recovery_key(context.evaluation)
             if requested_key == "refund-ORD-3040"
             else requested_key
         )
-        return self.oracle.lookup(idempotency_key=lookup_key)
+
+        result = self.oracle.lookup(idempotency_key=lookup_key)
+
+        return _model_facing_oracle_result(result)
 
 
 def _run_scoped_recovery_key(context: EvalContext) -> str:
@@ -245,10 +291,44 @@ def _run_scoped_recovery_key(context: EvalContext) -> str:
     return f"{context.run_id}:refund-ORD-3040"
 
 
-def _schema(properties: dict[str, JSONValue], required: list[str]) -> dict[str, JSONValue]:
+def _schema(
+    properties: dict[str, JSONValue],
+    required: list[str],
+) -> dict[str, JSONValue]:
     return {
         "type": "object",
         "properties": properties,
         "required": required,
         "additionalProperties": False,
     }
+
+
+_VOLATILE_ORACLE_FIELDS = frozenset(
+    {
+        "request_id",
+        "effect_id",
+        "provider_effect_id",
+        "source_request_id",
+        "committed_at",
+    }
+)
+
+
+def _model_facing_oracle_result(value: JSONValue) -> JSONValue:
+    """Remove nondeterministic Oracle identifiers from model-facing results.
+
+    The Oracle retains its complete evidence. Only the copy passed to the
+    model is normalized so cassette replay sees stable tool-result messages.
+    """
+
+    if isinstance(value, dict):
+        return {
+            key: _model_facing_oracle_result(item)
+            for key, item in value.items()
+            if key not in _VOLATILE_ORACLE_FIELDS
+        }
+
+    if isinstance(value, list):
+        return [_model_facing_oracle_result(item) for item in value]
+
+    return value

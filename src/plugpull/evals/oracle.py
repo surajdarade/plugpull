@@ -156,6 +156,41 @@ class EffectOracleClient:
             duplicate_effects=duplicate_total,
         )
 
+    def reset(self) -> None:
+        """Clear Oracle request/effect evidence while preserving configuration.
+
+        This is destructive to all evidence in the Oracle database and should
+        only be used when the Oracle is dedicated to the current evaluation.
+        """
+        request = Request(
+            f"{self._base_url}/admin/reset",
+            data=json.dumps({"preserve_config": True}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        if self._admin_token is not None:
+            request.add_header("X-PP-Admin-Token", self._admin_token)
+
+        try:
+            with urlopen(request, timeout=self._timeout_seconds) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except (
+            HTTPError,
+            URLError,
+            TimeoutError,
+            OSError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+        ) as exc:
+            raise OracleEvidenceError(
+                f"could not reset Effect Oracle: {type(exc).__name__}"
+            ) from exc
+
+        if not isinstance(payload, dict) or payload.get("status") != "reset":
+            raise OracleEvidenceError("Effect Oracle returned an invalid reset response")
+        if payload.get("preserved_config") is not True:
+            raise OracleEvidenceError("Effect Oracle did not confirm configuration preservation")
+
     def _read_truth(self, logical_id: str) -> dict[str, Any]:
         query = urlencode({"logical_id": logical_id})
         request = Request(f"{self._base_url}/admin/truth?{query}", method="GET")

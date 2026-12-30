@@ -48,15 +48,20 @@ class EvaluationRunner:
         self._scorers = tuple(scorers)
         self._max_concurrency = max_concurrency
 
-    async def run(self, dataset: EvalDataset, adapter: AgentAdapter) -> EvalRun:
-        """Run every case and return a complete, serializable evaluation report."""
+    async def run(
+        self, dataset: EvalDataset, adapter: AgentAdapter, *, run_id: str | None = None
+    ) -> EvalRun:
+        """Run every case and return a complete report; reuse run_id for deterministic replay."""
 
         if not isinstance(dataset, EvalDataset):
             raise TypeError("dataset must be an EvalDataset")
         if not isinstance(adapter.name, str) or not adapter.name.strip():
             raise ValueError("adapter name must be a non-empty string")
 
-        run_id = uuid.uuid4().hex
+        if run_id is None:
+            run_id = uuid.uuid4().hex
+        elif not isinstance(run_id, str) or not run_id.strip():
+            raise ValueError("run_id must be a non-empty string when provided")
         started_at = _timestamp()
         semaphore = asyncio.Semaphore(self._max_concurrency)
 

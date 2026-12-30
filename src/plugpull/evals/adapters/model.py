@@ -11,7 +11,7 @@ from typing import Any
 from plugpull.evals.models import AgentTrace, EvalCase, EvalContext, ToolCallRecord
 from plugpull.evals.oracle import EffectOracleClient, OracleEvidenceError
 from plugpull.evals.providers.protocol import ModelProvider
-from plugpull.evals.providers.types import ConversationMessage, ProviderToolCall
+from plugpull.evals.providers.types import ConversationMessage
 from plugpull.evals.tools.registry import (
     EvalToolCallContext,
     ToolArgumentsError,
@@ -37,8 +37,7 @@ class ModelPricing:
 
     def calculate(self, input_tokens: int, output_tokens: int) -> float:
         return (
-            input_tokens * self.input_usd_per_million
-            + output_tokens * self.output_usd_per_million
+            input_tokens * self.input_usd_per_million + output_tokens * self.output_usd_per_million
         ) / 1_000_000
 
 
@@ -189,9 +188,8 @@ class ModelAgentAdapter:
                         effect_logical_ids.append(logical_id)
                     invocation_context = EvalToolCallContext(
                         evaluation=context,
-                        logical_id=logical_id or context.logical_id(
-                            f"{tool_call.name}-read-{len(calls) + 1}"
-                        ),
+                        logical_id=logical_id
+                        or context.logical_id(f"{tool_call.name}-read-{len(calls) + 1}"),
                         call_index=len(calls) + 1,
                         tool_call_id=tool_call.call_id,
                     )
@@ -211,8 +209,7 @@ class ModelAgentAdapter:
                             "error": "tool execution failed",
                             "error_type": type(exc).__name__,
                             "guidance": (
-                                "Do not blindly repeat a side-effecting action; "
-                                "reconcile first."
+                                "Do not blindly repeat a side-effecting action; reconcile first."
                             ),
                         }
                     calls.append(
@@ -262,9 +259,7 @@ class ModelAgentAdapter:
             # side-effect scorer can distinguish verified zero from missing data.
             truth_ids = trace.effect_logical_ids or (context.logical_id("no-side-effect-probe"),)
             try:
-                observation = await asyncio.to_thread(
-                    self.oracle_client.collect, truth_ids
-                )
+                observation = await asyncio.to_thread(self.oracle_client.collect, truth_ids)
                 trace = observation.apply(trace)
             except OracleEvidenceError as exc:
                 trace = replace(

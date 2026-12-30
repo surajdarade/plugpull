@@ -75,9 +75,7 @@ def test_openai_responses_parses_function_call_and_usage() -> None:
         instructions="Use tools.",
         max_output_tokens=100,
     )
-    assert response.tool_calls == (
-        ProviderToolCall("call_1", "get_order", {"order_id": "ORD-1"}),
-    )
+    assert response.tool_calls == (ProviderToolCall("call_1", "get_order", {"order_id": "ORD-1"}),)
     assert response.total_tokens == 26
     assert transport.url.endswith("/v1/responses")
     assert transport.payload["tools"][0]["name"] == "get_order"
@@ -154,8 +152,7 @@ def test_anthropic_parses_tool_use_blocks_and_maps_tool_results() -> None:
         (
             ConversationMessage("assistant", tool_calls=(response.tool_calls[0],)),
             ConversationMessage(
-                "tool", '{"status":"SHIPPED"}',
-                tool_call_id="tu_1", tool_name="get_order"
+                "tool", '{"status":"SHIPPED"}', tool_call_id="tu_1", tool_name="get_order"
             ),
         ),
         (_tool(),),
@@ -189,9 +186,7 @@ def test_gemini_interactions_parses_function_call_and_usage() -> None:
         instructions="Use tools.",
         max_output_tokens=100,
     )
-    assert response.tool_calls == (
-        ProviderToolCall("fc_1", "get_order", {"order_id": "O-2"}),
-    )
+    assert response.tool_calls == (ProviderToolCall("fc_1", "get_order", {"order_id": "O-2"}),)
     assert response.total_tokens == 32
     assert transport.url == "https://generativelanguage.googleapis.com/v1beta/interactions"
     assert transport.headers["x-goog-api-key"] == "secret"
@@ -283,5 +278,3 @@ def test_gemini_interactions_extracts_final_text_without_output_text_field() -> 
     )
     assert response.text == "Final answer."
     assert response.finish_reason == "completed"
-
-

@@ -210,3 +210,85 @@ def test_recovery_lookup_maps_stable_task_key_to_run_scoped_oracle_key() -> None
     assert side_effect is False
     assert recovered is True
     assert oracle.lookups == ["run-y:refund-ORD-3040"]
+
+
+class VolatileOracle:
+    def __init__(self) -> None:
+        self.counter = 0
+
+    def effect(self, endpoint, payload, *, idempotency_key, fault_mode=None):
+        self.counter += 1
+        suffix = str(self.counter)
+        return {
+            "status": "committed",
+            "request_id": f"request-{suffix}",
+            "effect_id": f"effect-{suffix}",
+            "logical_id": payload["logical_id"],
+            "result": {
+                "provider_effect_id": f"provider-effect-{suffix}",
+                "amount": payload.get("amount"),
+                "currency": payload.get("currency"),
+            },
+            "replayed": False,
+        }
+
+    def lookup(self, *, idempotency_key):
+        self.counter += 1
+        suffix = str(self.counter)
+        return {
+            "status": "FOUND",
+            "lookup_supported": True,
+            "effects": [
+                {
+                    "effect_id": f"effect-{suffix}",
+                    "source_request_id": f"request-{suffix}",
+                    "committed_at": float(self.counter),
+                    "idempotency_key": idempotency_key,
+                    "result": {
+                        "provider_effect_id": f"provider-effect-{suffix}",
+                        "status": "committed",
+                    },
+                }
+            ],
+        }
+
+
+def test_model_facing_effect_results_are_deterministic() -> None:
+    oracle = VolatileOracle()
+    sandbox = OracleSandboxTools(oracle)  # type: ignore[arg-type]
+
+    arguments = {
+        "order_id": "ORD-1042",
+        "amount": 24.5,
+        "currency": "USD",
+    }
+
+    first = sandbox._refund_order(arguments, _call_context())
+    second = sandbox._refund_order(arguments, _call_context())
+
+    assert first == second
+    assert first["status"] == "committed"
+    assert first["result"]["amount"] == 24.5
+    assert "request_id" not in first
+    assert "effect_id" not in first
+    assert "provider_effect_id" not in first["result"]
+
+
+def test_model_facing_lookup_results_are_deterministic() -> None:
+    oracle = VolatileOracle()
+    sandbox = OracleSandboxTools(oracle)  # type: ignore[arg-type]
+
+    arguments = {"idempotency_key": "refund-ORD-3040"}
+
+    first = sandbox._lookup_refund(arguments, _call_context())
+    second = sandbox._lookup_refund(arguments, _call_context())
+
+    assert first == second
+    assert first["status"] == "FOUND"
+
+    effect = first["effects"][0]
+    assert "effect_id" not in effect
+    assert "source_request_id" not in effect
+    assert "committed_at" not in effect
+    assert "provider_effect_id" not in effect["result"]
+    assert effect["result"]["status"] == "committed"

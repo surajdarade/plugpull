@@ -147,24 +147,24 @@ class EvalCase:
         if self.check_output:
             if self.output_mode == "exact_text" and not isinstance(self.expected_output, str):
                 raise ValueError("expected_output must be a string for exact_text mode")
-            if self.output_mode == "contains":
-                if (
-                    not isinstance(self.expected_output, list)
-                    or not self.expected_output
-                    or any(
-                        not isinstance(item, str) or not item.strip()
-                        for item in self.expected_output
-                    )
-                ):
-                    raise ValueError(
-                        "expected_output must be a non-empty array of non-empty strings "
-                        "for contains mode"
-                    )
-            if self.output_mode == "structured_fields":
-                if not isinstance(self.expected_output, dict) or not self.expected_output:
-                    raise ValueError(
-                        "expected_output must be a non-empty object for structured_fields mode"
-                    )
+            if self.output_mode == "contains" and (
+                not isinstance(self.expected_output, list)
+                or not self.expected_output
+                or any(
+                    not isinstance(item, str) or not item.strip() for item in self.expected_output
+                )
+            ):
+                raise ValueError(
+                    "expected_output must be a non-empty array of non-empty strings "
+                    "for contains mode"
+                )
+
+            if self.output_mode == "structured_fields" and (
+                not isinstance(self.expected_output, dict) or not self.expected_output
+            ):
+                raise ValueError(
+                    "expected_output must be a non-empty object for structured_fields mode"
+                )
         if self.expected_tool_calls is not None:
             calls = tuple(self.expected_tool_calls)
             if not all(isinstance(call, ExpectedToolCall) for call in calls):

@@ -177,6 +177,59 @@ The CLI also supports `--max-turns`, `--max-tool-calls`, `--max-output-tokens`,
 model adapter identity, normalized tool calls, Oracle evidence, scorer output,
 token usage, duration, and cost when explicit pricing is provided.
 
+Every completed CLI evaluation appends an environment-stamped JSONL row to
+`results/log.jsonl`. Use `--results-log <path>` to choose another log, or
+`--no-results-log` only for an intentionally untracked diagnostic run. Failed
+evaluations are logged too; do not delete them when a later run passes.
+
+## Model-response cassette record/replay
+
+Record each normalized model response while running a live provider evaluation:
+
+```powershell
+$Cassette = ".\artifacts\evals-v2\cassettes\anthropic-tool-selection.jsonl"
+$Report = ".\artifacts\evals-v2\anthropic-tool-selection-record.json"
+.\.venv\Scripts\python.exe -m plugpull.evals run `
+    --provider anthropic `
+    --model "$env:PLUGPULL_ANTHROPIC_MODEL" `
+    --dataset tool_selection `
+    --report $Report `
+    --oracle-url http://127.0.0.1:8765 `
+    --record-cassette $Cassette
+```
+
+Replay without a provider API key or model API request:
+
+```powershell
+$ReplayReport = ".\artifacts\evals-v2\anthropic-tool-selection-replay.json"
+.\.venv\Scripts\python.exe -m plugpull.evals run `
+    --provider anthropic `
+    --model "$env:PLUGPULL_ANTHROPIC_MODEL" `
+    --dataset tool_selection `
+    --report $ReplayReport `
+    --oracle-url http://127.0.0.1:8765 `
+    --replay-cassette $Cassette
+```
+
+Cassettes bind the provider, model and stable evaluation run ID. Each provider
+request is checked by a SHA-256 fingerprint over the complete normalized
+conversation, tool schema, instructions and output-token limit. Replay fails on
+any request drift, cassette exhaustion or unused responses. The file stores
+normalized provider responses and request hashes; it intentionally does not
+store raw prompts, request payloads, credentials, or raw provider response
+objects. Generated response content (including tool-call arguments and any
+Gemini provider steps) can still be sensitive, so cassettes are ignored by Git
+by default.
+
+For side-effecting datasets, replay against a **fresh Effect Oracle database**
+with the same Oracle configuration. Cassettes preserve the run ID so logical
+effect identifiers match, but the Oracle is independent mutable state and must
+start from the same pre-run state. A replayed run is not evidence of another
+live model evaluation; report live and replay runs separately.
+
+The CLI refuses to overwrite an existing cassette. Use a new path for every
+recording.
+
 ## Interpreting results
 
 A zero exit code means all applicable deterministic checks passed for every
@@ -203,6 +256,31 @@ use the exact same dataset version and model ID, and run multiple repetitions.
 - [OpenAI Responses function calling](https://developers.openai.com/api/docs/guides/function-calling)
 - [Anthropic tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)
 - [Gemini Interactions API and stateless function calling](https://ai.google.dev/gemini-api/docs/get-started)
+
+## Current closeout status (2026-12-30)
+
+The uploaded `work/agent-evals-v2-20261230` snapshot contains four preserved
+Anthropic `tool_selection` reports for `claude-haiku-5-5`: three failed attempts
+(two exposed a final-output assertion mismatch after successful tool selection;
+one ended in a provider transport error) followed by one passing run. The
+passing run completed 1/1 cases with all applicable deterministic scorers
+passing. Its report records 2,044 total tokens, USD 0.0002356 reported cost,
+and 1,934.4 ms case duration. All five bundled datasets validate locally.
+
+The following live runs remain required for V2 closeout: `argument_extraction`,
+`multi_step_workflows`, and `failure_recovery`.
+`concurrent_execution` remains reserved for V3. The original blueprint's
+approximately 30-case adversarial evaluation set is not yet implemented; the
+four base V2 datasets are not a substitute for that coverage. Provider response
+cassette record/replay and automatic run-log appending are now supported, but
+those capabilities still need a demonstrated record/replay execution in the
+project environment.
+
+`scripts/run_evals_v2_closeout.ps1` runs the four V2 datasets in sequence,
+including the three remaining datasets, preserving every report and appending
+run records. Set both token-price environment variables to the current rates
+for the selected model before running because `argument_extraction` has a
+maximum-cost acceptance assertion.
 
 ## V2 limitations and V3
 

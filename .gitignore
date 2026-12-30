@@ -235,3 +235,6 @@ plugpull.zip
 artifacts/benchmark-runs/
 *.db-shm
 *.db-wal
+
+# Model-response cassettes may contain generated evaluation content
+artifacts/evals-v2/cassettes/

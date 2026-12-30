@@ -146,11 +146,12 @@ def validate_arguments(arguments: dict[str, JSONValue], schema: dict[str, JSONVa
             "array": lambda item: isinstance(item, list),
             "null": lambda item: item is None,
         }
-        if isinstance(expected_type, str) and expected_type in type_checks:
-            if not type_checks[expected_type](value):
-                raise ToolArgumentsError(
-                    f"argument {key!r} must have JSON type {expected_type}"
-                )
+        if (
+            isinstance(expected_type, str)
+            and expected_type in type_checks
+            and not type_checks[expected_type](value)
+        ):
+            raise ToolArgumentsError(f"argument {key!r} must have JSON type {expected_type}")
         enum_values = property_schema.get("enum")
         if isinstance(enum_values, list) and value not in enum_values:
             raise ToolArgumentsError(f"argument {key!r} is not an allowed enum value")

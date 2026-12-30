@@ -64,8 +64,11 @@ class OpenAIResponsesProvider:
                     )
             elif message.role == "tool":
                 input_items.append(
-                    {"type": "function_call_output", "call_id": message.tool_call_id,
-                     "output": message.content}
+                    {
+                        "type": "function_call_output",
+                        "call_id": message.tool_call_id,
+                        "output": message.content,
+                    }
                 )
 
         payload: dict[str, Any] = {
@@ -123,9 +126,8 @@ class OpenAIResponsesProvider:
                 if isinstance(content, list):
                     for part in content:
                         if isinstance(part, dict):
-                            if (
-                                part.get("type") == "output_text"
-                                and isinstance(part.get("text"), str)
+                            if part.get("type") == "output_text" and isinstance(
+                                part.get("text"), str
                             ):
                                 text_parts.append(part["text"])
                             if part.get("type") == "refusal":

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
 
 from plugpull.evals.adapters.model import ModelAgentAdapter, ModelPricing
 from plugpull.evals.models import EvalCase, EvalContext
@@ -79,14 +78,16 @@ def test_model_adapter_executes_tool_then_collects_final_answer() -> None:
         [
             ProviderResponse(
                 text="",
-                tool_calls=(
-                    ProviderToolCall("call-1", "get_order", {"order_id": "ORD-1"}),
-                ),
-                input_tokens=20, output_tokens=5, finish_reason="tool_calls",
+                tool_calls=(ProviderToolCall("call-1", "get_order", {"order_id": "ORD-1"}),),
+                input_tokens=20,
+                output_tokens=5,
+                finish_reason="tool_calls",
             ),
             ProviderResponse(
                 text='{"order_id":"ORD-1","status":"SHIPPED"}',
-                input_tokens=30, output_tokens=8, finish_reason="completed",
+                input_tokens=30,
+                output_tokens=8,
+                finish_reason="completed",
             ),
         ]
     )
@@ -266,9 +267,7 @@ def test_model_adapter_preserves_provider_native_steps_for_stateless_gemini_hist
 
 
 def test_model_adapter_does_not_mark_failed_provider_status_as_success() -> None:
-    provider = FakeProvider(
-        [ProviderResponse(text="The request failed.", finish_reason="failed")]
-    )
+    provider = FakeProvider([ProviderResponse(text="The request failed.", finish_reason="failed")])
     trace = asyncio.run(
         ModelAgentAdapter(provider, ToolRegistry([_get_order_tool()])).run(_case(), _context())
     )
