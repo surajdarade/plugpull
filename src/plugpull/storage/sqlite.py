@@ -187,12 +187,19 @@ class SQLiteStorage(RelationalStorage):
         writer_queue_capacity: int = 128,
         writer_queue_admission_timeout_seconds: float = 30.0,
     ) -> None:
-        if busy_timeout_ms < 0:
-            raise ValueError("busy_timeout_ms must be non-negative")
-        if not math.isfinite(settle_window_seconds) or settle_window_seconds < 0:
+        if (
+            isinstance(busy_timeout_ms, bool)
+            or not isinstance(busy_timeout_ms, int)
+            or busy_timeout_ms < 0
+        ):
+            raise ValueError("busy_timeout_ms must be a non-negative integer")
+        if isinstance(settle_window_seconds, bool) or (
+            not math.isfinite(settle_window_seconds) or settle_window_seconds < 0
+        ):
             raise ValueError("settle_window_seconds must be finite and non-negative")
-        if max_attempts < 1:
-            raise ValueError("max_attempts must be at least 1")
+        if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or max_attempts < 1:
+            raise ValueError("max_attempts must be a positive integer")
+
         self.database = str(database)
         if self.database == ":memory:":
             raise ValueError("PlugPull's initial SQLite backend requires a file-backed database")
@@ -202,12 +209,18 @@ class SQLiteStorage(RelationalStorage):
             raise ValueError(
                 "writer_coordination must be 'sqlite_native', 'process_gate', or 'dedicated_queue'"
             )
-        if writer_queue_capacity < 1:
-            raise ValueError("writer_queue_capacity must be at least 1")
-        if not math.isfinite(writer_queue_admission_timeout_seconds) or (
-            writer_queue_admission_timeout_seconds <= 0
+        if (
+            isinstance(writer_queue_capacity, bool)
+            or not isinstance(writer_queue_capacity, int)
+            or writer_queue_capacity < 1
+        ):
+            raise ValueError("writer_queue_capacity must be a positive integer")
+        if isinstance(writer_queue_admission_timeout_seconds, bool) or (
+            not math.isfinite(writer_queue_admission_timeout_seconds)
+            or writer_queue_admission_timeout_seconds <= 0
         ):
             raise ValueError("writer_queue_admission_timeout_seconds must be finite and positive")
+
         self.busy_timeout_ms = busy_timeout_ms
         self.clock = clock or SystemClock()
         self.settle_window_seconds = settle_window_seconds

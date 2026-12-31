@@ -1508,5 +1508,5 @@ class RelationalStorage(Storage):
 
     @staticmethod
     def _validate_ttl(ttl: float) -> None:
-        if not math.isfinite(ttl) or ttl <= 0:
+        if isinstance(ttl, bool) or not math.isfinite(ttl) or ttl <= 0:
             raise ValueError("ttl must be finite and greater than zero")

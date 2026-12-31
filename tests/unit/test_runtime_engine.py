@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from plugpull.core.state_machine import EffectState
 from plugpull.core.types import (
     Claim,
@@ -134,3 +136,30 @@ def test_runtime_fails_closed_when_lookup_logical_id_does_not_match(tmp_path) ->
         expected_logical_id="refund-1",
     )
     assert resolved.state is EffectState.NEEDS_HUMAN
+
+
+@pytest.mark.parametrize("lease_ttl", [True, False])
+def test_runtime_rejects_boolean_lease_ttl(tmp_path, lease_ttl: bool) -> None:
+    storage = SQLiteStorage(tmp_path / "boolean-lease.db")
+    with pytest.raises(ValueError, match="lease_ttl"):
+        EffectRuntime(storage, worker_id="unit-worker", lease_ttl=lease_ttl)
+
+
+def test_runtime_rejects_boolean_reconcile_ttl(tmp_path) -> None:
+    runtime = _runtime(tmp_path)
+
+    with pytest.raises(ValueError, match="reconcile_ttl"):
+        runtime.reconcile_lookup(
+            "missing-effect",
+            {"status": "NOT_FOUND", "effects": []},
+            reconcile_ttl=True,
+        )
+
+
+@pytest.mark.parametrize("ttl", [True, False])
+def test_storage_rejects_boolean_reconcile_ttl(tmp_path, ttl: bool) -> None:
+    storage = SQLiteStorage(tmp_path / "boolean-reconcile.db")
+    storage.initialize()
+
+    with pytest.raises(ValueError, match="ttl"):
+        storage.claim_reconcile("missing-effect", "reconciler", ttl=ttl)

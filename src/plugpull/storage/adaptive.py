@@ -73,7 +73,8 @@ class AdaptiveSQLitePolicy:
         if self.maximum_queue_capacity < self.minimum_queue_capacity:
             raise ValueError("maximum_queue_capacity must be >= minimum_queue_capacity")
         if (
-            not math.isfinite(self.queue_admission_timeout_seconds)
+            isinstance(self.queue_admission_timeout_seconds, bool)
+            or not math.isfinite(self.queue_admission_timeout_seconds)
             or self.queue_admission_timeout_seconds <= 0
         ):
             raise ValueError("queue_admission_timeout_seconds must be finite and positive")

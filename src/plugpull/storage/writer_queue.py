@@ -12,6 +12,7 @@ for coordination with other processes.
 
 from __future__ import annotations
 
+import math
 import sqlite3
 import threading
 import time
@@ -130,10 +131,22 @@ class SQLiteWriterQueue:
         admission_timeout_seconds: float = 30.0,
         thread_name: str = "plugpull-sqlite-writer",
     ) -> None:
-        if capacity < 1:
-            raise ValueError("writer queue capacity must be at least 1")
-        if admission_timeout_seconds <= 0:
-            raise ValueError("writer queue admission timeout must be positive")
+        if (
+            isinstance(busy_timeout_ms, bool)
+            or not isinstance(busy_timeout_ms, int)
+            or busy_timeout_ms < 0
+        ):
+            raise ValueError("busy_timeout_ms must be a non-negative integer")
+
+        if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < 1:
+            raise ValueError("writer queue capacity must be a positive integer")
+
+        if (
+            isinstance(admission_timeout_seconds, bool)
+            or not math.isfinite(admission_timeout_seconds)
+            or admission_timeout_seconds <= 0
+        ):
+            raise ValueError("writer_queue_admission_timeout_seconds must be finite and positive")
         self.database = str(database)
         self.busy_timeout_ms = busy_timeout_ms
         self.capacity = capacity

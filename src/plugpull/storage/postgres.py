@@ -9,6 +9,7 @@ changing the Storage semantics.
 from __future__ import annotations
 
 import contextlib
+import math
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -209,16 +210,27 @@ class PostgresStorage(RelationalStorage):
         max_attempts: int = 5,
         schema: str = "public",
     ) -> None:
-        import math
 
         if not dsn or not dsn.strip():
             raise ValueError("dsn must be a non-empty PostgreSQL connection string")
-        if connect_timeout_seconds < 1:
-            raise ValueError("connect_timeout_seconds must be at least 1")
-        if not math.isfinite(settle_window_seconds) or settle_window_seconds < 0:
+
+        if (
+            isinstance(connect_timeout_seconds, bool)
+            or not isinstance(connect_timeout_seconds, int)
+            or connect_timeout_seconds < 1
+        ):
+            raise ValueError("connect_timeout_seconds must be a positive integer")
+
+        if (
+            isinstance(settle_window_seconds, bool)
+            or not math.isfinite(settle_window_seconds)
+            or settle_window_seconds < 0
+        ):
             raise ValueError("settle_window_seconds must be finite and non-negative")
-        if max_attempts < 1:
-            raise ValueError("max_attempts must be at least 1")
+
+        if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or max_attempts < 1:
+            raise ValueError("max_attempts must be a positive integer")
+
         if not re.fullmatch(r"[a-z_][a-z0-9_]*", schema):
             raise ValueError("schema must be a lowercase PostgreSQL identifier")
         self.dsn = dsn

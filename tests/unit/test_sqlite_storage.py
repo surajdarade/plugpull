@@ -234,3 +234,28 @@ def test_pragma_snapshot_preserves_full_durability_and_wal(tmp_path) -> None:
     assert pragmas["busy_timeout_ms"] == 1_234
     assert pragmas["page_size_bytes"] > 0
     assert pragmas["wal_autocheckpoint_pages"] > 0
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "field"),
+    [
+        ({"busy_timeout_ms": True}, "busy_timeout_ms"),
+        ({"busy_timeout_ms": False}, "busy_timeout_ms"),
+        ({"settle_window_seconds": True}, "settle_window_seconds"),
+        ({"settle_window_seconds": False}, "settle_window_seconds"),
+        ({"max_attempts": True}, "max_attempts"),
+        ({"writer_queue_capacity": True}, "writer_queue_capacity"),
+        (
+            {"writer_queue_admission_timeout_seconds": True},
+            "writer_queue_admission_timeout_seconds",
+        ),
+        ({"busy_timeout_ms": 1.5}, "busy_timeout_ms"),
+        ({"max_attempts": 1.5}, "max_attempts"),
+        ({"writer_queue_capacity": 1.5}, "writer_queue_capacity"),
+    ],
+)
+def test_sqlite_storage_rejects_boolean_numeric_configuration(
+    tmp_path, kwargs: dict[str, int | float | bool], field: str
+) -> None:
+    with pytest.raises(ValueError, match=field):
+        SQLiteStorage(tmp_path / f"invalid-{field}.db", **kwargs)

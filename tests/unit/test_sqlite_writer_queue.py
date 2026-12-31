@@ -321,3 +321,26 @@ storage.begin_run("crash-run")
             "SELECT COUNT(*) FROM pp_runs WHERE run_id = 'crash-run'"
         ).fetchone()[0]
     assert count == expected_runs
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "field"),
+    [
+        ({"busy_timeout_ms": True}, "busy_timeout_ms"),
+        ({"busy_timeout_ms": False}, "busy_timeout_ms"),
+        ({"busy_timeout_ms": -1}, "busy_timeout_ms"),
+        ({"capacity": True}, "capacity"),
+        ({"admission_timeout_seconds": True}, "admission_timeout"),
+        ({"admission_timeout_seconds": float("nan")}, "admission_timeout"),
+        ({"admission_timeout_seconds": float("inf")}, "admission_timeout"),
+        ({"busy_timeout_ms": 1.5}, "busy_timeout_ms"),
+        ({"capacity": 1.5}, "capacity"),
+    ],
+)
+def test_writer_queue_rejects_invalid_numeric_configuration(
+    tmp_path, kwargs: dict[str, int | float | bool], field: str
+) -> None:
+    config = {"busy_timeout_ms": 5_000, **kwargs}
+
+    with pytest.raises(ValueError, match=field):
+        SQLiteWriterQueue(tmp_path / "invalid-queue.db", **config)

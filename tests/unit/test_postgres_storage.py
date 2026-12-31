@@ -31,3 +31,28 @@ def test_postgres_storage_import_does_not_require_optional_driver_until_connect(
     storage = PostgresStorage("postgresql://localhost/plugpull")
     assert storage.schema == "public"
     storage.close()
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "field"),
+    [
+        ({"connect_timeout_seconds": True}, "connect_timeout_seconds"),
+        ({"connect_timeout_seconds": False}, "connect_timeout_seconds"),
+        ({"connect_timeout_seconds": 1.5}, "connect_timeout_seconds"),
+        ({"connect_timeout_seconds": 0}, "connect_timeout_seconds"),
+        ({"settle_window_seconds": True}, "settle_window_seconds"),
+        ({"settle_window_seconds": False}, "settle_window_seconds"),
+        ({"settle_window_seconds": float("nan")}, "settle_window_seconds"),
+        ({"settle_window_seconds": float("inf")}, "settle_window_seconds"),
+        ({"settle_window_seconds": -1.0}, "settle_window_seconds"),
+        ({"max_attempts": True}, "max_attempts"),
+        ({"max_attempts": False}, "max_attempts"),
+        ({"max_attempts": 1.5}, "max_attempts"),
+        ({"max_attempts": 0}, "max_attempts"),
+    ],
+)
+def test_postgres_storage_rejects_invalid_numeric_configuration(
+    kwargs: dict[str, int | float | bool], field: str
+) -> None:
+    with pytest.raises(ValueError, match=field):
+        PostgresStorage("postgresql://localhost/plugpull", **kwargs)

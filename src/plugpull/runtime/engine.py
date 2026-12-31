@@ -30,7 +30,7 @@ class EffectRuntime:
     def __init__(self, storage: Storage, *, worker_id: str, lease_ttl: float = 30.0) -> None:
         if not worker_id.strip():
             raise ValueError("worker_id must be non-empty")
-        if not math.isfinite(lease_ttl) or lease_ttl <= 0:
+        if isinstance(lease_ttl, bool) or not math.isfinite(lease_ttl) or lease_ttl <= 0:
             raise ValueError("lease_ttl must be finite and positive")
         self.storage = storage
         self.worker_id = worker_id
@@ -89,6 +89,13 @@ class EffectRuntime:
         safe retries from NOT_FOUND; provider consistency and settlement policies
         require a provider-specific contract.
         """
+
+        if (
+            isinstance(reconcile_ttl, bool)
+            or not math.isfinite(reconcile_ttl)
+            or reconcile_ttl <= 0
+        ):
+            raise ValueError("reconcile_ttl must be finite and positive")
 
         claim = self.storage.claim_reconcile(
             effect_id,

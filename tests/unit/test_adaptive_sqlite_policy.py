@@ -65,6 +65,8 @@ def test_policy_rejects_invalid_concurrency_hint(value: object) -> None:
         {"queue_admission_timeout_seconds": 0},
         {"queue_admission_timeout_seconds": float("inf")},
         {"policy_version": "  "},
+        {"queue_admission_timeout_seconds": True},
+        {"queue_admission_timeout_seconds": False},
     ],
 )
 def test_policy_rejects_invalid_configuration(kwargs: dict[str, object]) -> None:
