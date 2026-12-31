@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+import threading
 from collections.abc import Mapping
 from types import ModuleType, SimpleNamespace
 
@@ -313,3 +314,103 @@ def test_as_tool_builds_lazy_function_tool_and_invokes_callback(
     )
     assert output == '{"ok":true}'
     assert len(calls) == 1
+
+
+def test_ainvoke_waits_for_managed_execution_to_finish_before_propagating_cancellation(
+    runtime: EffectRuntime,
+) -> None:
+    provider_entered = threading.Event()
+    release_provider = threading.Event()
+    calls = 0
+
+    def provider_call(arguments, context):
+        nonlocal calls
+        calls += 1
+        provider_entered.set()
+
+        if not release_provider.wait(timeout=3):
+            raise TimeoutError("test did not release provider")
+
+        return {"ok": True}
+
+    adapter = _adapter(runtime, provider_call)
+    tool_context = _tool_context(tool_call_id="cancelled-call-1")
+    arguments = '{"order_id":"cancel-order-1","amount":25.0}'
+
+    async def exercise_cancellation() -> None:
+        task = asyncio.create_task(adapter.ainvoke(tool_context, arguments))
+
+        entered = await asyncio.to_thread(provider_entered.wait, 2.0)
+        if not entered:
+            release_provider.set()
+            await task
+            pytest.fail("provider call did not start")
+
+        task.cancel()
+        await asyncio.sleep(0)
+
+        cancellation_returned_before_provider_release = task.done()
+
+        release_provider.set()
+
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+        assert not cancellation_returned_before_provider_release
+
+    asyncio.run(exercise_cancellation())
+
+    with pytest.raises(OpenAIAgentsManagedToolNotExecuted) as captured:
+        adapter.invoke(tool_context, arguments)
+
+    assert captured.value.effect_state == EffectState.COMMITTED.value
+    assert calls == 1
+
+
+def test_ainvoke_persists_unknown_outcome_when_cancelled_provider_fails(
+    runtime: EffectRuntime,
+) -> None:
+    import threading
+
+    provider_entered = threading.Event()
+    release_provider = threading.Event()
+    calls = 0
+
+    def provider_call(arguments, context):
+        nonlocal calls
+        calls += 1
+        provider_entered.set()
+
+        if not release_provider.wait(timeout=3):
+            raise TimeoutError("test did not release provider")
+
+        raise TimeoutError("response lost after provider commit")
+
+    adapter = _adapter(runtime, provider_call)
+    tool_context = _tool_context(tool_call_id="cancelled-unknown-call-1")
+    arguments = '{"order_id":"cancel-unknown-1","amount":25.0}'
+
+    async def exercise_cancellation() -> None:
+        task = asyncio.create_task(adapter.ainvoke(tool_context, arguments))
+
+        entered = await asyncio.to_thread(provider_entered.wait, 2.0)
+        if not entered:
+            release_provider.set()
+            await task
+            pytest.fail("provider call did not start")
+
+        task.cancel()
+        await asyncio.sleep(0)
+
+        release_provider.set()
+
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(exercise_cancellation())
+
+    with pytest.raises(OpenAIAgentsManagedToolNotExecuted) as captured:
+        adapter.invoke(tool_context, arguments)
+
+    assert captured.value.effect_state == EffectState.UNKNOWN.value
+    assert calls == 1

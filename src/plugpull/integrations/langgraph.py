@@ -6,12 +6,12 @@ framework-neutral integration package does not require either optional package.
 
 from __future__ import annotations
 
-import asyncio
 import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
 from plugpull.core.types import JSONValue, PolicyDecision
+from plugpull.integrations._async import run_sync_cancellation_safe
 from plugpull.integrations.tool import ManagedTool, ToolExecutionResult
 
 LangGraphRuntime = Any
@@ -125,9 +125,13 @@ class LangGraphManagedTool:
         arguments: Mapping[str, JSONValue],
         runtime: LangGraphRuntime,
     ) -> JSONValue:
-        """Run the synchronous durable runtime without blocking the event loop."""
+        """Run durable execution without abandoning it on caller cancellation."""
 
-        return await asyncio.to_thread(self.invoke, dict(arguments), runtime)
+        return await run_sync_cancellation_safe(
+            self.invoke,
+            dict(arguments),
+            runtime,
+        )
 
     def as_tool(self) -> Any:
         """Return a ``StructuredTool`` ready for ``ToolNode`` or a LangGraph agent.

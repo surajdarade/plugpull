@@ -7,7 +7,6 @@ installing the optional SDK.
 
 from __future__ import annotations
 
-import asyncio
 import copy
 import json
 import re
@@ -16,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from plugpull.core.types import JSONValue, PolicyDecision
+from plugpull.integrations._async import run_sync_cancellation_safe
 from plugpull.integrations.tool import ManagedTool, ToolExecutionResult
 
 
@@ -168,13 +168,17 @@ class OpenAIAgentsManagedTool:
         return outcome.value
 
     async def ainvoke(self, tool_context: Any, arguments_json: str) -> str:
-        """Run the synchronous durable tool lifecycle off the event loop.
+        """Run durable execution without abandoning it on caller cancellation.
 
         The Agents SDK expects a stringable function-tool result. String values
         are returned as text; other JSON values are encoded as compact JSON.
         """
 
-        value = await asyncio.to_thread(self.invoke, tool_context, arguments_json)
+        value = await run_sync_cancellation_safe(
+            self.invoke,
+            tool_context,
+            arguments_json,
+        )
         return self._format_output(value)
 
     def as_tool(self) -> Any:

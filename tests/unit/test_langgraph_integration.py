@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 from collections.abc import Mapping
 from types import SimpleNamespace
 
@@ -246,6 +247,71 @@ def test_async_invocation_uses_same_durable_guard(runtime: EffectRuntime) -> Non
     assert calls == 1
 
 
+def test_ainvoke_waits_for_managed_execution_to_finish_before_propagating_cancellation(
+    runtime: EffectRuntime,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    provider_entered = threading.Event()
+    release_provider = threading.Event()
+    invocation_finished = threading.Event()
+    calls = 0
+
+    def provider_call(arguments, context):
+        nonlocal calls
+        calls += 1
+        provider_entered.set()
+
+        if not release_provider.wait(timeout=3):
+            raise TimeoutError("test did not release provider")
+
+        return {"ok": True}
+
+    adapter = _adapter(runtime, provider_call)
+
+    original_invoke = adapter.invoke
+
+    def tracked_invoke(arguments, langgraph_runtime):
+        try:
+            return original_invoke(arguments, langgraph_runtime)
+        finally:
+            invocation_finished.set()
+
+    monkeypatch.setattr(adapter, "invoke", tracked_invoke)
+
+    arguments = {"order_id": "cancel-order-1", "amount": 25.0}
+    langgraph_runtime = _langgraph_runtime(tool_call_id="cancelled-call-1")
+
+    async def exercise_cancellation() -> None:
+        task = asyncio.create_task(adapter.ainvoke(arguments, langgraph_runtime))
+
+        entered = await asyncio.to_thread(provider_entered.wait, 2.0)
+        if not entered:
+            release_provider.set()
+            await task
+            pytest.fail("provider call did not start")
+
+        task.cancel()
+        await asyncio.sleep(0)
+
+        cancellation_returned_before_provider_release = task.done()
+
+        release_provider.set()
+
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+        assert await asyncio.to_thread(invocation_finished.wait, 2.0)
+        assert not cancellation_returned_before_provider_release
+
+    asyncio.run(exercise_cancellation())
+
+    with pytest.raises(LangGraphManagedToolNotExecuted) as captured:
+        adapter.invoke(arguments, langgraph_runtime)
+
+    assert captured.value.effect_state == EffectState.COMMITTED.value
+    assert calls == 1
+
+
 def test_invalid_policy_resolver_result_fails_before_provider_call(
     runtime: EffectRuntime,
 ) -> None:
@@ -382,3 +448,50 @@ def test_as_tool_builds_structured_tool_with_injected_runtime(
         )
     ) == {"ok": True, "order_id": "order-10"}
     assert calls == 2
+
+
+def test_ainvoke_persists_unknown_outcome_when_cancelled_provider_fails(
+    runtime: EffectRuntime,
+) -> None:
+    provider_entered = threading.Event()
+    release_provider = threading.Event()
+    calls = 0
+
+    def provider_call(arguments, context):
+        nonlocal calls
+        calls += 1
+        provider_entered.set()
+
+        if not release_provider.wait(timeout=3):
+            raise TimeoutError("test did not release provider")
+
+        raise TimeoutError("response lost after provider commit")
+
+    adapter = _adapter(runtime, provider_call)
+    arguments = {"order_id": "cancel-unknown-1", "amount": 25.0}
+    graph_runtime = _langgraph_runtime(tool_call_id="cancelled-unknown-call-1")
+
+    async def exercise_cancellation() -> None:
+        task = asyncio.create_task(adapter.ainvoke(arguments, graph_runtime))
+
+        entered = await asyncio.to_thread(provider_entered.wait, 2.0)
+        if not entered:
+            release_provider.set()
+            await task
+            pytest.fail("provider call did not start")
+
+        task.cancel()
+        await asyncio.sleep(0)
+
+        release_provider.set()
+
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(exercise_cancellation())
+
+    with pytest.raises(LangGraphManagedToolNotExecuted) as captured:
+        adapter.invoke(arguments, graph_runtime)
+
+    assert captured.value.effect_state == EffectState.UNKNOWN.value
+    assert calls == 1
