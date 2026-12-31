@@ -69,6 +69,10 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
     def create_email(payload: dict[str, Any], request: Request) -> JSONResponse:
         return effect_response("emails", payload, request)
 
+    @app.post("/tickets")
+    def create_ticket(payload: dict[str, Any], request: Request) -> JSONResponse:
+        return effect_response("tickets", payload, request)
+
     @app.get("/lookup")
     def lookup(
         logical_id: str | None = Query(default=None),

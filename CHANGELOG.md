@@ -1,3 +1,15 @@
+## Unreleased — Agent Evaluations V3
+
+- Added a six-session concurrent agent benchmark with paired direct-control and
+  PlugPull-protected conditions using the real model-backed tool loop.
+- Added an independent Effect Oracle support-ticket endpoint and verified
+  provider-side request/effect counts separately from the PlugPull SQLite ledger.
+- Added per-session model cassette recording and strict offline replay, plus
+  aggregate latency, token, cost, dispatch, and duplicate-effect comparison.
+- Added a PowerShell live/replay runner, pre-registered experiment definition,
+  V3 operating guide, and unit/integration coverage. The benchmark is limited to
+  the bundled ticket-creation workload and SQLite protected runtime.
+
 ## Unreleased — Agent Evaluations V2
 
 - Added real model-backed tool-calling clients for OpenAI Responses, Anthropic Messages, and Google Gemini Interactions using a provider-neutral protocol and the standard-library HTTP transport.

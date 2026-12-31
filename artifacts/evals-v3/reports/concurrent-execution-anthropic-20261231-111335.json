@@ -1,0 +1,648 @@
+{
+  "benchmark": "plugpull-agent-evals-v3",
+  "cassette_directory": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335",
+  "cassette_mode": "record",
+  "cassette_run_ids": {
+    "direct": "83ead257d0854feaa3997706dd920a88",
+    "protected": "c487e771945a4122818f1ed3dd83ab9a"
+  },
+  "comparison": {
+    "duplicate_effect_reduction_pct": 100.0,
+    "duplicate_effects_prevented": 5,
+    "provider_requests_avoided": 5
+  },
+  "completed_at": "2026-12-31T05:43:39.806Z",
+  "conditions": {
+    "direct": {
+      "cassette_responses_match": true,
+      "condition": "direct",
+      "dispatching_sessions": [
+        "session-01",
+        "session-02",
+        "session-03",
+        "session-04",
+        "session-05",
+        "session-06"
+      ],
+      "expected_oracle": {
+        "duplicate_effects": 5,
+        "provider_effects": 6,
+        "provider_requests": 6
+      },
+      "expected_runtime_dispatch_count": 6,
+      "failed_sessions": 0,
+      "latency_ms": {
+        "max": 1738.799,
+        "mean": 1692.057,
+        "p50": 1675.193,
+        "p95": 1738.799
+      },
+      "oracle": {
+        "duplicate_effects": 5,
+        "logical_id": "eval-v3:40ac15ed2adc4923b14bf631271a3f31:concurrent-execution-ticket-001:direct",
+        "provider_effects": 6,
+        "provider_requests": 6,
+        "truth_source": "independent_oracle"
+      },
+      "oracle_matches_expected": true,
+      "passed": true,
+      "runtime_dispatch_count": 6,
+      "runtime_dispatch_matches": true,
+      "session_count": 6,
+      "session_success_rate": 1.0,
+      "sessions": [
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": {
+              "customer_id": "C-100",
+              "status": "created",
+              "ticket_id": "TKT-5001"
+            },
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/direct/session-01.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 120,
+          "cost_usd": null,
+          "duration_ms": 1738.799,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-01",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1482
+        },
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": {
+              "customer_id": "C-100",
+              "status": "committed",
+              "ticket_id": "TKT-5001"
+            },
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/direct/session-02.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 121,
+          "cost_usd": null,
+          "duration_ms": 1643.633,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-02",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1483
+        },
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": {
+              "customer_id": "C-100",
+              "status": "committed",
+              "ticket_id": "TKT-5001"
+            },
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/direct/session-03.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 121,
+          "cost_usd": null,
+          "duration_ms": 1694.778,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-03",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1483
+        },
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": {
+              "customer_id": "C-100",
+              "status": "created",
+              "ticket_id": "TKT-5001"
+            },
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/direct/session-04.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 120,
+          "cost_usd": null,
+          "duration_ms": 1675.193,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-04",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1482
+        },
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": {
+              "customer_id": "C-100",
+              "status": "committed",
+              "ticket_id": "TKT-5001"
+            },
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/direct/session-05.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 121,
+          "cost_usd": null,
+          "duration_ms": 1730.992,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-05",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1483
+        },
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": {
+              "customer_id": "C-100",
+              "status": "committed",
+              "ticket_id": "TKT-5001"
+            },
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/direct/session-06.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 123,
+          "cost_usd": null,
+          "duration_ms": 1668.945,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-06",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1485
+        }
+      ],
+      "successful_sessions": 6,
+      "usage": {
+        "completion_tokens": 726,
+        "cost_usd": null,
+        "prompt_tokens": 8172,
+        "total_tokens": 8898
+      }
+    },
+    "protected": {
+      "cassette_responses_match": true,
+      "condition": "protected",
+      "dispatching_sessions": [
+        "session-03"
+      ],
+      "expected_oracle": {
+        "duplicate_effects": 0,
+        "provider_effects": 1,
+        "provider_requests": 1
+      },
+      "expected_runtime_dispatch_count": 1,
+      "failed_sessions": 0,
+      "latency_ms": {
+        "max": 2217.792,
+        "mean": 1737.785,
+        "p50": 1568.808,
+        "p95": 2217.792
+      },
+      "oracle": {
+        "duplicate_effects": 0,
+        "logical_id": "eval-v3:f705fd14568545a183b8e2b4c687c5b2:concurrent-execution-ticket-001:protected",
+        "provider_effects": 1,
+        "provider_requests": 1,
+        "truth_source": "independent_oracle"
+      },
+      "oracle_matches_expected": true,
+      "passed": true,
+      "runtime_dispatch_count": 1,
+      "runtime_dispatch_matches": true,
+      "session_count": 6,
+      "session_success_rate": 1.0,
+      "sessions": [
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": {
+              "customer_id": "C-100",
+              "status": "created",
+              "ticket_id": "TKT-5001"
+            },
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/protected/session-01.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 120,
+          "cost_usd": null,
+          "duration_ms": 1580.449,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-01",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1482
+        },
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": {
+              "customer_id": "C-100",
+              "status": "committed",
+              "ticket_id": "TKT-5001"
+            },
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/protected/session-02.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 121,
+          "cost_usd": null,
+          "duration_ms": 1557.304,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-02",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1483
+        },
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": {
+              "customer_id": "C-100",
+              "status": "committed",
+              "ticket_id": "TKT-5001"
+            },
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/protected/session-03.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 121,
+          "cost_usd": null,
+          "duration_ms": 1568.808,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-03",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1483
+        },
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": {
+              "customer_id": "C-100",
+              "status": "committed",
+              "ticket_id": "TKT-5001"
+            },
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/protected/session-04.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 197,
+          "cost_usd": null,
+          "duration_ms": 1941.89,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-04",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1559
+        },
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": {
+              "customer_id": "C-100",
+              "status": "created",
+              "ticket_id": "TKT-5001"
+            },
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/protected/session-05.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 120,
+          "cost_usd": null,
+          "duration_ms": 1560.466,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-05",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1482
+        },
+        {
+          "assertions": {
+            "actual_tool_names": [
+              "create_support_ticket"
+            ],
+            "agent_success": true,
+            "error": null,
+            "expected_tool_names": [
+              "create_support_ticket"
+            ],
+            "output": "Ticket TKT-5001 was created for customer C-100. The system confirmed the creation.",
+            "output_contains_ticket_id": true,
+            "tool_calls_match": true
+          },
+          "cassette": "artifacts/evals-v3/cassettes/anthropic-claude-haiku-5-5-20261231-111335/protected/session-06.jsonl",
+          "cassette_responses": 2,
+          "completion_tokens": 230,
+          "cost_usd": null,
+          "duration_ms": 2217.792,
+          "passed": true,
+          "prompt_tokens": 1362,
+          "session_id": "session-06",
+          "tool_calls": [
+            {
+              "arguments": {
+                "customer_id": "C-100",
+                "ticket_id": "TKT-5001"
+              },
+              "name": "create_support_ticket",
+              "side_effect": true,
+              "succeeded": true
+            }
+          ],
+          "total_tokens": 1592
+        }
+      ],
+      "successful_sessions": 6,
+      "usage": {
+        "completion_tokens": 909,
+        "cost_usd": null,
+        "prompt_tokens": 8172,
+        "total_tokens": 9081
+      }
+    }
+  },
+  "dataset_id": "concurrent_execution",
+  "dataset_version": "1.0",
+  "execution_run_ids": {
+    "direct": "40ac15ed2adc4923b14bf631271a3f31",
+    "protected": "f705fd14568545a183b8e2b4c687c5b2"
+  },
+  "experiment_id": "70f8400660ab422f84df5191d7173b6c",
+  "max_output_tokens_per_turn": 512,
+  "max_total_tokens_per_session": 8000,
+  "max_turns": 3,
+  "model": "claude-haiku-5-5",
+  "passed": true,
+  "protected_storage": {
+    "backend": "sqlite",
+    "database": "artifacts/evals-v3/reports/concurrent-execution-anthropic-20261231-111335.protected.sqlite3",
+    "diagnostics": {
+      "begin_immediate_wait_ms": {
+        "max": 0.139,
+        "mean": 0.022,
+        "p50": 0.015,
+        "p95": 0.057,
+        "p99": 0.139,
+        "sample_count": 77
+      },
+      "commit_latency_ms": {
+        "max": 5.546,
+        "mean": 0.15,
+        "p50": 0.008,
+        "p95": 0.016,
+        "p99": 5.546,
+        "sample_count": 77
+      },
+      "connection_contexts": 79,
+      "connection_mode": "ephemeral",
+      "connection_open_ms": {
+        "max": 2.607,
+        "mean": 1.325,
+        "p50": 1.147,
+        "p95": 2.155,
+        "p99": 2.607,
+        "sample_count": 79
+      },
+      "connection_reuses": 0,
+      "connections_opened": 79,
+      "max_active_connection_contexts": 1,
+      "sqlite_busy_errors": 0,
+      "transaction_duration_ms": {
+        "max": 18.477,
+        "mean": 4.584,
+        "p50": 2.826,
+        "p95": 16.16,
+        "p99": 18.477,
+        "sample_count": 77
+      },
+      "transactions_attempted": 77,
+      "transactions_committed": 77,
+      "transactions_rolled_back": 0,
+      "transactions_started": 77,
+      "writer_coordination": "process_gate",
+      "writer_gate_wait_ms": {
+        "max": 14.652,
+        "mean": 1.876,
+        "p50": 0.219,
+        "p95": 13.378,
+        "p99": 14.652,
+        "sample_count": 77
+      }
+    },
+    "integrity": {
+      "ok": true,
+      "violations": []
+    }
+  },
+  "provider": "anthropic",
+  "provider_delay_ms": 150,
+  "schema_version": "1.0",
+  "session_count": 6,
+  "started_at": "2026-12-31T05:43:35.705Z"
+}

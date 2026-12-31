@@ -36,7 +36,7 @@ def test_health_and_refund_happy_path(client: TestClient) -> None:
 
 
 def test_all_effect_endpoints_are_supported(client: TestClient) -> None:
-    for endpoint in ("refunds", "charges", "emails"):
+    for endpoint in ("refunds", "charges", "emails", "tickets"):
         response = client.post(
             f"/{endpoint}",
             json={"logical_id": f"ticket-1:{endpoint}", "payload": "example"},

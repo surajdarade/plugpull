@@ -53,3 +53,11 @@ independent-evidence contract. The five bundled JSONL datasets are task
 specifications only; no model results are embedded or implied. Use
 `python -m plugpull.evals list` and `python -m plugpull.evals validate <name>`
 to discover and validate them. Real model-backed runs are deferred to Evals V2.
+
+## Agent Evaluations V3
+
+`evals-v3-concurrent.toml` pre-registers the paired six-session direct-versus-PlugPull
+concurrent ticket-creation benchmark. It uses per-session model cassettes and the
+independent Effect Oracle to verify requests, committed effects, and duplicate
+effects. The protected runtime backend is SQLite; do not generalize the result to
+PostgreSQL or multi-host coordination.

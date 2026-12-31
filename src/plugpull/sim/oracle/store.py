@@ -242,7 +242,7 @@ class OracleStore:
         *,
         headers: Mapping[str, str] | None = None,
     ) -> OracleReply:
-        if endpoint not in {"refunds", "charges", "emails"}:
+        if endpoint not in {"refunds", "charges", "emails", "tickets"}:
             raise ValueError(f"Unsupported oracle endpoint: {endpoint}")
         logical_id = payload.get("logical_id")
         if not isinstance(logical_id, str) or not logical_id.strip():
