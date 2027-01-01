@@ -251,3 +251,8 @@ artifacts/benchmark-runs/prepare-latency-v1/*
 artifacts/evals-v2/cassettes/
 
 # Generated artifacts are covered by the selective rules above.
+
+# Track only the pre-registered prepare-latency-v1.1 JSON evidence bundle.
+!artifacts/benchmark-runs/prepare-latency-v1-1/
+artifacts/benchmark-runs/prepare-latency-v1-1/*
+!artifacts/benchmark-runs/prepare-latency-v1-1/*.json
