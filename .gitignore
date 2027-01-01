@@ -237,8 +237,13 @@ plugpull-runs/
 *.sqlite3-wal
 plugpull.zip
 
-# PlugPull local benchmark output and SQLite sidecars
-artifacts/benchmark-runs/
+# PlugPull local benchmark output and SQLite sidecars.
+# Track only the pre-registered prepare-latency-v1 JSON evidence bundle.
+!artifacts/benchmark-runs/
+artifacts/benchmark-runs/*
+!artifacts/benchmark-runs/prepare-latency-v1/
+artifacts/benchmark-runs/prepare-latency-v1/*
+!artifacts/benchmark-runs/prepare-latency-v1/*.json
 *.db-shm
 *.db-wal
 
