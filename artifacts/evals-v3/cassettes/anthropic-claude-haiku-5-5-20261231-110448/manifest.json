@@ -1,0 +1,14 @@
+{
+  "benchmark": "plugpull-agent-evals-v3",
+  "condition_run_ids": {
+    "direct": "ebc282963461440fbebed8d143bc9b0a",
+    "protected": "b17e0aab9bfc4c3d853f2e962dd6e620"
+  },
+  "created_at": "2026-12-31T05:34:48.535Z",
+  "dataset_id": "concurrent_execution",
+  "dataset_version": "1.0",
+  "model": "claude-haiku-5-5",
+  "provider": "anthropic",
+  "schema_version": "1.0",
+  "session_count": 6
+}

@@ -1,0 +1,59 @@
+[experiment]
+id = "agent-evals-v3-concurrent-execution"
+version = "1.0"
+status = "implementation-ready"
+purpose = "Compare six concurrent model-backed agents creating the same support ticket with direct execution versus a shared PlugPull-managed durable effect."
+
+[execution]
+runner = "plugpull.evals concurrent"
+dataset = "concurrent_execution"
+concurrency = 6
+conditions = ["direct", "protected"]
+provider_retries = false
+requires_independent_effect_oracle = true
+cassette_per_session = true
+
+[providers.openai]
+api = "responses"
+credential_env = "OPENAI_API_KEY"
+model_env = "PLUGPULL_OPENAI_MODEL"
+
+[providers.anthropic]
+api = "messages"
+credential_env = "ANTHROPIC_API_KEY"
+model_env = "PLUGPULL_ANTHROPIC_MODEL"
+
+[providers.gemini]
+api = "interactions"
+mode = "stateless"
+credential_env = "GEMINI_API_KEY"
+model_env = "PLUGPULL_GEMINI_MODEL"
+
+[workload]
+tool = "create_support_ticket"
+ticket_id = "TKT-5001"
+customer_id = "C-100"
+provider_delay_ms = 150
+
+[control.expected]
+provider_requests = 6
+provider_effects = 6
+duplicate_effects = 5
+# Oracle duplicate count is max(0, effect instances - 1) for this logical ID.
+
+[protected.expected]
+provider_requests = 1
+provider_effects = 1
+duplicate_effects = 0
+runtime_dispatches = 1
+
+[artifacts]
+report_format = "json"
+record_replay = true
+preserve_per_session_cassettes = true
+
+[scope]
+protected_backend = "sqlite"
+same_host_only = true
+claims_multi_host_exactly_once = false
+claims_universal_exactly_once = false

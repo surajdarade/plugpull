@@ -221,3 +221,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# PlugPull local Effect Oracle database
+oracle.db
+oracle-ground-truth.sqlite3
+
+# PlugPull local crash-harness outputs
+plugpull-runs/
+*.sqlite3-shm
+*.sqlite3-wal
+plugpull.zip
+
+# PlugPull local benchmark output and SQLite sidecars
+artifacts/benchmark-runs/
+*.db-shm
+*.db-wal
+
+# Model-response cassettes may contain generated evaluation content
+artifacts/evals-v2/cassettes/

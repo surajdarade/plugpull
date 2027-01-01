@@ -1,0 +1,778 @@
+{
+  "completed_at_unix": 1798379915.0982058,
+  "configuration": {
+    "concurrency_levels": [
+      1,
+      10,
+      50,
+      100
+    ],
+    "http_timeout_seconds": 30.0,
+    "lease_ttl_seconds": 0.5,
+    "operations_per_worker": 5,
+    "oracle_url": "http://127.0.0.1:8765",
+    "seed": 20261227,
+    "sqlite_busy_timeout_ms": 30000,
+    "startup_samples": 5,
+    "warmup_operations_per_worker": 1,
+    "work_dir": "plugpull-runs"
+  },
+  "duration_seconds": 34.259,
+  "environment": {
+    "cpu_count": 18,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.14.3"
+  },
+  "interpretation": {
+    "contention": "All protected operations at one concurrency level share a single file-backed SQLite database. SQLite busy timeout is recorded in configuration.",
+    "direct_baseline": "Concurrent provider HTTP POST without local durable runtime state.",
+    "limitations": "Results describe this host, filesystem, Python version, SQLite build, and local Oracle. The direct baseline does not provide the protected runtime's durability semantics. HTTP localhost throughput includes Oracle and socket scheduling.",
+    "protected_path": "Shared SQLite durable intent + claim + provider HTTP POST + durable completion."
+  },
+  "levels": [
+    {
+      "comparison": {
+        "p95_latency_ratio_protected_to_direct": 1.4744,
+        "throughput_ratio_protected_to_direct": 0.3559
+      },
+      "concurrency": 1,
+      "operations_per_worker": 5,
+      "runs": [
+        {
+          "completed_operations": 5,
+          "concurrency": 1,
+          "duplicate_logical_effects": 0,
+          "error_rate": 0.0,
+          "errors": [],
+          "expected_operations": 5,
+          "failed_operations": 0,
+          "latency_ms": {
+            "max": 19.747,
+            "mean": 9.226,
+            "min": 5.146,
+            "p50": 7.638,
+            "p95": 19.747,
+            "p99": 19.747,
+            "sample_count": 5
+          },
+          "mode": "naive_http_only",
+          "operations_per_worker": 5,
+          "oracle_truth": {
+            "effect_instance_count": 5,
+            "logical_effect_count_entries": 5,
+            "request_count": 5
+          },
+          "passed": true,
+          "phase_latency_ms": {
+            "claim_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "complete_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "prepare_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "provider_http_ms": {
+              "max": 19.743,
+              "mean": 9.221,
+              "min": 5.142,
+              "p50": 7.632,
+              "p95": 19.743,
+              "p99": 19.743,
+              "sample_count": 5
+            }
+          },
+          "provider_request_amplification": 1.0,
+          "sqlite_busy_error_count": 0,
+          "sqlite_initialize_ms": null,
+          "sqlite_state_transition_latency_ms": {
+            "max": null,
+            "mean": null,
+            "min": null,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "sample_count": 0
+          },
+          "throughput_operations_per_second": 106.811,
+          "unexpected_logical_effect_ids": 0,
+          "wall_time_seconds": 0.046812
+        },
+        {
+          "completed_operations": 5,
+          "concurrency": 1,
+          "duplicate_logical_effects": 0,
+          "error_rate": 0.0,
+          "errors": [],
+          "expected_operations": 5,
+          "failed_operations": 0,
+          "latency_ms": {
+            "max": 29.114,
+            "mean": 26.182,
+            "min": 22.64,
+            "p50": 26.785,
+            "p95": 29.114,
+            "p99": 29.114,
+            "sample_count": 5
+          },
+          "mode": "protected_runtime",
+          "operations_per_worker": 5,
+          "oracle_truth": {
+            "effect_instance_count": 5,
+            "logical_effect_count_entries": 5,
+            "request_count": 5
+          },
+          "passed": true,
+          "phase_latency_ms": {
+            "claim_ms": {
+              "max": 6.986,
+              "mean": 5.835,
+              "min": 4.846,
+              "p50": 5.965,
+              "p95": 6.986,
+              "p99": 6.986,
+              "sample_count": 5
+            },
+            "complete_ms": {
+              "max": 7.72,
+              "mean": 6.368,
+              "min": 5.32,
+              "p50": 6.327,
+              "p95": 7.72,
+              "p99": 7.72,
+              "sample_count": 5
+            },
+            "prepare_ms": {
+              "max": 7.529,
+              "mean": 6.395,
+              "min": 5.067,
+              "p50": 6.34,
+              "p95": 7.529,
+              "p99": 7.529,
+              "sample_count": 5
+            },
+            "provider_http_ms": {
+              "max": 8.724,
+              "mean": 7.458,
+              "min": 5.853,
+              "p50": 7.424,
+              "p95": 8.724,
+              "p99": 8.724,
+              "sample_count": 5
+            }
+          },
+          "provider_request_amplification": 1.0,
+          "sqlite_busy_error_count": 0,
+          "sqlite_initialize_ms": 18.73,
+          "sqlite_state_transition_latency_ms": {
+            "max": 20.23,
+            "mean": 18.598,
+            "min": 16.694,
+            "p50": 19.186,
+            "p95": 20.23,
+            "p99": 20.23,
+            "sample_count": 5
+          },
+          "throughput_operations_per_second": 38.014,
+          "unexpected_logical_effect_ids": 0,
+          "wall_time_seconds": 0.131531
+        }
+      ],
+      "scaling_metrics": {
+        "naive_http_only": {
+          "parallel_efficiency_vs_reference": 1.0,
+          "throughput_speedup_vs_reference": 1.0
+        },
+        "protected_runtime": {
+          "parallel_efficiency_vs_reference": 1.0,
+          "throughput_speedup_vs_reference": 1.0
+        }
+      }
+    },
+    {
+      "comparison": {
+        "p95_latency_ratio_protected_to_direct": 1.6054,
+        "throughput_ratio_protected_to_direct": 0.6703
+      },
+      "concurrency": 10,
+      "operations_per_worker": 5,
+      "runs": [
+        {
+          "completed_operations": 50,
+          "concurrency": 10,
+          "duplicate_logical_effects": 0,
+          "error_rate": 0.0,
+          "errors": [],
+          "expected_operations": 50,
+          "failed_operations": 0,
+          "latency_ms": {
+            "max": 467.666,
+            "mean": 55.634,
+            "min": 6.913,
+            "p50": 26.076,
+            "p95": 208.625,
+            "p99": 467.666,
+            "sample_count": 50
+          },
+          "mode": "naive_http_only",
+          "operations_per_worker": 5,
+          "oracle_truth": {
+            "effect_instance_count": 50,
+            "logical_effect_count_entries": 50,
+            "request_count": 50
+          },
+          "passed": true,
+          "phase_latency_ms": {
+            "claim_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "complete_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "prepare_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "provider_http_ms": {
+              "max": 467.663,
+              "mean": 55.629,
+              "min": 6.91,
+              "p50": 26.068,
+              "p95": 208.62,
+              "p99": 467.663,
+              "sample_count": 50
+            }
+          },
+          "provider_request_amplification": 1.0,
+          "sqlite_busy_error_count": 0,
+          "sqlite_initialize_ms": null,
+          "sqlite_state_transition_latency_ms": {
+            "max": null,
+            "mean": null,
+            "min": null,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "sample_count": 0
+          },
+          "throughput_operations_per_second": 95.56,
+          "unexpected_logical_effect_ids": 0,
+          "wall_time_seconds": 0.523229
+        },
+        {
+          "completed_operations": 50,
+          "concurrency": 10,
+          "duplicate_logical_effects": 0,
+          "error_rate": 0.0,
+          "errors": [],
+          "expected_operations": 50,
+          "failed_operations": 0,
+          "latency_ms": {
+            "max": 601.567,
+            "mean": 83.266,
+            "min": 13.749,
+            "p50": 43.982,
+            "p95": 334.923,
+            "p99": 601.567,
+            "sample_count": 50
+          },
+          "mode": "protected_runtime",
+          "operations_per_worker": 5,
+          "oracle_truth": {
+            "effect_instance_count": 50,
+            "logical_effect_count_entries": 50,
+            "request_count": 50
+          },
+          "passed": true,
+          "phase_latency_ms": {
+            "claim_ms": {
+              "max": 80.949,
+              "mean": 4.69,
+              "min": 1.57,
+              "p50": 2.078,
+              "p95": 12.051,
+              "p99": 80.949,
+              "sample_count": 50
+            },
+            "complete_ms": {
+              "max": 145.018,
+              "mean": 10.647,
+              "min": 1.83,
+              "p50": 2.472,
+              "p95": 37.628,
+              "p99": 145.018,
+              "sample_count": 50
+            },
+            "prepare_ms": {
+              "max": 535.509,
+              "mean": 41.868,
+              "min": 1.662,
+              "p50": 2.594,
+              "p95": 311.726,
+              "p99": 535.509,
+              "sample_count": 50
+            },
+            "provider_http_ms": {
+              "max": 74.164,
+              "mean": 25.968,
+              "min": 8.139,
+              "p50": 25.563,
+              "p95": 45.72,
+              "p99": 74.164,
+              "sample_count": 50
+            }
+          },
+          "provider_request_amplification": 1.0,
+          "sqlite_busy_error_count": 0,
+          "sqlite_initialize_ms": 22.025,
+          "sqlite_state_transition_latency_ms": {
+            "max": 564.692,
+            "mean": 57.205,
+            "min": 5.08,
+            "p50": 9.244,
+            "p95": 316.547,
+            "p99": 564.692,
+            "sample_count": 50
+          },
+          "throughput_operations_per_second": 64.056,
+          "unexpected_logical_effect_ids": 0,
+          "wall_time_seconds": 0.780562
+        }
+      ],
+      "scaling_metrics": {
+        "naive_http_only": {
+          "parallel_efficiency_vs_reference": 0.0895,
+          "throughput_speedup_vs_reference": 0.8947
+        },
+        "protected_runtime": {
+          "parallel_efficiency_vs_reference": 0.1685,
+          "throughput_speedup_vs_reference": 1.6851
+        }
+      }
+    },
+    {
+      "comparison": {
+        "p95_latency_ratio_protected_to_direct": 1.4454,
+        "throughput_ratio_protected_to_direct": 0.7284
+      },
+      "concurrency": 50,
+      "operations_per_worker": 5,
+      "runs": [
+        {
+          "completed_operations": 250,
+          "concurrency": 50,
+          "duplicate_logical_effects": 0,
+          "error_rate": 0.0,
+          "errors": [],
+          "expected_operations": 250,
+          "failed_operations": 0,
+          "latency_ms": {
+            "max": 4256.801,
+            "mean": 398.968,
+            "min": 10.502,
+            "p50": 31.549,
+            "p95": 2874.775,
+            "p99": 3992.862,
+            "sample_count": 250
+          },
+          "mode": "protected_runtime",
+          "operations_per_worker": 5,
+          "oracle_truth": {
+            "effect_instance_count": 250,
+            "logical_effect_count_entries": 250,
+            "request_count": 250
+          },
+          "passed": true,
+          "phase_latency_ms": {
+            "claim_ms": {
+              "max": 3180.995,
+              "mean": 19.663,
+              "min": 1.498,
+              "p50": 1.819,
+              "p95": 16.175,
+              "p99": 122.015,
+              "sample_count": 250
+            },
+            "complete_ms": {
+              "max": 1958.126,
+              "mean": 13.035,
+              "min": 1.621,
+              "p50": 2.033,
+              "p95": 27.127,
+              "p99": 105.372,
+              "sample_count": 250
+            },
+            "prepare_ms": {
+              "max": 4220.558,
+              "mean": 347.564,
+              "min": 1.672,
+              "p50": 2.238,
+              "p95": 2766.48,
+              "p99": 3980.057,
+              "sample_count": 250
+            },
+            "provider_http_ms": {
+              "max": 91.52,
+              "mean": 18.619,
+              "min": 5.117,
+              "p50": 11.705,
+              "p95": 43.822,
+              "p99": 78.497,
+              "sample_count": 250
+            }
+          },
+          "provider_request_amplification": 1.0,
+          "sqlite_busy_error_count": 0,
+          "sqlite_initialize_ms": 22.757,
+          "sqlite_state_transition_latency_ms": {
+            "max": 4231.354,
+            "mean": 380.261,
+            "min": 5.031,
+            "p50": 7.108,
+            "p95": 2868.917,
+            "p99": 3983.62,
+            "sample_count": 250
+          },
+          "throughput_operations_per_second": 56.482,
+          "unexpected_logical_effect_ids": 0,
+          "wall_time_seconds": 4.426196
+        },
+        {
+          "completed_operations": 250,
+          "concurrency": 50,
+          "duplicate_logical_effects": 0,
+          "error_rate": 0.0,
+          "errors": [],
+          "expected_operations": 250,
+          "failed_operations": 0,
+          "latency_ms": {
+            "max": 3185.687,
+            "mean": 258.517,
+            "min": 4.972,
+            "p50": 28.867,
+            "p95": 1988.87,
+            "p99": 2971.919,
+            "sample_count": 250
+          },
+          "mode": "naive_http_only",
+          "operations_per_worker": 5,
+          "oracle_truth": {
+            "effect_instance_count": 250,
+            "logical_effect_count_entries": 250,
+            "request_count": 250
+          },
+          "passed": true,
+          "phase_latency_ms": {
+            "claim_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "complete_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "prepare_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "provider_http_ms": {
+              "max": 3185.683,
+              "mean": 258.513,
+              "min": 4.969,
+              "p50": 28.864,
+              "p95": 1988.867,
+              "p99": 2971.912,
+              "sample_count": 250
+            }
+          },
+          "provider_request_amplification": 1.0,
+          "sqlite_busy_error_count": 0,
+          "sqlite_initialize_ms": null,
+          "sqlite_state_transition_latency_ms": {
+            "max": null,
+            "mean": null,
+            "min": null,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "sample_count": 0
+          },
+          "throughput_operations_per_second": 77.543,
+          "unexpected_logical_effect_ids": 0,
+          "wall_time_seconds": 3.224019
+        }
+      ],
+      "scaling_metrics": {
+        "naive_http_only": {
+          "parallel_efficiency_vs_reference": 0.0145,
+          "throughput_speedup_vs_reference": 0.726
+        },
+        "protected_runtime": {
+          "parallel_efficiency_vs_reference": 0.0297,
+          "throughput_speedup_vs_reference": 1.4858
+        }
+      }
+    },
+    {
+      "comparison": {
+        "p95_latency_ratio_protected_to_direct": 2.6794,
+        "throughput_ratio_protected_to_direct": 0.6249
+      },
+      "concurrency": 100,
+      "operations_per_worker": 5,
+      "runs": [
+        {
+          "completed_operations": 500,
+          "concurrency": 100,
+          "duplicate_logical_effects": 0,
+          "error_rate": 0.0,
+          "errors": [],
+          "expected_operations": 500,
+          "failed_operations": 0,
+          "latency_ms": {
+            "max": 4263.116,
+            "mean": 395.322,
+            "min": 5.016,
+            "p50": 262.525,
+            "p95": 1727.823,
+            "p99": 3708.704,
+            "sample_count": 500
+          },
+          "mode": "naive_http_only",
+          "operations_per_worker": 5,
+          "oracle_truth": {
+            "effect_instance_count": 500,
+            "logical_effect_count_entries": 500,
+            "request_count": 500
+          },
+          "passed": true,
+          "phase_latency_ms": {
+            "claim_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "complete_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "prepare_ms": {
+              "max": null,
+              "mean": null,
+              "min": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "sample_count": 0
+            },
+            "provider_http_ms": {
+              "max": 4263.111,
+              "mean": 395.318,
+              "min": 5.012,
+              "p50": 262.522,
+              "p95": 1727.819,
+              "p99": 3708.699,
+              "sample_count": 500
+            }
+          },
+          "provider_request_amplification": 1.0,
+          "sqlite_busy_error_count": 0,
+          "sqlite_initialize_ms": null,
+          "sqlite_state_transition_latency_ms": {
+            "max": null,
+            "mean": null,
+            "min": null,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "sample_count": 0
+          },
+          "throughput_operations_per_second": 114.875,
+          "unexpected_logical_effect_ids": 0,
+          "wall_time_seconds": 4.352559
+        },
+        {
+          "completed_operations": 500,
+          "concurrency": 100,
+          "duplicate_logical_effects": 0,
+          "error_rate": 0.0,
+          "errors": [],
+          "expected_operations": 500,
+          "failed_operations": 0,
+          "latency_ms": {
+            "max": 6826.907,
+            "mean": 655.326,
+            "min": 10.891,
+            "p50": 29.104,
+            "p95": 4629.556,
+            "p99": 6263.108,
+            "sample_count": 500
+          },
+          "mode": "protected_runtime",
+          "operations_per_worker": 5,
+          "oracle_truth": {
+            "effect_instance_count": 500,
+            "logical_effect_count_entries": 500,
+            "request_count": 500
+          },
+          "passed": true,
+          "phase_latency_ms": {
+            "claim_ms": {
+              "max": 6648.664,
+              "mean": 17.923,
+              "min": 1.487,
+              "p50": 1.753,
+              "p95": 16.694,
+              "p99": 80.203,
+              "sample_count": 500
+            },
+            "complete_ms": {
+              "max": 529.759,
+              "mean": 7.363,
+              "min": 1.673,
+              "p50": 2.004,
+              "p95": 25.405,
+              "p99": 62.703,
+              "sample_count": 500
+            },
+            "prepare_ms": {
+              "max": 6789.115,
+              "mean": 614.103,
+              "min": 1.663,
+              "p50": 2.066,
+              "p95": 4544.858,
+              "p99": 6137.554,
+              "sample_count": 500
+            },
+            "provider_http_ms": {
+              "max": 242.952,
+              "mean": 15.866,
+              "min": 5.172,
+              "p50": 7.619,
+              "p95": 40.742,
+              "p99": 74.643,
+              "sample_count": 500
+            }
+          },
+          "provider_request_amplification": 1.0,
+          "sqlite_busy_error_count": 0,
+          "sqlite_initialize_ms": 19.903,
+          "sqlite_state_transition_latency_ms": {
+            "max": 6799.968,
+            "mean": 639.389,
+            "min": 5.045,
+            "p50": 6.38,
+            "p95": 4623.435,
+            "p99": 6244.95,
+            "sample_count": 500
+          },
+          "throughput_operations_per_second": 71.782,
+          "unexpected_logical_effect_ids": 0,
+          "wall_time_seconds": 6.96553
+        }
+      ],
+      "scaling_metrics": {
+        "naive_http_only": {
+          "parallel_efficiency_vs_reference": 0.0108,
+          "throughput_speedup_vs_reference": 1.0755
+        },
+        "protected_runtime": {
+          "parallel_efficiency_vs_reference": 0.0189,
+          "throughput_speedup_vs_reference": 1.8883
+        }
+      }
+    }
+  ],
+  "passed": true,
+  "prepare_path": {
+    "current_begin_immediate_transactions_per_prepare": 1,
+    "durability": "One SQLite FULL-synchronous commit includes run admission, intent, and policy.",
+    "interpretation": "The optimized prepare path combines three durable writes and a final writer-locked readback into one transaction. Compare against the saved v2 report using the same host and benchmark configuration.",
+    "previous_begin_immediate_transactions_per_prepare": 4,
+    "previous_sequence": [
+      "begin_run",
+      "record_intent",
+      "record_policy_decision",
+      "record_intent_readback"
+    ],
+    "strategy": "atomic_storage_prepare"
+  },
+  "report_path": "plugpull-runs\\scale-benchmark-485cd5a295ef46069b0abef99a6fd2c5\\scalability-report.json",
+  "report_type": "plugpull_scalability_benchmark",
+  "scaling_reference_concurrency": 1,
+  "schema_version": 2,
+  "started_at_unix": 1798379880.8389807,
+  "startup": {
+    "initialize_latency_ms": {
+      "max": 19.903,
+      "mean": 17.695,
+      "min": 16.966,
+      "p50": 17.217,
+      "p95": 19.903,
+      "p99": 19.903,
+      "sample_count": 5
+    },
+    "interpretation": "Cold file-backed SQLite schema initialization on this host; measured separately from steady-state operation latency.",
+    "sample_count": 5
+  }
+}

@@ -1,0 +1,39 @@
+[experiment]
+name = "storage-differential-soak-v4"
+suite = "storage-differential-soak-v4"
+seed = 20261229
+repetitions = 2
+workers = 8
+duration_seconds = 30.0
+operations_per_epoch = 5
+warmup_operations_per_worker = 1
+fault_every_epochs = 3
+max_fault_batches = 5
+
+backends = ["sqlite", "postgres"]
+
+[workload]
+effect_lifecycle = ["record_intent", "policy_allow", "claim_execution", "complete_committed"]
+budget_contention = "alternate budgeted and unbudgeted effects; shared key for all budgeted effects"
+worker_model = "new thread pool per epoch"
+
+[fault_injection]
+points = [
+  "intent.mid_txn",
+  "intent.after_commit",
+  "claim.mid_txn",
+  "claim.after_commit",
+  "complete.mid_txn",
+  "complete.after_commit",
+]
+action = "RAISE"
+
+[acceptance]
+all_trials_pass = true
+all_fault_probes_recovered = true
+all_effects_committed = true
+attempts_match_effects = true
+budget_held_balance_zero = true
+budget_consumed_matches_holds = true
+all_integrity_checks_clean = true
+performance_is_correctness_gate = false

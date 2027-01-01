@@ -1,0 +1,25 @@
+name = "concurrent-effect-dispatch-v1"
+description = "Same-effect concurrent dispatch across multi-step workflows"
+registered_at = "2026-12-28"
+seed = 20261230
+worker_counts = [2, 4, 8]
+workflow_steps = ["refund", "receipt"]
+provider_idempotency_mode = "ignore"
+oracle_lookup_mode = "strong"
+oracle_fault = "slow"
+provider_delay_seconds = 0.2
+runtime_backend = "SQLite WAL, synchronous FULL"
+fault_model = "Concurrent independent OS processes; no process crash in this first slice"
+success_criteria = [
+  "Every worker completes both workflow steps",
+  "Exactly one provider request and one committed provider effect per logical business effect",
+  "Oracle idempotency mode remains ignore during the workload",
+  "Exactly two PlugPull ledger effects exist per run and both are COMMITTED",
+  "Exactly one worker dispatches each effect; competing attempts are suppressed by the ledger",
+]
+non_claims = [
+  "Does not measure multi-host concurrency or Postgres behavior",
+  "Does not test concurrent crashes or lease-expiry recovery",
+  "Does not compare framework-specific parallel tool scheduling",
+  "Does not establish universal exactly-once delivery",
+]

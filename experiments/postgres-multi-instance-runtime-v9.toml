@@ -1,0 +1,70 @@
+[experiment]
+name = "postgres-multi-instance-runtime-v9"
+suite = "postgres-multi-instance-runtime-v9"
+seed = 20261230
+repetitions = 2
+instance_counts = [2, 4, 8]
+backend = "postgresql"
+coordination = "shared_schema_independent_runtime_processes"
+
+[database]
+compose_file = "docker/postgres-compose.yml"
+service = "postgres"
+port = 54329
+schema_strategy = "one_unique_schema_per_scenario"
+isolation_level = "READ COMMITTED"
+
+[oracle]
+url = "http://127.0.0.1:8765"
+idempotency_mode = "honor"
+lookup_mode = "strong"
+truth_source = "independent_effect_oracle"
+
+[scenarios.claim_race]
+enabled = true
+workers_per_case = "instance_counts"
+start_barrier = true
+expected_claim_winners = 1
+expected_provider_requests = 1
+expected_provider_effects = 1
+expected_terminal_event = "EXECUTION_COMMITTED"
+
+[scenarios.crash_recovery]
+enabled = true
+crash_boundary = "provider_committed_before_local_completion"
+crash_exit_code = 86
+recovery_workers = "instance_counts"
+recovery_method = "cross_instance_expire_and_reconcile"
+expected_reconcile_winners = 1
+expected_provider_requests = 1
+expected_provider_effects = 1
+expected_terminal_event = "RECONCILE_COMMITTED"
+stale_fence_probe = true
+expected_stale_event = "STALE_COMPLETION_REJECTED"
+
+[workload]
+amount = 42.0
+lease_ttl_seconds = 1.5
+reconcile_ttl_seconds = 5.0
+process_timeout_seconds = 45.0
+oracle_timeout_seconds = 10.0
+barrier_timeout_seconds = 30.0
+
+[acceptance]
+all_runtime_pids_distinct = true
+all_claim_races_single_winner = true
+all_recoveries_single_winner = true
+all_provider_counts_exact = true
+all_effects_committed = true
+all_budget_holds_reconciled = true
+all_stale_fences_rejected = true
+all_integrity_reports_clean = true
+oracle_configuration_restored = true
+
+[scope]
+same_host_multi_process = true
+multi_host_network_partition = false
+postgres_server_crash = false
+machine_power_loss = false
+live_payment_provider = false
+live_llm = false

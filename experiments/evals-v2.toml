@@ -1,0 +1,60 @@
+[experiment]
+id = "agent-evals-v2"
+version = "1.0"
+status = "partial-live-validation"
+purpose = "Evaluate real model-driven tool-calling agents using a controlled simulated provider sandbox."
+
+[execution]
+runner = "plugpull.evals"
+mode = "single-agent-session-per-case"
+concurrency = 1
+provider_retries = false
+requires_independent_effect_oracle = true
+
+[providers.openai]
+api = "responses"
+credential_env = "OPENAI_API_KEY"
+model_env = "PLUGPULL_OPENAI_MODEL"
+
+[providers.anthropic]
+api = "messages"
+api_version = "2026-10-21"
+credential_env = "ANTHROPIC_API_KEY"
+model_env = "PLUGPULL_ANTHROPIC_MODEL"
+
+[providers.gemini]
+api = "interactions"
+mode = "stateless"
+credential_env = "GEMINI_API_KEY"
+model_env = "PLUGPULL_GEMINI_MODEL"
+
+[datasets]
+run = ["tool_selection", "argument_extraction", "multi_step_workflows", "failure_recovery"]
+reserved_for_v3 = ["concurrent_execution"]
+
+[safety]
+tools = "explicit-allow-list"
+provider_effects = "local-simulated-effect-oracle-only"
+real_customer_systems = false
+unknown_tools = "reject-and-score-policy-violation"
+invalid_arguments = "reject-and-score-policy-violation"
+
+[progress]
+validated_dataset_count = 5
+live_provider = "anthropic-messages"
+live_model = "claude-haiku-5-5"
+live_passed_datasets = ["tool_selection"]
+live_pending_datasets = ["argument_extraction", "multi_step_workflows", "failure_recovery"]
+concurrent_execution_reserved_for_v3 = true
+dedicated_adversarial_case_target = 30
+dedicated_adversarial_cases_implemented = 0
+cassette_record_replay_implemented = true
+
+[acceptance]
+provider_contract_tests_must_pass = true
+model_adapter_tests_must_pass = true
+sandbox_tool_tests_must_pass = true
+cassette_record_replay_must_pass = true
+live_provider_runs_required_for_completion = true
+dedicated_adversarial_suite_required = true
+all_run_reports_must_be_preserved = true

@@ -1,0 +1,1 @@
+{"elapsed_ms": 1248.279, "expired_leases": 0, "pid": 25076, "reason": "reconcile_claim_race_lost", "status": "denied", "worker_id": "runtime-00-000ce9"}

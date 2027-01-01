@@ -1,0 +1,58 @@
+[experiment]
+name = "real-agent-concurrent-replay-v8"
+version = 1
+status = "pre-registered"
+description = "Concurrent cross-framework sessions sharing business-effect identities, including replay storms after provider-commit crash recovery."
+
+[environment]
+python = "3.14.3"
+platform = "Windows 11 or Linux"
+agent_frameworks = ["langgraph", "openai-agents", "mcp"]
+provider = "PlugPull independent local Effect Oracle"
+model = "ScriptedModel / deterministic native workflow"
+
+[defaults]
+seed = 20261230
+agents_per_framework = 2
+lease_ttl_seconds = 0.35
+process_timeout_seconds = 90.0
+http_timeout_seconds = 30.0
+contention_timeout_seconds = 15.0
+amount = 42.0
+
+[scenario_1]
+name = "concurrent_cross_framework_shared_business_identity"
+cohort_workers = 6
+shared_run_id = true
+shared_effect_key = true
+independent_framework_sessions = true
+synchronized_start_barrier = true
+expected_provider_requests = 1
+expected_provider_effects = 1
+expected_executing_agents = 1
+expected_replay_suppressed_agents = 5
+expected_terminal_event = "EXECUTION_COMMITTED"
+
+[scenario_2]
+name = "provider_crash_reconcile_then_concurrent_cross_framework_replay"
+crash_phase = "provider_commit_before_local_completion"
+crash_exit_code = 86
+recovery = "oracle-lookup-and-reconciliation"
+original_session_resume = true
+concurrent_replay_workers = 6
+expected_provider_requests = 1
+expected_provider_effects = 1
+expected_replay_suppressed_agents = 6
+expected_terminal_event = "RECONCILE_COMMITTED"
+
+[acceptance]
+required_scenarios = 2
+required_passed_scenarios = 2
+required_failed_scenarios = 0
+required_provider_requests_per_scenario = 1
+required_provider_effects_per_scenario = 1
+required_final_state = "COMMITTED"
+required_attempt_count = 1
+required_integrity_ok = true
+required_receipt_per_agent_session = true
+required_oracle_config_restored = true

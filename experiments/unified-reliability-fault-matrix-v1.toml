@@ -1,0 +1,57 @@
+# Pre-registered unified reliability fault matrix v1.
+# Commit this experiment definition before executing the matrix.
+
+[experiment]
+name = "unified-reliability-fault-matrix-v1"
+report_type = "plugpull_unified_reliability_fault_matrix_v1"
+seed = 20261233
+concurrency_levels = [2, 4, 8]
+
+[suites.crash_point_reconciliation]
+runner = "plugpull.harness.matrix.run_fault_matrix"
+seed_offset = 0
+expected_cases = 9
+crash_points = [
+  "before_dispatch",
+  "after_commit_before_response",
+  "after_response_before_completion",
+  "during_completion_persistence",
+  "after_completion_commit",
+]
+lookup_modes = ["strong", "eventual", "absent"]
+
+[suites.concurrent_effect_dispatch]
+runner = "plugpull.harness.concurrency_reliability.run_concurrent_effect_benchmark"
+seed_offset = 1
+expected_cases = 3
+provider_idempotency_mode = "ignore"
+workflow_steps = ["refund", "receipt"]
+
+[suites.concurrent_refund_crash_recovery]
+runner = "plugpull.harness.concurrent_crash_recovery.run_concurrent_crash_recovery_benchmark"
+seed_offset = 2
+expected_cases = 3
+crash_step = "refund"
+provider_idempotency_mode = "ignore"
+
+[suites.multi_step_receipt_crash_recovery]
+runner = "plugpull.harness.concurrent_crash_recovery.run_concurrent_crash_recovery_benchmark"
+seed_offset = 3
+expected_cases = 3
+crash_step = "receipt"
+provider_idempotency_mode = "ignore"
+
+[execution]
+expected_suite_count = 4
+expected_case_count = 18
+oracle_original_config_must_be_restored = true
+append_all_subruns_to_results_log = true
+write_aggregate_report = true
+retain_detailed_subreports = true
+
+[acceptance]
+all_suites_pass = true
+all_cases_pass = true
+oracle_config_restored = true
+no_duplicate_provider_effects = true
+inconclusive_lookup_fails_closed = true

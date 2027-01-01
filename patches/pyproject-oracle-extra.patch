@@ -1,0 +1,9 @@
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -24,1 +24,6 @@
+ postgres = ["psycopg[binary]>=3.2"]
++oracle = [
++  "fastapi>=0.115",
++  "httpx>=0.27",
++  "uvicorn>=0.30",
++]

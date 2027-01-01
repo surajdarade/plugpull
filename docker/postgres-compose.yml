@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: plugpull-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: plugpull
+      POSTGRES_USER: plugpull
+      POSTGRES_PASSWORD: plugpull_dev_only
+    ports:
+      - "54329:5432"
+    volumes:
+      - plugpull-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plugpull -d plugpull"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  plugpull-postgres-data:

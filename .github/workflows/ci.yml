@@ -1,0 +1,240 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-tests:
+    name: Python ${{ matrix.python-version }} — quality and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install project and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,oracle]"
+
+      - name: Ruff lint
+        run: python -m ruff check .
+
+      - name: Ruff format check
+        run: python -m ruff format --check .
+
+      - name: Mypy
+        run: python -m mypy
+
+      - name: Import architecture contracts
+        run: lint-imports
+
+      - name: Unit, property, Oracle, and storage contract tests
+        run: python -m pytest -q --ignore=tests/integration
+
+  integration-tests:
+    name: Integration — ${{ matrix.test-file }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        test-file:
+          - tests/integration/test_adaptive_sqlite_architecture.py
+          - tests/integration/test_concurrent_effect_dispatch_benchmark.py
+          - tests/integration/test_crash_harness.py
+          - tests/integration/test_evals_v3_concurrency.py
+          - tests/integration/test_fault_matrix.py
+          - tests/integration/test_fault_matrix_dedicated_writer.py
+          - tests/integration/test_langgraph_tool_node.py
+          - tests/integration/test_mcp_server.py
+          - tests/integration/test_multi_crash_exploration.py
+          - tests/integration/test_openai_agents_tool.py
+          - tests/integration/test_real_agent_concurrent_replay_v8.py
+          - tests/integration/test_real_agent_cross_framework_recovery_v7.py
+          - tests/integration/test_real_agent_reliability_benchmark.py
+          - tests/integration/test_real_agent_session_reliability_benchmark.py
+          - tests/integration/test_reliability_benchmark.py
+          - tests/integration/test_scalability_benchmark_integration.py
+          - tests/integration/test_sqlite_architecture_benchmark.py
+          - tests/integration/test_sqlite_failpoint_hooks.py
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install project and integration dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,oracle,agent-benchmark]"
+
+      - name: Run isolated integration file
+        run: python -m pytest "${{ matrix.test-file }}" -q
+
+  postgres-runtime-integration:
+    name: PostgreSQL multi-process and network-fault integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: plugpull
+          POSTGRES_USER: plugpull
+          POSTGRES_PASSWORD: plugpull_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U plugpull -d plugpull"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      PLUGPULL_TEST_POSTGRES_DSN: postgresql://plugpull:plugpull_ci_only@127.0.0.1:5432/plugpull
+      PLUGPULL_ORACLE_URL: http://127.0.0.1:8765
+      PLUGPULL_ORACLE_ADMIN_TOKEN: plugpull-ci-only-admin-token
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install project and PostgreSQL/Oracle dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,oracle,postgres]"
+
+      - name: Start Effect Oracle and run PostgreSQL process/network fault tests
+        run: |
+          python -m plugpull.sim.oracle > "$RUNNER_TEMP/plugpull-oracle.log" 2>&1 &
+          ORACLE_PID=$!
+          trap 'kill "$ORACLE_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "$PLUGPULL_ORACLE_URL/health" >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail --silent "$PLUGPULL_ORACLE_URL/health" >/dev/null
+          python -m pytest \
+            tests/integration/test_postgres_multi_instance_v9.py \
+            tests/integration/test_postgres_network_faults_v10_integration.py \
+            -q
+
+  dependency-audit:
+    name: Dependency vulnerability audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install project and audit tool
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,oracle,postgres,agent-benchmark]" pip-audit
+
+      - name: Audit installed dependencies
+        run: pip-audit --local
+
+  postgres-conformance:
+    name: PostgreSQL 16 conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: plugpull
+          POSTGRES_USER: plugpull
+          POSTGRES_PASSWORD: plugpull_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U plugpull -d plugpull"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      PLUGPULL_TEST_POSTGRES_DSN: postgresql://plugpull:plugpull_ci_only@127.0.0.1:5432/plugpull
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install project and PostgreSQL dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,postgres]"
+
+      - name: PostgreSQL storage unit tests
+        run: python -m pytest tests/unit/test_postgres_storage.py -q
+
+      - name: Backend conformance suite against PostgreSQL
+        run: python -m pytest tests/conformance -q
+
+  package:
+    name: Build and validate distributions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install packaging tools
+        run: python -m pip install --upgrade build twine
+
+      - name: Build wheel and source distribution
+        run: python -m build
+
+      - name: Validate package metadata
+        run: python -m twine check dist/*
+
+      - name: Install built wheel and smoke-test import
+        run: |
+          python -m pip install --no-deps --target "$RUNNER_TEMP/plugpull-wheel" dist/*.whl
+          PYTHONPATH="$RUNNER_TEMP/plugpull-wheel" python -c "import plugpull; print('plugpull wheel import OK')"

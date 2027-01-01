@@ -1,0 +1,47 @@
+[experiment]
+name = "PostgreSQL Network Faults V10"
+suite = "postgres-network-faults-v10"
+report_type = "plugpull_postgres_network_faults_v10"
+seed = 20261230
+repetitions = 1
+
+[postgres]
+backend = "postgresql"
+connection_path = "same-host TCP fault proxy"
+
+[proxy]
+mode = "protocol-agnostic TCP relay"
+active_connection_fault = "abortive TCP reset after PostgreSQL confirms pg_sleep is active"
+existing_connection_outage_fault = "abortively reset accepted proxy streams"
+new_connection_fault = "reject new connections with TCP reset"
+latency_ms_per_forwarded_chunk = 3.0
+
+[runtime]
+instance_counts = [2, 4, 8]
+lease_ttl_seconds = 1.5
+reconcile_ttl_seconds = 5.0
+
+[scenarios]
+active_transaction_reset = true
+claim_outage_then_fresh_process_retry = true
+provider_commit_then_recovery_outage_and_reconciliation = true
+added_network_latency_probe = true
+
+[claim_outage_acceptance]
+initial_effect_state = "INTENDED"
+initial_attempt_count = 0
+compare_full_before_after_ledger_snapshot = true
+
+[oracle]
+provider = "independent local Effect Oracle"
+idempotency_mode = "honor"
+lookup_mode = "strong"
+required_provider_requests_per_logical_effect = 1
+required_provider_effects_per_logical_effect = 1
+
+[limitations]
+multi_host_wan = false
+postgres_server_failure = false
+machine_power_loss = false
+lost_postgres_commit_acknowledgement_after_server_commit = false
+live_payment_provider = false

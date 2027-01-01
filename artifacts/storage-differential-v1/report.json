@@ -1,0 +1,846 @@
+{
+  "backend_results": {
+    "postgres": {
+      "committed_completion_and_budget_finalization": {
+        "claim_attempt_no": 1,
+        "claim_fence": 1,
+        "effect": {
+          "attempt_count": 1,
+          "fence": 1,
+          "state": "COMMITTED",
+          "version": 4
+        },
+        "events": [
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-diff-v1-20261229-committed_completion_and_budget_finalization/root/issue_refund/order-300",
+              "tool": "issue_refund"
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 25.0,
+                  "budget_key": "refund-customer-300",
+                  "window_start": 9000.0
+                }
+              ]
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "differential-policy-v1"
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker": null
+          },
+          {
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 10230.0
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker": "worker"
+          },
+          {
+            "fence": 1,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 10245.0
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": null,
+            "type": "LEASE_RENEWED",
+            "worker": "worker"
+          },
+          {
+            "fence": 1,
+            "from_state": "EXECUTING",
+            "payload": {
+              "error_class": null,
+              "error_detail": null,
+              "not_before": null,
+              "provider_ref": "provider-ref-300",
+              "settle_until": null
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": "COMMITTED",
+            "type": "EXECUTION_COMMITTED",
+            "worker": "worker"
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "hold_count": 1
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": null,
+            "type": "BUDGET_CONSUMED",
+            "worker": null
+          }
+        ],
+        "integrity": {
+          "ok": true,
+          "violations": []
+        }
+      },
+      "exclusive_claim_and_fenced_completion": {
+        "claim_attempt_no": 1,
+        "claim_denials": 1,
+        "claim_fence": 1,
+        "claim_winners": 1,
+        "denial_categories": [
+          "execution_already_claimed"
+        ],
+        "effect": {
+          "attempt_count": 1,
+          "fence": 1,
+          "state": "COMMITTED",
+          "version": 3
+        },
+        "events": [
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-diff-v1-20261229-exclusive_claim_and_fenced_completion/root/issue_refund/order-200",
+              "tool": "issue_refund"
+            },
+            "timestamp_unix": 10100.0,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "differential-policy-v1"
+            },
+            "timestamp_unix": 10100.0,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker": null
+          },
+          {
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 10130.0
+            },
+            "timestamp_unix": 10100.0,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker": "worker"
+          },
+          {
+            "fence": 1,
+            "from_state": "EXECUTING",
+            "payload": {
+              "error_class": null,
+              "error_detail": null,
+              "not_before": null,
+              "provider_ref": "provider-ref-200",
+              "settle_until": null
+            },
+            "timestamp_unix": 10100.0,
+            "to_state": "COMMITTED",
+            "type": "EXECUTION_COMMITTED",
+            "worker": "worker"
+          }
+        ],
+        "integrity": {
+          "ok": true,
+          "violations": []
+        }
+      },
+      "intent_idempotency_and_budget_atomicity": {
+        "argument_conflict_rejected": true,
+        "budget_overrun_rejected": true,
+        "duplicate_created": false,
+        "effect": {
+          "attempt_count": 0,
+          "fence": 0,
+          "state": "INTENDED",
+          "version": 0
+        },
+        "events": [
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-diff-v1-20261229-intent_idempotency_and_budget_atomicity/root/issue_refund/order-100",
+              "tool": "issue_refund"
+            },
+            "timestamp_unix": 10000.0,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 80.0,
+                  "budget_key": "refund-customer-100",
+                  "window_start": 9000.0
+                }
+              ]
+            },
+            "timestamp_unix": 10000.0,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "existing_args_fingerprint": "args-v1",
+              "incoming_args_fingerprint": "args-conflict"
+            },
+            "timestamp_unix": 10000.0,
+            "to_state": null,
+            "type": "ARGS_CONFLICT",
+            "worker": null
+          }
+        ],
+        "first_created": true,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "same_effect": true
+      },
+      "lease_expiry_and_reconciliation_recovery": {
+        "effect": {
+          "attempt_count": 2,
+          "fence": 4,
+          "state": "COMMITTED",
+          "version": 7
+        },
+        "events": [
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-diff-v1-20261229-lease_expiry_and_reconciliation_recovery/root/issue_refund/order-400",
+              "tool": "issue_refund"
+            },
+            "timestamp_unix": 10300.0,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 15.0,
+                  "budget_key": "refund-customer-400",
+                  "window_start": 9000.0
+                }
+              ]
+            },
+            "timestamp_unix": 10300.0,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "differential-policy-v1"
+            },
+            "timestamp_unix": 10300.0,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker": null
+          },
+          {
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 10302.0
+            },
+            "timestamp_unix": 10300.0,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker": "worker"
+          },
+          {
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 10313.0
+            },
+            "timestamp_unix": 10303.0,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker": "worker"
+          },
+          {
+            "fence": 1,
+            "from_state": null,
+            "payload": {
+              "current_fence": 2,
+              "current_state": "UNKNOWN"
+            },
+            "timestamp_unix": 10303.0,
+            "to_state": null,
+            "type": "STALE_COMPLETION_REJECTED",
+            "worker": null
+          },
+          {
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 10333.0
+            },
+            "timestamp_unix": 10303.0,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker": "worker"
+          },
+          {
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": null,
+              "reason": "oracle-confirmed-absent"
+            },
+            "timestamp_unix": 10314.0,
+            "to_state": "INTENDED",
+            "type": "RECONCILE_NOT_EXECUTED",
+            "worker": "worker"
+          },
+          {
+            "fence": 4,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 2,
+              "lease_expires_at": 10344.0
+            },
+            "timestamp_unix": 10314.0,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker": "worker"
+          },
+          {
+            "fence": 4,
+            "from_state": "EXECUTING",
+            "payload": {
+              "error_class": null,
+              "error_detail": null,
+              "not_before": null,
+              "provider_ref": "provider-ref-400",
+              "settle_until": null
+            },
+            "timestamp_unix": 10314.0,
+            "to_state": "COMMITTED",
+            "type": "EXECUTION_COMMITTED",
+            "worker": "worker"
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "hold_count": 1
+            },
+            "timestamp_unix": 10314.0,
+            "to_state": null,
+            "type": "BUDGET_CONSUMED",
+            "worker": null
+          }
+        ],
+        "expired_leases": 1,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "reconcile_fence": 3,
+        "retry_attempt_no": 2,
+        "retry_fence": 4,
+        "stale_completion_rejected": true
+      }
+    },
+    "sqlite": {
+      "committed_completion_and_budget_finalization": {
+        "claim_attempt_no": 1,
+        "claim_fence": 1,
+        "effect": {
+          "attempt_count": 1,
+          "fence": 1,
+          "state": "COMMITTED",
+          "version": 4
+        },
+        "events": [
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-diff-v1-20261229-committed_completion_and_budget_finalization/root/issue_refund/order-300",
+              "tool": "issue_refund"
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 25.0,
+                  "budget_key": "refund-customer-300",
+                  "window_start": 9000.0
+                }
+              ]
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "differential-policy-v1"
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker": null
+          },
+          {
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 10230.0
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker": "worker"
+          },
+          {
+            "fence": 1,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 10245.0
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": null,
+            "type": "LEASE_RENEWED",
+            "worker": "worker"
+          },
+          {
+            "fence": 1,
+            "from_state": "EXECUTING",
+            "payload": {
+              "error_class": null,
+              "error_detail": null,
+              "not_before": null,
+              "provider_ref": "provider-ref-300",
+              "settle_until": null
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": "COMMITTED",
+            "type": "EXECUTION_COMMITTED",
+            "worker": "worker"
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "hold_count": 1
+            },
+            "timestamp_unix": 10200.0,
+            "to_state": null,
+            "type": "BUDGET_CONSUMED",
+            "worker": null
+          }
+        ],
+        "integrity": {
+          "ok": true,
+          "violations": []
+        }
+      },
+      "exclusive_claim_and_fenced_completion": {
+        "claim_attempt_no": 1,
+        "claim_denials": 1,
+        "claim_fence": 1,
+        "claim_winners": 1,
+        "denial_categories": [
+          "execution_already_claimed"
+        ],
+        "effect": {
+          "attempt_count": 1,
+          "fence": 1,
+          "state": "COMMITTED",
+          "version": 3
+        },
+        "events": [
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-diff-v1-20261229-exclusive_claim_and_fenced_completion/root/issue_refund/order-200",
+              "tool": "issue_refund"
+            },
+            "timestamp_unix": 10100.0,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "differential-policy-v1"
+            },
+            "timestamp_unix": 10100.0,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker": null
+          },
+          {
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 10130.0
+            },
+            "timestamp_unix": 10100.0,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker": "worker"
+          },
+          {
+            "fence": 1,
+            "from_state": "EXECUTING",
+            "payload": {
+              "error_class": null,
+              "error_detail": null,
+              "not_before": null,
+              "provider_ref": "provider-ref-200",
+              "settle_until": null
+            },
+            "timestamp_unix": 10100.0,
+            "to_state": "COMMITTED",
+            "type": "EXECUTION_COMMITTED",
+            "worker": "worker"
+          }
+        ],
+        "integrity": {
+          "ok": true,
+          "violations": []
+        }
+      },
+      "intent_idempotency_and_budget_atomicity": {
+        "argument_conflict_rejected": true,
+        "budget_overrun_rejected": true,
+        "duplicate_created": false,
+        "effect": {
+          "attempt_count": 0,
+          "fence": 0,
+          "state": "INTENDED",
+          "version": 0
+        },
+        "events": [
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-diff-v1-20261229-intent_idempotency_and_budget_atomicity/root/issue_refund/order-100",
+              "tool": "issue_refund"
+            },
+            "timestamp_unix": 10000.0,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 80.0,
+                  "budget_key": "refund-customer-100",
+                  "window_start": 9000.0
+                }
+              ]
+            },
+            "timestamp_unix": 10000.0,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "existing_args_fingerprint": "args-v1",
+              "incoming_args_fingerprint": "args-conflict"
+            },
+            "timestamp_unix": 10000.0,
+            "to_state": null,
+            "type": "ARGS_CONFLICT",
+            "worker": null
+          }
+        ],
+        "first_created": true,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "same_effect": true
+      },
+      "lease_expiry_and_reconciliation_recovery": {
+        "effect": {
+          "attempt_count": 2,
+          "fence": 4,
+          "state": "COMMITTED",
+          "version": 7
+        },
+        "events": [
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "contract_class": "IDEMPOTENT_KEYED",
+              "effect_key": "plugpull-diff-v1-20261229-lease_expiry_and_reconciliation_recovery/root/issue_refund/order-400",
+              "tool": "issue_refund"
+            },
+            "timestamp_unix": 10300.0,
+            "to_state": "INTENDED",
+            "type": "INTENT_RECORDED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "holds": [
+                {
+                  "amount": 15.0,
+                  "budget_key": "refund-customer-400",
+                  "window_start": 9000.0
+                }
+              ]
+            },
+            "timestamp_unix": 10300.0,
+            "to_state": null,
+            "type": "BUDGET_RESERVED",
+            "worker": null
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "reason": null,
+              "version": "differential-policy-v1"
+            },
+            "timestamp_unix": 10300.0,
+            "to_state": null,
+            "type": "POLICY_ALLOWED",
+            "worker": null
+          },
+          {
+            "fence": 1,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 1,
+              "lease_expires_at": 10302.0
+            },
+            "timestamp_unix": 10300.0,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker": "worker"
+          },
+          {
+            "fence": 2,
+            "from_state": "EXECUTING",
+            "payload": {
+              "previous_fence": 1,
+              "settle_until": 10313.0
+            },
+            "timestamp_unix": 10303.0,
+            "to_state": "UNKNOWN",
+            "type": "LEASE_EXPIRED",
+            "worker": "worker"
+          },
+          {
+            "fence": 1,
+            "from_state": null,
+            "payload": {
+              "current_fence": 2,
+              "current_state": "UNKNOWN"
+            },
+            "timestamp_unix": 10303.0,
+            "to_state": null,
+            "type": "STALE_COMPLETION_REJECTED",
+            "worker": null
+          },
+          {
+            "fence": 3,
+            "from_state": null,
+            "payload": {
+              "lease_expires_at": 10333.0
+            },
+            "timestamp_unix": 10303.0,
+            "to_state": null,
+            "type": "RECONCILE_CLAIMED",
+            "worker": "worker"
+          },
+          {
+            "fence": 3,
+            "from_state": "UNKNOWN",
+            "payload": {
+              "provider_ref": null,
+              "reason": "oracle-confirmed-absent"
+            },
+            "timestamp_unix": 10314.0,
+            "to_state": "INTENDED",
+            "type": "RECONCILE_NOT_EXECUTED",
+            "worker": "worker"
+          },
+          {
+            "fence": 4,
+            "from_state": "INTENDED",
+            "payload": {
+              "attempt_no": 2,
+              "lease_expires_at": 10344.0
+            },
+            "timestamp_unix": 10314.0,
+            "to_state": "EXECUTING",
+            "type": "EXECUTION_CLAIMED",
+            "worker": "worker"
+          },
+          {
+            "fence": 4,
+            "from_state": "EXECUTING",
+            "payload": {
+              "error_class": null,
+              "error_detail": null,
+              "not_before": null,
+              "provider_ref": "provider-ref-400",
+              "settle_until": null
+            },
+            "timestamp_unix": 10314.0,
+            "to_state": "COMMITTED",
+            "type": "EXECUTION_COMMITTED",
+            "worker": "worker"
+          },
+          {
+            "fence": null,
+            "from_state": null,
+            "payload": {
+              "hold_count": 1
+            },
+            "timestamp_unix": 10314.0,
+            "to_state": null,
+            "type": "BUDGET_CONSUMED",
+            "worker": null
+          }
+        ],
+        "expired_leases": 1,
+        "integrity": {
+          "ok": true,
+          "violations": []
+        },
+        "reconcile_fence": 3,
+        "retry_attempt_no": 2,
+        "retry_fence": 4,
+        "stale_completion_rejected": true
+      }
+    }
+  },
+  "comparison": {
+    "all_passed": true,
+    "failed": 0,
+    "passed": 4,
+    "scenario_count": 4,
+    "scenarios": [
+      {
+        "differences": [],
+        "scenario": "intent_idempotency_and_budget_atomicity",
+        "status": "PASS"
+      },
+      {
+        "differences": [],
+        "scenario": "exclusive_claim_and_fenced_completion",
+        "status": "PASS"
+      },
+      {
+        "differences": [],
+        "scenario": "committed_completion_and_budget_finalization",
+        "status": "PASS"
+      },
+      {
+        "differences": [],
+        "scenario": "lease_expiry_and_reconciliation_recovery",
+        "status": "PASS"
+      }
+    ]
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3"
+  },
+  "schema_version": 1,
+  "seed": 20261229,
+  "suite": "storage-differential-reliability-v1",
+  "timings_ms": {
+    "note": "timings are descriptive and are not part of the parity comparison",
+    "postgres_total": 3374.153,
+    "sqlite_total": 559.466
+  }
+}
