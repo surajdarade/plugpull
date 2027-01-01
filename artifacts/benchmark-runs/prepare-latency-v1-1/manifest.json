@@ -1,0 +1,64 @@
+{
+  "after_commit": "fb47949dcdcbbcf93aa94dfcfa22fdd1a412efc2",
+  "after_python": {
+    "executable": "C:\\Users\\SurajNarayanDarade\\Documents\\plugpull-b2-after\\.venv\\Scripts\\python.exe",
+    "python_implementation": "CPython",
+    "python_version": "3.14.3",
+    "sqlite_version": "3.50.4"
+  },
+  "before_commit": "54e0aa19026ee38a7181fd565e6282754f681669",
+  "before_python": {
+    "executable": "C:\\Users\\SurajNarayanDarade\\Documents\\plugpull-b2-before\\.venv\\Scripts\\python.exe",
+    "python_implementation": "CPython",
+    "python_version": "3.14.3",
+    "sqlite_version": "3.50.4"
+  },
+  "experiment_id": "sqlite-prepare-latency-v1-1",
+  "experiment_version": "1.1",
+  "host_environment": {
+    "antivirus_note": "REPLACE WITH ACTUAL ANTIVIRUS STATUS",
+    "background_load_note": "REPLACE WITH ACTUAL OBSERVED BACKGROUND LOAD",
+    "benchmark_output_drive": "C",
+    "captured_at": "2027-01-01T11:39:34.291Z",
+    "cpu": {
+      "Name": "Intel(R) Core(TM) Ultra 5 135H",
+      "NumberOfCores": 14,
+      "NumberOfLogicalProcessors": 18
+    },
+    "disk": {
+      "BusType": "NVMe",
+      "FriendlyName": "PC SN5000S WD 512GB",
+      "MediaType": null
+    },
+    "os": "Windows-11-10.0.26300-SP0",
+    "os_release": "11",
+    "os_version_build": "10.0.26300",
+    "os_visible_logical_processor_count": 18,
+    "power_plan": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)"
+  },
+  "preregistration_commit": "1c270811513cc7d0806541f72112947f28172911",
+  "protocol": {
+    "bootstrap_iterations": 20000,
+    "bootstrap_seed": 20270101,
+    "concurrent_measured": 2000,
+    "concurrent_operations_per_thread": 250,
+    "concurrent_threads": 8,
+    "concurrent_warmup": 200,
+    "interleaving_order": "before, after for each repeat index, repeated 30 times",
+    "progress_interval_seconds": 15,
+    "progress_reporting": "parent prints each worker start/completion; worker output remains captured",
+    "repeats_per_variant": 30,
+    "sequential_measured": 1800,
+    "sequential_operations": 2000,
+    "sequential_warmup_discarded": 200,
+    "sqlite_busy_timeout_ms": 5000,
+    "sqlite_journal_mode": "WAL",
+    "sqlite_max_attempts": 5,
+    "sqlite_settle_window_seconds": 30.0,
+    "sqlite_synchronous": "FULL",
+    "worker_isolation": "Windows CREATE_NEW_PROCESS_GROUP; parent terminates child on Ctrl+C",
+    "worker_timeout_seconds": 900
+  },
+  "run_command": ".\\benchmarks\\prepare_latency_v1_1.py --output-dir .\\artifacts\\benchmark-runs\\prepare-latency-v1-1 --before-root ..\\plugpull-b2-before --after-root ..\\plugpull-b2-after --before-python ..\\plugpull-b2-before\\.venv\\Scripts\\python.exe --after-python ..\\plugpull-b2-after\\.venv\\Scripts\\python.exe --antivirus-note \"REPLACE WITH ACTUAL ANTIVIRUS STATUS\" --background-load-note \"REPLACE WITH ACTUAL OBSERVED BACKGROUND LOAD\"",
+  "started_at": "2027-01-01T11:39:34.294Z"
+}

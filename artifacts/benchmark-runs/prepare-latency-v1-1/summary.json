@@ -1,0 +1,331 @@
+{
+  "after_commit": "fb47949dcdcbbcf93aa94dfcfa22fdd1a412efc2",
+  "after_python_probe": {
+    "executable": "C:\\Users\\SurajNarayanDarade\\Documents\\plugpull-b2-after\\.venv\\Scripts\\python.exe",
+    "python_implementation": "CPython",
+    "python_version": "3.14.3",
+    "sqlite_version": "3.50.4"
+  },
+  "attempted_reports": {
+    "after": 30,
+    "before": 30
+  },
+  "before_commit": "54e0aa19026ee38a7181fd565e6282754f681669",
+  "before_python_probe": {
+    "executable": "C:\\Users\\SurajNarayanDarade\\Documents\\plugpull-b2-before\\.venv\\Scripts\\python.exe",
+    "python_implementation": "CPython",
+    "python_version": "3.14.3",
+    "sqlite_version": "3.50.4"
+  },
+  "benchmark_completed": true,
+  "completed_at": "2027-01-01T12:56:58.025Z",
+  "environment_parity_passed": true,
+  "errors": [
+    "before repeat 8: exit=1, status=completed_with_failures",
+    "before repeat 9: exit=1, status=completed_with_failures",
+    "before repeat 12: exit=1, status=completed_with_failures",
+    "before repeat 19: exit=1, status=completed_with_failures",
+    "before repeat 25: exit=1, status=completed_with_failures",
+    "after repeat 28: exit=1, status=completed_with_failures"
+  ],
+  "experiment_id": "sqlite-prepare-latency-v1-1",
+  "experiment_version": "1.1",
+  "host_environment": {
+    "antivirus_note": "REPLACE WITH ACTUAL ANTIVIRUS STATUS",
+    "background_load_note": "REPLACE WITH ACTUAL OBSERVED BACKGROUND LOAD",
+    "benchmark_output_drive": "C",
+    "captured_at": "2027-01-01T11:39:34.291Z",
+    "cpu": {
+      "Name": "Intel(R) Core(TM) Ultra 5 135H",
+      "NumberOfCores": 14,
+      "NumberOfLogicalProcessors": 18
+    },
+    "disk": {
+      "BusType": "NVMe",
+      "FriendlyName": "PC SN5000S WD 512GB",
+      "MediaType": null
+    },
+    "os": "Windows-11-10.0.26300-SP0",
+    "os_release": "11",
+    "os_version_build": "10.0.26300",
+    "os_visible_logical_processor_count": 18,
+    "power_plan": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)"
+  },
+  "interpretation_rule": "A before/after p50 ratio greater than 1 means the after commit is faster. Treat the difference as inconclusive when the paired bootstrap 95% CI includes 1.0.",
+  "operator_interrupted": false,
+  "p50_ratios_before_over_after": {
+    "concurrent": {
+      "bootstrap_iterations": 20000,
+      "bootstrap_seed": 20270101,
+      "ci_95_percentile": {
+        "lower": 2.2776344027600444,
+        "upper": 3.5395470034074967
+      },
+      "interpretation": "after faster; paired bootstrap 95% CI excludes 1.0",
+      "p50_ratio_before_over_after": 3.076406417375672,
+      "valid_paired_repeats": 24
+    },
+    "sequential": {
+      "bootstrap_iterations": 20000,
+      "bootstrap_seed": 20270101,
+      "ci_95_percentile": {
+        "lower": 2.387972855306622,
+        "upper": 3.136357070908642
+      },
+      "interpretation": "after faster; paired bootstrap 95% CI excludes 1.0",
+      "p50_ratio_before_over_after": 2.90868847855731,
+      "valid_paired_repeats": 24
+    }
+  },
+  "preregistration_commit": "1c270811513cc7d0806541f72112947f28172911",
+  "protocol": {
+    "bootstrap_iterations": 20000,
+    "bootstrap_seed": 20270101,
+    "concurrent_measured": 2000,
+    "concurrent_operations_per_thread": 250,
+    "concurrent_threads": 8,
+    "concurrent_warmup": 200,
+    "interleaving_order": "before, after for each repeat index, repeated 30 times",
+    "progress_interval_seconds": 15,
+    "progress_reporting": "parent prints each worker start/completion; worker output remains captured",
+    "repeats_per_variant": 30,
+    "sequential_measured": 1800,
+    "sequential_operations": 2000,
+    "sequential_warmup_discarded": 200,
+    "sqlite_busy_timeout_ms": 5000,
+    "sqlite_journal_mode": "WAL",
+    "sqlite_max_attempts": 5,
+    "sqlite_settle_window_seconds": 30.0,
+    "sqlite_synchronous": "FULL",
+    "worker_isolation": "Windows CREATE_NEW_PROCESS_GROUP; parent terminates child on Ctrl+C",
+    "worker_timeout_seconds": 900
+  },
+  "protocol_valid": false,
+  "python_versions_observed": [
+    "3.14.3"
+  ],
+  "run_command": ".\\benchmarks\\prepare_latency_v1_1.py --output-dir .\\artifacts\\benchmark-runs\\prepare-latency-v1-1 --before-root ..\\plugpull-b2-before --after-root ..\\plugpull-b2-after --before-python ..\\plugpull-b2-before\\.venv\\Scripts\\python.exe --after-python ..\\plugpull-b2-after\\.venv\\Scripts\\python.exe --antivirus-note \"REPLACE WITH ACTUAL ANTIVIRUS STATUS\" --background-load-note \"REPLACE WITH ACTUAL OBSERVED BACKGROUND LOAD\"",
+  "schema_hashes_observed": [
+    "9e40f4b7ca0a07f028e5a016613c460784797483126777d4dedd4e08e7240ba5"
+  ],
+  "sqlite_versions_observed": [
+    "3.50.4"
+  ],
+  "started_at": "2027-01-01T11:39:34.294Z",
+  "variants": {
+    "after": {
+      "concurrent": {
+        "configured_repeats": 30,
+        "metrics_median_min_max": {
+          "max_ms": {
+            "maximum_across_repeats": 4547.5808,
+            "median_of_repeats": 3652.7604,
+            "minimum_across_repeats": 2317.6607
+          },
+          "mean_ms": {
+            "maximum_across_repeats": 48.92911375,
+            "median_of_repeats": 29.637644899999998,
+            "minimum_across_repeats": 14.868095299999998
+          },
+          "p50_ms": {
+            "maximum_across_repeats": 7.2089,
+            "median_of_repeats": 4.1096,
+            "minimum_across_repeats": 1.9305500000000002
+          },
+          "p95_ms": {
+            "maximum_across_repeats": 150.1622,
+            "median_of_repeats": 64.2259,
+            "minimum_across_repeats": 25.6207
+          },
+          "p99_ms": {
+            "maximum_across_repeats": 1221.8889,
+            "median_of_repeats": 652.6579,
+            "minimum_across_repeats": 143.3887
+          },
+          "throughput_ops_per_second": {
+            "maximum_across_repeats": 392.45147837845485,
+            "median_of_repeats": 206.40761052931455,
+            "minimum_across_repeats": 119.56551779966782
+          }
+        },
+        "valid_repeats": 29
+      },
+      "sequential": {
+        "configured_repeats": 30,
+        "metrics_median_min_max": {
+          "max_ms": {
+            "maximum_across_repeats": 265.8134,
+            "median_of_repeats": 75.1502,
+            "minimum_across_repeats": 41.3083
+          },
+          "mean_ms": {
+            "maximum_across_repeats": 21.957853999999998,
+            "median_of_repeats": 14.952271722222223,
+            "minimum_across_repeats": 8.154324055555556
+          },
+          "p50_ms": {
+            "maximum_across_repeats": 20.84185,
+            "median_of_repeats": 13.641449999999999,
+            "minimum_across_repeats": 7.2834
+          },
+          "p95_ms": {
+            "maximum_across_repeats": 35.9508,
+            "median_of_repeats": 23.5127,
+            "minimum_across_repeats": 11.4903
+          },
+          "p99_ms": {
+            "maximum_across_repeats": 61.3985,
+            "median_of_repeats": 29.8462,
+            "minimum_across_repeats": 14.9977
+          },
+          "throughput_ops_per_second": {
+            "maximum_across_repeats": 122.47490011304366,
+            "median_of_repeats": 66.79635996353542,
+            "minimum_across_repeats": 45.48939228186081
+          }
+        },
+        "valid_repeats": 29
+      }
+    },
+    "before": {
+      "concurrent": {
+        "configured_repeats": 30,
+        "metrics_median_min_max": {
+          "max_ms": {
+            "maximum_across_repeats": 5523.2616,
+            "median_of_repeats": 4297.6377,
+            "minimum_across_repeats": 2817.2465
+          },
+          "mean_ms": {
+            "maximum_across_repeats": 114.4186253,
+            "median_of_repeats": 73.58303315,
+            "minimum_across_repeats": 43.64755
+          },
+          "p50_ms": {
+            "maximum_across_repeats": 37.27935,
+            "median_of_repeats": 12.5763,
+            "minimum_across_repeats": 6.3198
+          },
+          "p95_ms": {
+            "maximum_across_repeats": 475.8022,
+            "median_of_repeats": 213.2207,
+            "minimum_across_repeats": 91.6881
+          },
+          "p99_ms": {
+            "maximum_across_repeats": 1893.7714,
+            "median_of_repeats": 1330.1994,
+            "minimum_across_repeats": 902.8647
+          },
+          "throughput_ops_per_second": {
+            "maximum_across_repeats": 152.94607677291978,
+            "median_of_repeats": 92.85024859354158,
+            "minimum_across_repeats": 59.8176605768759
+          }
+        },
+        "valid_repeats": 25
+      },
+      "sequential": {
+        "configured_repeats": 30,
+        "metrics_median_min_max": {
+          "max_ms": {
+            "maximum_across_repeats": 304.9866,
+            "median_of_repeats": 161.8705,
+            "minimum_across_repeats": 83.4288
+          },
+          "mean_ms": {
+            "maximum_across_repeats": 55.96207388888889,
+            "median_of_repeats": 40.834689999999995,
+            "minimum_across_repeats": 25.360000777777778
+          },
+          "p50_ms": {
+            "maximum_across_repeats": 54.417,
+            "median_of_repeats": 39.83685,
+            "minimum_across_repeats": 24.79465
+          },
+          "p95_ms": {
+            "maximum_across_repeats": 81.9906,
+            "median_of_repeats": 59.7162,
+            "minimum_across_repeats": 33.3945
+          },
+          "p99_ms": {
+            "maximum_across_repeats": 125.3459,
+            "median_of_repeats": 75.3059,
+            "minimum_across_repeats": 41.5443
+          },
+          "throughput_ops_per_second": {
+            "maximum_across_repeats": 39.41443316734011,
+            "median_of_repeats": 24.47863579191928,
+            "minimum_across_repeats": 17.861680698635983
+          }
+        },
+        "valid_repeats": 25
+      }
+    }
+  },
+  "worker_reports": {
+    "after": [
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed_with_failures",
+      "completed",
+      "completed"
+    ],
+    "before": [
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed_with_failures",
+      "completed_with_failures",
+      "completed",
+      "completed",
+      "completed_with_failures",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed_with_failures",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed_with_failures",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed"
+    ]
+  }
+}

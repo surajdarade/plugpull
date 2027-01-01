@@ -1,0 +1,21 @@
+{
+  "antivirus_note": "REPLACE WITH ACTUAL ANTIVIRUS STATUS",
+  "background_load_note": "REPLACE WITH ACTUAL OBSERVED BACKGROUND LOAD",
+  "benchmark_output_drive": "C",
+  "captured_at": "2027-01-01T11:39:34.291Z",
+  "cpu": {
+    "Name": "Intel(R) Core(TM) Ultra 5 135H",
+    "NumberOfCores": 14,
+    "NumberOfLogicalProcessors": 18
+  },
+  "disk": {
+    "BusType": "NVMe",
+    "FriendlyName": "PC SN5000S WD 512GB",
+    "MediaType": null
+  },
+  "os": "Windows-11-10.0.26300-SP0",
+  "os_release": "11",
+  "os_version_build": "10.0.26300",
+  "os_visible_logical_processor_count": 18,
+  "power_plan": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)"
+}
