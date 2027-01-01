@@ -282,3 +282,18 @@ def test_concurrent_policy_decisions_are_first_wins(storage_and_clock) -> None:
         else EffectState.DENIED
     )
     assert stored_effect.state is expected_state
+
+
+def test_get_effect_returns_latest_durable_state(storage_and_clock) -> None:
+    storage, _ = storage_and_clock
+    effect = create_allowed(storage)
+    current = storage.get_effect(effect.effect_id)
+    assert current.effect_id == effect.effect_id
+    assert current.state is EffectState.INTENDED
+    assert current.version == effect.version + 1
+
+    claim = storage.claim_execution(effect.effect_id, "worker", ttl=10)
+    assert isinstance(claim, Claim)
+    updated = storage.get_effect(effect.effect_id)
+    assert updated.state is EffectState.EXECUTING
+    assert updated.fence == claim.fence

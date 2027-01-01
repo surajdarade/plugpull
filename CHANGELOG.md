@@ -153,6 +153,17 @@
 
 # Changelog
 
+## Unreleased — Production Hardening and Release Readiness
+
+- Added fenced lease heartbeat renewal to managed provider execution, including fail-closed ambiguity when lease ownership cannot be confirmed before persisting an outcome.
+- Added an optional provider request-timeout contract through `ToolExecutionContext`; provider callbacks must apply the value to their SDK/client because Python cannot safely terminate an arbitrary running thread.
+- Hardened LangGraph and OpenAI Agents async cancellation so cancellation is deferred until the synchronous durable execution worker finishes; added repeated-cancellation and ambiguous-provider-failure regressions.
+- Made SQLite shutdown retryable after writer-drain timeouts and serialized concurrent close attempts; preserve primary transaction errors if rollback also fails.
+- Added verified SQLite online backup publication and SQLite/PostgreSQL health checks; backup validation includes SQLite integrity and PlugPull schema/backend metadata.
+- Restricted PostgreSQL custom-schema creation to explicit initialization and added best-effort rollback after failed commit acknowledgement without masking the original error.
+- Tightened Effect Oracle admin-token handling and redacted additional credential-bearing request headers.
+- Added production operations/recovery guidance, a local release-verification script, Python-version CI, live PostgreSQL conformance CI, packaging checks, dependency vulnerability auditing, and Dependabot update configuration.
+
 ## Unreleased — MCP Integration v1
 
 - Added an optional MCP Python SDK v2 server adapter that exposes PlugPull-managed side-effecting tools as MCP tools.

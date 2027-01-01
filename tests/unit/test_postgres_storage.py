@@ -56,3 +56,168 @@ def test_postgres_storage_rejects_invalid_numeric_configuration(
 ) -> None:
     with pytest.raises(ValueError, match=field):
         PostgresStorage("postgresql://localhost/plugpull", **kwargs)
+
+
+def _install_fake_psycopg(monkeypatch, raw_connection) -> None:
+    import sys
+    from types import ModuleType
+
+    psycopg_module = ModuleType("psycopg")
+    psycopg_module.__path__ = []  # type: ignore[attr-defined]
+    psycopg_module.connect = lambda *args, **kwargs: raw_connection  # type: ignore[attr-defined]
+    rows_module = ModuleType("psycopg.rows")
+    rows_module.dict_row = object()  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "psycopg", psycopg_module)
+    monkeypatch.setitem(sys.modules, "psycopg.rows", rows_module)
+
+
+def test_custom_schema_is_created_only_during_explicit_bootstrap(monkeypatch) -> None:
+    class FakeRawConnection:
+        def __init__(self) -> None:
+            self.statements: list[str] = []
+            self.closed = False
+
+        def execute(self, statement, parameters=()):
+            self.statements.append(statement)
+            return None
+
+        def close(self) -> None:
+            self.closed = True
+
+    raw = FakeRawConnection()
+    _install_fake_psycopg(monkeypatch, raw)
+    storage = PostgresStorage("postgresql://localhost/plugpull", schema="tenant_data")
+
+    with storage.connection():
+        pass
+    assert 'CREATE SCHEMA IF NOT EXISTS "tenant_data"' not in raw.statements
+    assert 'SET search_path TO "tenant_data"' in raw.statements
+
+    raw.statements.clear()
+    with storage.connection(ensure_schema=True):
+        pass
+    assert raw.statements[0] == 'CREATE SCHEMA IF NOT EXISTS "tenant_data"'
+    assert raw.statements[1] == 'SET search_path TO "tenant_data"'
+
+    storage.close()
+
+
+def test_postgres_commit_failure_attempts_rollback_without_masking_original_error(
+    monkeypatch,
+) -> None:
+    class FakeRawConnection:
+        def __init__(self) -> None:
+            self.statements: list[str] = []
+            self.closed = False
+
+        def execute(self, statement, parameters=()):
+            self.statements.append(statement)
+            if statement == "COMMIT":
+                raise OSError("commit acknowledgement lost")
+            return None
+
+        def close(self) -> None:
+            self.closed = True
+
+    raw = FakeRawConnection()
+    _install_fake_psycopg(monkeypatch, raw)
+    storage = PostgresStorage("postgresql://localhost/plugpull")
+
+    with pytest.raises(OSError, match="commit acknowledgement lost"), storage.transaction():
+        pass
+
+    assert "BEGIN ISOLATION LEVEL READ COMMITTED" in raw.statements
+    assert "COMMIT" in raw.statements
+    assert "ROLLBACK" in raw.statements
+    assert raw.closed is True
+    storage.close()
+
+
+def test_postgres_health_check_reports_schema_without_connection_credentials(monkeypatch) -> None:
+    class FakeCursor:
+        def __init__(self, row) -> None:
+            self.row = row
+
+        def fetchone(self):
+            return self.row
+
+    class FakeRawConnection:
+        def execute(self, statement, parameters=()):
+            if statement.startswith("SET search_path TO "):
+                return FakeCursor(None)
+            if statement == "SELECT 1":
+                return FakeCursor({"one": 1})
+            if "schema_version" in statement:
+                return FakeCursor({"value": "1"})
+            if "key = 'backend'" in statement:
+                return FakeCursor({"value": "postgres"})
+            if "current_database()" in statement:
+                return FakeCursor(
+                    {
+                        "database_name": "plugpull_test",
+                        "schema_name": "tenant_data",
+                        "server_version": "16.2",
+                    }
+                )
+            raise AssertionError(f"unexpected SQL: {statement}")
+
+        def close(self) -> None:
+            return None
+
+    raw = FakeRawConnection()
+    _install_fake_psycopg(monkeypatch, raw)
+    storage = PostgresStorage(
+        "postgresql://user:do-not-leak@localhost/plugpull_test",
+        schema="tenant_data",
+    )
+
+    health = storage.health_check()
+
+    assert health == {
+        "status": "ok",
+        "backend": "postgres",
+        "schema_version": "1",
+        "database": "plugpull_test",
+        "schema": "tenant_data",
+        "server_version": "16.2",
+    }
+    assert "dsn" not in health
+    assert all("do-not-leak" not in value for value in health.values())
+    storage.close()
+
+
+def test_postgres_connection_requires_boolean_ensure_schema(monkeypatch) -> None:
+    class FakeRawConnection:
+        def close(self) -> None:
+            return None
+
+    _install_fake_psycopg(monkeypatch, FakeRawConnection())
+    storage = PostgresStorage("postgresql://localhost/plugpull", schema="tenant_data")
+    with (
+        pytest.raises(TypeError, match="ensure_schema must be a bool"),
+        storage.connection(ensure_schema=1),
+    ):  # type: ignore[arg-type]
+        pass
+    storage.close()
+
+
+def test_public_schema_is_explicitly_pinned_in_search_path(monkeypatch) -> None:
+    class FakeRawConnection:
+        def __init__(self) -> None:
+            self.statements: list[str] = []
+
+        def execute(self, statement, parameters=()):
+            self.statements.append(statement)
+            return None
+
+        def close(self) -> None:
+            return None
+
+    raw = FakeRawConnection()
+    _install_fake_psycopg(monkeypatch, raw)
+    storage = PostgresStorage("postgresql://localhost/plugpull")
+    with storage.connection():
+        pass
+
+    assert raw.statements == ['SET search_path TO "public"']
+    storage.close()

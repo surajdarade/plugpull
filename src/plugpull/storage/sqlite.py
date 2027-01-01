@@ -8,11 +8,13 @@ state-changing operation appends its event in the same transaction.
 from __future__ import annotations
 
 import math
+import os
 import sqlite3
+import tempfile
 import threading
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any, Literal, Protocol, cast
 
@@ -242,6 +244,7 @@ class SQLiteStorage(RelationalStorage):
         )
         self._thread_connections = threading.local()
         self._lifecycle_lock = threading.Lock()
+        self._close_lock = threading.Lock()
         self._connection_registry_lock = threading.Lock()
         self._managed_connections: list[sqlite3.Connection] = []
         self._writer_gate = (
@@ -251,6 +254,7 @@ class SQLiteStorage(RelationalStorage):
         )
         self._diagnostics_lock = threading.Lock()
         self._closed = False
+        self._closing = False
         self._active_connection_contexts = 0
         self._active_transaction_contexts = 0
         self._diagnostic_counters: dict[str, int] = {
@@ -352,8 +356,8 @@ class SQLiteStorage(RelationalStorage):
         persistent = self.connection_mode == "thread_local"
         connection: sqlite3.Connection
         with self._lifecycle_lock:
-            if self._closed:
-                raise RuntimeError("SQLiteStorage is closed")
+            if self._closed or self._closing:
+                raise RuntimeError("SQLiteStorage is closed or closing")
             if persistent:
                 cached = getattr(self._thread_connections, "connection", None)
                 if cached is None:
@@ -383,24 +387,183 @@ class SQLiteStorage(RelationalStorage):
                 connection.close()
 
     def close(self) -> None:
-        """Stop new work and release all managed SQLite connections."""
+        """Stop admission, drain the writer, and release managed connections.
 
-        with self._lifecycle_lock:
-            if self._closed:
-                return
-            if self._active_connection_contexts or self._active_transaction_contexts:
-                raise RuntimeError(
-                    "Cannot close SQLiteStorage while connection or transaction contexts are active"
-                )
-            self._closed = True
-            with self._connection_registry_lock:
-                connections = list(self._managed_connections)
-                self._managed_connections.clear()
+        A drain timeout leaves the instance in a closing state. Calling ``close``
+        again retries the drain instead of incorrectly treating the backend as
+        fully closed and leaking its writer thread. Concurrent close attempts are
+        serialized so only one caller owns the shutdown sequence.
+        """
 
-        if self._writer_queue is not None:
-            self._writer_queue.close(self.writer_queue_admission_timeout_seconds)
-        for connection in connections:
-            connection.close()
+        with self._close_lock:
+            with self._lifecycle_lock:
+                if self._closed:
+                    return
+                if self._active_connection_contexts or self._active_transaction_contexts:
+                    raise RuntimeError(
+                        "Cannot close SQLiteStorage while connection or transaction "
+                        "contexts are active"
+                    )
+                self._closing = True
+                with self._connection_registry_lock:
+                    connections = list(self._managed_connections)
+
+            # Do not mark the backend fully closed until the writer has drained
+            # successfully. SQLiteWriterQueue.close() is intentionally retryable
+            # after a timeout.
+            if self._writer_queue is not None:
+                self._writer_queue.close(self.writer_queue_admission_timeout_seconds)
+            for connection in connections:
+                connection.close()
+
+            with self._lifecycle_lock:
+                with self._connection_registry_lock:
+                    self._managed_connections.clear()
+                self._closed = True
+                self._closing = False
+
+    def backup_to(
+        self,
+        destination: str | Path,
+        *,
+        overwrite: bool = False,
+        pages: int = 256,
+        sleep_seconds: float = 0.05,
+    ) -> dict[str, str | int]:
+        """Create and verify an online SQLite backup, then atomically publish it.
+
+        The backup is built in the destination directory and is not exposed at
+        its final path until SQLite's integrity check and PlugPull schema checks
+        pass. Existing backups are preserved unless ``overwrite=True``.
+        """
+
+        if not isinstance(destination, (str, Path)) or not str(destination).strip():
+            raise ValueError("destination must be a non-empty path")
+        if not isinstance(overwrite, bool):
+            raise TypeError("overwrite must be a bool")
+        if isinstance(pages, bool) or not isinstance(pages, int) or pages < 1:
+            raise ValueError("pages must be a positive integer")
+        if (
+            isinstance(sleep_seconds, bool)
+            or not isinstance(sleep_seconds, (int, float))
+            or not math.isfinite(sleep_seconds)
+            or sleep_seconds < 0
+        ):
+            raise ValueError("sleep_seconds must be finite and non-negative")
+
+        target = Path(destination).expanduser().resolve()
+        source_path = Path(self.database).expanduser().resolve()
+        if target == source_path:
+            raise ValueError("backup destination must differ from the source database")
+        if target.exists() and not overwrite:
+            raise FileExistsError(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+
+        descriptor, temporary_name = tempfile.mkstemp(
+            prefix=f".{target.name}.", suffix=".backup.tmp", dir=target.parent
+        )
+        os.close(descriptor)
+        temporary = Path(temporary_name)
+        try:
+            with self.connection() as source:
+                if source.in_transaction:
+                    raise RuntimeError("SQLite backup cannot run inside an active transaction")
+                snapshot = sqlite3.connect(str(temporary), isolation_level=None)
+                try:
+                    source.backup(
+                        snapshot,
+                        pages=pages,
+                        sleep=float(sleep_seconds),
+                    )
+                finally:
+                    snapshot.close()
+
+            verification = sqlite3.connect(f"{temporary.resolve().as_uri()}?mode=ro", uri=True)
+            try:
+                integrity_rows = verification.execute("PRAGMA integrity_check").fetchall()
+                if integrity_rows != [("ok",)]:
+                    raise RuntimeError(f"SQLite backup integrity check failed: {integrity_rows!r}")
+                metadata = dict(verification.execute("SELECT key, value FROM pp_meta").fetchall())
+                if metadata.get("schema_version") != SCHEMA_VERSION:
+                    raise SchemaVersionError(
+                        "SQLite backup has an unsupported schema version: "
+                        f"{metadata.get('schema_version')!r}"
+                    )
+                if metadata.get("backend") != "sqlite":
+                    raise SchemaVersionError(
+                        f"SQLite backup backend marker is invalid: {metadata.get('backend')!r}"
+                    )
+            finally:
+                verification.close()
+
+            with temporary.open("rb+") as backup_file:
+                os.fsync(backup_file.fileno())
+
+            if overwrite:
+                os.replace(temporary, target)
+            else:
+                # A hard-link publish is atomic and will not overwrite a backup
+                # created by another process after the initial existence check.
+                os.link(temporary, target)
+                temporary.unlink()
+            try:
+                parent_descriptor = os.open(target.parent, os.O_RDONLY)
+            except OSError:
+                # Directory fsync is not supported on every platform/filesystem.
+                pass
+            else:
+                try:
+                    os.fsync(parent_descriptor)
+                finally:
+                    os.close(parent_descriptor)
+
+            return {
+                "path": str(target),
+                "size_bytes": target.stat().st_size,
+                "integrity": "ok",
+            }
+        finally:
+            if temporary.exists():
+                temporary.unlink()
+
+    def health_check(self) -> dict[str, str | int]:
+        """Check database connectivity, schema identity, and SQLite durability settings."""
+
+        with self.connection() as connection:
+            connection.execute("SELECT 1").fetchone()
+            row = connection.execute(
+                "SELECT value FROM pp_meta WHERE key = 'schema_version'"
+            ).fetchone()
+            backend = connection.execute(
+                "SELECT value FROM pp_meta WHERE key = 'backend'"
+            ).fetchone()
+        if row is None or str(row[0]) != SCHEMA_VERSION:
+            found = None if row is None else str(row[0])
+            raise SchemaVersionError(
+                f"Unsupported SQLite schema version: {found!r}; expected {SCHEMA_VERSION!r}"
+            )
+        if backend is None or str(backend[0]) != "sqlite":
+            found_backend = None if backend is None else str(backend[0])
+            raise SchemaVersionError(
+                f"Storage schema backend mismatch: found {found_backend!r}; expected 'sqlite'"
+            )
+        durability = self.pragma_snapshot()
+        if durability["journal_mode"] != "wal":
+            raise RuntimeError(
+                f"SQLite journal mode must be WAL, found {durability['journal_mode']!r}"
+            )
+        if int(durability["synchronous"]) != 2:
+            raise RuntimeError(
+                f"SQLite synchronous mode must be FULL (2), found {durability['synchronous']!r}"
+            )
+        return {
+            "status": "ok",
+            "backend": "sqlite",
+            "schema_version": str(row[0]),
+            "journal_mode": str(durability["journal_mode"]),
+            "synchronous": int(durability["synchronous"]),
+            "busy_timeout_ms": int(durability["busy_timeout_ms"]),
+        }
 
     def pragma_snapshot(self) -> dict[str, int | str]:
         """Return the connection's effective durability and WAL configuration."""
@@ -578,7 +741,8 @@ class SQLiteStorage(RelationalStorage):
                 if "locked" in message or "busy" in message:
                     self._increment_counter("sqlite_busy_errors")
             if queued_connection.in_transaction:
-                queued_connection.rollback()
+                with suppress(Exception):
+                    queued_connection.rollback()
             self._increment_counter("transactions_rolled_back")
             raise
         else:
@@ -591,7 +755,8 @@ class SQLiteStorage(RelationalStorage):
                     if "locked" in message or "busy" in message:
                         self._increment_counter("sqlite_busy_errors")
                 if queued_connection.in_transaction:
-                    queued_connection.rollback()
+                    with suppress(Exception):
+                        queued_connection.rollback()
                 self._increment_counter("transactions_rolled_back")
                 raise
             self._record_sample("commit_latency_ms", (time.perf_counter() - commit_started) * 1_000)
@@ -614,8 +779,8 @@ class SQLiteStorage(RelationalStorage):
 
         transaction_started = time.perf_counter()
         with self._lifecycle_lock:
-            if self._closed:
-                raise RuntimeError("SQLiteStorage is closed")
+            if self._closed or self._closing:
+                raise RuntimeError("SQLiteStorage is closed or closing")
             self._active_transaction_contexts += 1
         self._increment_counter("transactions_attempted")
         try:
@@ -650,17 +815,23 @@ class SQLiteStorage(RelationalStorage):
                         if "locked" in message or "busy" in message:
                             self._increment_counter("sqlite_busy_errors")
                     if connection.in_transaction:
-                        connection.rollback()
+                        with suppress(Exception):
+                            connection.rollback()
                     self._increment_counter("transactions_rolled_back")
                     raise
                 else:
                     commit_started = time.perf_counter()
                     try:
                         connection.commit()
-                    except sqlite3.OperationalError as exc:
-                        message = str(exc).lower()
-                        if "locked" in message or "busy" in message:
-                            self._increment_counter("sqlite_busy_errors")
+                    except BaseException as exc:
+                        if isinstance(exc, sqlite3.OperationalError):
+                            message = str(exc).lower()
+                            if "locked" in message or "busy" in message:
+                                self._increment_counter("sqlite_busy_errors")
+                        if connection.in_transaction:
+                            with suppress(Exception):
+                                connection.rollback()
+                        self._increment_counter("transactions_rolled_back")
                         raise
                     self._record_sample(
                         "commit_latency_ms", (time.perf_counter() - commit_started) * 1_000

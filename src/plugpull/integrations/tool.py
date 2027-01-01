@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, cast
@@ -47,6 +49,7 @@ class ToolExecutionContext:
     contract_class: ContractClass
     fence: int
     attempt_no: int
+    request_timeout_seconds: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +66,10 @@ class ToolExecutionResult:
     value: JSONValue | None = None
     context: ToolExecutionContext | None = None
     reason: str | None = None
+
+
+class _LeaseLostError(RuntimeError):
+    """Raised when a provider call outlives or loses its execution lease."""
 
 
 class ToolInvocationError(RuntimeError):
@@ -85,8 +92,12 @@ class ManagedTool:
 
     This is a synchronous, framework-neutral integration primitive. A framework
     adapter owns argument conversion and result formatting; this class owns
-    stable effect identity, intent persistence, execution claims, completion,
-    and conservative handling of ambiguous provider outcomes.
+    stable effect identity, intent persistence, execution claims, lease heartbeats,
+    completion, and conservative handling of ambiguous provider outcomes.
+
+    ``request_timeout_seconds`` is passed to the provider callback through its
+    execution context. The callback must apply it to its provider SDK/client;
+    PlugPull cannot safely terminate an arbitrary running Python thread.
     """
 
     def __init__(
@@ -103,12 +114,39 @@ class ManagedTool:
         arguments_redactor: ArgumentsRedactor | None = None,
         result_redactor: ResultRedactor | None = None,
         provider_reference: ProviderReference | None = None,
+        lease_heartbeat_interval_seconds: float | None = None,
+        request_timeout_seconds: float | None = None,
     ) -> None:
         self._require_text(name, "name")
         self._require_text(version, "version")
         self._require_text(scope_path, "scope_path")
         if contract_class is ContractClass.READ_ONLY:
             raise ValueError("ManagedTool is for side-effecting tools, not READ_ONLY tools")
+        if lease_heartbeat_interval_seconds is None:
+            lease_heartbeat_interval_seconds = min(runtime.lease_ttl / 3.0, 5.0)
+        if (
+            isinstance(lease_heartbeat_interval_seconds, bool)
+            or not isinstance(lease_heartbeat_interval_seconds, (int, float))
+            or not math.isfinite(lease_heartbeat_interval_seconds)
+            or lease_heartbeat_interval_seconds <= 0
+            or lease_heartbeat_interval_seconds >= runtime.lease_ttl
+        ):
+            raise ValueError(
+                "lease_heartbeat_interval_seconds must be finite, positive, and less than lease_ttl"
+            )
+        if request_timeout_seconds is not None:
+            if (
+                isinstance(request_timeout_seconds, bool)
+                or not isinstance(request_timeout_seconds, (int, float))
+                or not math.isfinite(request_timeout_seconds)
+                or request_timeout_seconds <= 0
+            ):
+                raise ValueError("request_timeout_seconds must be finite and positive")
+            if request_timeout_seconds >= runtime.lease_ttl * 0.9:
+                raise ValueError(
+                    "request_timeout_seconds must be less than 90% of lease_ttl "
+                    "to leave time for durable completion"
+                )
         if contract_class is ContractClass.LOOKUP_RECONCILABLE and provider_lookup is None:
             raise ValueError("LOOKUP_RECONCILABLE tools require provider_lookup")
         self.runtime = runtime
@@ -122,6 +160,10 @@ class ManagedTool:
         self.arguments_redactor = arguments_redactor
         self.result_redactor = result_redactor
         self.provider_reference = provider_reference
+        self.lease_heartbeat_interval_seconds = float(lease_heartbeat_interval_seconds)
+        self.request_timeout_seconds = (
+            None if request_timeout_seconds is None else float(request_timeout_seconds)
+        )
 
     def execute(
         self,
@@ -194,10 +236,11 @@ class ManagedTool:
             contract_class=self.contract_class,
             fence=claim.fence,
             attempt_no=claim.attempt_no,
+            request_timeout_seconds=self.request_timeout_seconds,
         )
 
         try:
-            value = self.provider_call(normalized_arguments, context)
+            value = self._provider_call_with_lease_heartbeat(normalized_arguments, context)
             # Validate before marking the durable effect COMMITTED. If a provider
             # has committed but returned a non-JSON value, classify it as ambiguous.
             self._canonical_json(value)
@@ -234,18 +277,91 @@ class ManagedTool:
             context=context,
         )
 
+    def _provider_call_with_lease_heartbeat(
+        self,
+        arguments: Mapping[str, JSONValue],
+        context: ToolExecutionContext,
+    ) -> JSONValue:
+        """Keep the execution lease alive while the provider callback is running.
+
+        A failed renewal is treated as an ambiguous provider outcome: the
+        external call may have taken effect, but this worker can no longer
+        safely claim ownership of its result.
+        """
+
+        stop = threading.Event()
+        lease_lost = threading.Event()
+        heartbeat_attempted = threading.Event()
+        interval = self.lease_heartbeat_interval_seconds
+
+        def heartbeat() -> None:
+            while not stop.wait(interval):
+                heartbeat_attempted.set()
+                try:
+                    renewed = self.runtime.renew_lease(context.effect_id, context.fence)
+                except Exception:
+                    # A transient storage error is retried at the next interval.
+                    # The final synchronous renewal below decides whether the
+                    # result can still be committed under this fence.
+                    continue
+                if not renewed:
+                    lease_lost.set()
+                    return
+
+        thread = threading.Thread(
+            target=heartbeat,
+            name=f"plugpull-lease-{context.effect_id[:8]}",
+            daemon=True,
+        )
+        thread.start()
+        provider_error: Exception | None = None
+        value: JSONValue | None = None
+        try:
+            try:
+                value = self.provider_call(arguments, context)
+            except Exception as exc:
+                provider_error = exc
+        finally:
+            stop.set()
+            thread.join()
+
+        if lease_lost.is_set():
+            raise _LeaseLostError(
+                "Execution lease was lost while the provider call was running; "
+                "the provider outcome must be reconciled."
+            ) from provider_error
+
+        if heartbeat_attempted.is_set():
+            try:
+                lease_confirmed = self.runtime.renew_lease(context.effect_id, context.fence)
+            except Exception as exc:
+                raise _LeaseLostError(
+                    "Could not confirm the execution lease before persisting the provider outcome."
+                ) from exc
+            if not lease_confirmed:
+                raise _LeaseLostError(
+                    "Execution lease expired before the provider outcome could be persisted."
+                ) from provider_error
+
+        if provider_error is not None:
+            raise provider_error
+        return value
+
     def _record_provider_failure(
         self,
         prepared: EffectRecord,
         context: ToolExecutionContext,
         error: Exception,
     ) -> ToolInvocationError:
-        try:
-            failure_kind = self.failure_classifier(error)
-        except Exception:
-            # A broken classifier must never convert an ambiguous provider call
-            # into a definite no-effect outcome.
+        if isinstance(error, _LeaseLostError):
             failure_kind = OutcomeKind.AMBIGUOUS
+        else:
+            try:
+                failure_kind = self.failure_classifier(error)
+            except Exception:
+                # A broken classifier must never convert an ambiguous provider call
+                # into a definite no-effect outcome.
+                failure_kind = OutcomeKind.AMBIGUOUS
         if failure_kind not in {OutcomeKind.AMBIGUOUS, OutcomeKind.FAILED, OutcomeKind.RETRY}:
             failure_kind = OutcomeKind.AMBIGUOUS
 
@@ -259,8 +375,17 @@ class ManagedTool:
             ),
         )
         if isinstance(completed, ClaimDenial):
-            durable_effect = prepared
-            reconciliation_note = f"; completion rejected: {completed.reason}"
+            try:
+                durable_effect = self.runtime.get_effect(prepared.effect_id)
+                reconciliation_note = f"; completion rejected: {completed.reason}"
+            except Exception as read_error:
+                # Preserve the original provider failure while making it clear
+                # that the latest durable state could not be confirmed.
+                durable_effect = prepared
+                reconciliation_note = (
+                    f"; completion rejected: {completed.reason}; current durable state "
+                    f"could not be read ({type(read_error).__name__})"
+                )
         else:
             durable_effect = completed
             reconciliation_note = ""

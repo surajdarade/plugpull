@@ -245,11 +245,18 @@ class PostgresStorage(RelationalStorage):
         self.clock = clock or _PostgresDatabaseClock(self)
 
     @contextmanager
-    def connection(self) -> Iterator[_PostgresConnection]:
-        """Yield a fresh PostgreSQL connection with dictionary-shaped rows."""
+    def connection(self, *, ensure_schema: bool = False) -> Iterator[_PostgresConnection]:
+        """Yield a fresh PostgreSQL connection with dictionary-shaped rows.
+
+        Schema creation is restricted to explicit initialization so normal
+        application connections need only the database privileges required to
+        use the already-provisioned schema.
+        """
 
         if self._closed:
             raise RuntimeError("PostgresStorage is closed")
+        if not isinstance(ensure_schema, bool):
+            raise TypeError("ensure_schema must be a bool")
         try:
             import psycopg
             from psycopg.rows import dict_row
@@ -266,11 +273,13 @@ class PostgresStorage(RelationalStorage):
             application_name="plugpull",
         )
         try:
-            if self.schema != "public":
-                # The identifier is validated in __init__; quoting still protects
-                # against reserved words and future SQL syntax changes.
+            # The identifier is validated in __init__; quoting still protects
+            # against reserved words and future SQL syntax changes. Pin the path
+            # even for public so role-specific or DSN-provided search paths cannot
+            # redirect unqualified PlugPull table references.
+            if ensure_schema and self.schema != "public":
                 raw.execute(f'CREATE SCHEMA IF NOT EXISTS "{self.schema}"')
-                raw.execute(f'SET search_path TO "{self.schema}"')
+            raw.execute(f'SET search_path TO "{self.schema}"')
             yield _PostgresConnection(raw)
         finally:
             raw.close()
@@ -280,12 +289,15 @@ class PostgresStorage(RelationalStorage):
         self,
         *,
         failpoint_operation: str | None = None,
+        ensure_schema: bool = False,
     ) -> Iterator[_PostgresConnection]:
         """Run a READ COMMITTED transaction with deterministic crash boundaries."""
 
+        if not isinstance(ensure_schema, bool):
+            raise TypeError("ensure_schema must be a bool")
         if failpoint_operation is not None:
             hit_transaction_failpoint(failpoint_operation, "before_txn")
-        with self.connection() as connection:
+        with self.connection(ensure_schema=ensure_schema) as connection:
             connection.execute("BEGIN ISOLATION LEVEL READ COMMITTED")
             token = self._active_connection.set(connection)
             try:
@@ -298,7 +310,16 @@ class PostgresStorage(RelationalStorage):
                         connection.execute("ROLLBACK")
                     raise
                 else:
-                    connection.execute("COMMIT")
+                    try:
+                        connection.execute("COMMIT")
+                    except BaseException:
+                        # A failed COMMIT acknowledgement is ambiguous. A best-
+                        # effort rollback releases server-side resources when the
+                        # connection is still alive, but the original exception
+                        # remains the caller-visible result and is never retried.
+                        with contextlib.suppress(Exception):
+                            connection.execute("ROLLBACK")
+                        raise
             finally:
                 self._active_connection.reset(token)
         if failpoint_operation is not None:
@@ -307,7 +328,7 @@ class PostgresStorage(RelationalStorage):
     def initialize(self) -> None:
         """Create schema idempotently and reject unsupported schema versions."""
 
-        with self.transaction() as connection:
+        with self.transaction(ensure_schema=True) as connection:
             for statement in POSTGRES_SCHEMA_SQL.split(";"):
                 if statement.strip():
                     connection.execute(statement)
@@ -337,6 +358,52 @@ class PostgresStorage(RelationalStorage):
                 raise SchemaVersionError(
                     f"Storage schema backend mismatch: found {found_backend!r}; expected 'postgres'"
                 )
+
+    def health_check(self) -> dict[str, str]:
+        """Verify database connectivity and the initialized PlugPull schema.
+
+        The result deliberately omits the DSN and all connection credentials.
+        """
+
+        with self.connection() as connection:
+            connection.execute("SELECT 1").fetchone()
+            version_row = connection.execute(
+                "SELECT value FROM pp_meta WHERE key = 'schema_version'"
+            ).fetchone()
+            backend_row = connection.execute(
+                "SELECT value FROM pp_meta WHERE key = 'backend'"
+            ).fetchone()
+            server_row = connection.execute(
+                "SELECT current_database() AS database_name, "
+                "current_schema() AS schema_name, "
+                "current_setting('server_version') AS server_version"
+            ).fetchone()
+
+        version = None if version_row is None else str(version_row["value"])
+        backend = None if backend_row is None else str(backend_row["value"])
+        if server_row is None:
+            raise RuntimeError("PostgreSQL did not return server identity information")
+        actual_schema = str(server_row["schema_name"])
+        if actual_schema != self.schema:
+            raise RuntimeError(
+                f"PostgreSQL resolved schema {actual_schema!r}; expected {self.schema!r}"
+            )
+        if version != SCHEMA_VERSION:
+            raise SchemaVersionError(
+                f"Unsupported PostgreSQL schema version: {version!r}; expected {SCHEMA_VERSION!r}"
+            )
+        if backend != "postgres":
+            raise SchemaVersionError(
+                f"Storage schema backend mismatch: found {backend!r}; expected 'postgres'"
+            )
+        return {
+            "status": "ok",
+            "backend": "postgres",
+            "schema_version": version,
+            "database": str(server_row["database_name"]),
+            "schema": str(server_row["schema_name"]),
+            "server_version": str(server_row["server_version"]),
+        }
 
     def drop_schema(self) -> None:
         """Drop an isolated non-public schema, primarily for conformance-test cleanup."""

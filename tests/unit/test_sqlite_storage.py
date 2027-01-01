@@ -259,3 +259,196 @@ def test_sqlite_storage_rejects_boolean_numeric_configuration(
 ) -> None:
     with pytest.raises(ValueError, match=field):
         SQLiteStorage(tmp_path / f"invalid-{field}.db", **kwargs)
+
+
+def test_online_backup_is_verified_and_does_not_overwrite_existing_file(tmp_path) -> None:
+    database = tmp_path / "source.db"
+    backup = tmp_path / "backups" / "snapshot.db"
+    storage = SQLiteStorage(database)
+    storage.initialize()
+    with storage.transaction() as connection:
+        connection.execute(
+            "INSERT INTO pp_meta(key, value) VALUES (?, ?)",
+            ("backup_probe", "durable"),
+        )
+
+    result = storage.backup_to(backup)
+    assert result["integrity"] == "ok"
+    assert result["size_bytes"] > 0
+
+    restored = sqlite3.connect(backup)
+    try:
+        assert restored.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        assert restored.execute(
+            "SELECT value FROM pp_meta WHERE key = 'backup_probe'"
+        ).fetchone() == ("durable",)
+    finally:
+        restored.close()
+
+    with pytest.raises(FileExistsError):
+        storage.backup_to(backup)
+    storage.close()
+
+
+def test_online_backup_rejects_source_path_and_invalid_options(tmp_path) -> None:
+    database = tmp_path / "source.db"
+    storage = SQLiteStorage(database)
+    storage.initialize()
+
+    with pytest.raises(ValueError, match="differ from the source"):
+        storage.backup_to(database)
+    with pytest.raises(ValueError, match="pages"):
+        storage.backup_to(tmp_path / "bad-pages.db", pages=True)
+    with pytest.raises(ValueError, match="sleep_seconds"):
+        storage.backup_to(tmp_path / "bad-sleep.db", sleep_seconds=float("nan"))
+    storage.close()
+
+
+def test_health_check_reports_verified_sqlite_backend(tmp_path) -> None:
+    storage = SQLiteStorage(tmp_path / "health.db", busy_timeout_ms=321)
+    storage.initialize()
+
+    health = storage.health_check()
+
+    assert health == {
+        "status": "ok",
+        "backend": "sqlite",
+        "schema_version": "1",
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "busy_timeout_ms": 321,
+    }
+    storage.close()
+
+
+def test_close_can_be_retried_after_writer_queue_drain_timeout(tmp_path, monkeypatch) -> None:
+    storage = SQLiteStorage(
+        tmp_path / "close-retry.db",
+        writer_coordination="dedicated_queue",
+        writer_queue_admission_timeout_seconds=0.1,
+    )
+    storage.initialize()
+    with storage.transaction() as connection:
+        connection.execute("SELECT 1")
+
+    writer = storage._writer_queue
+    assert writer is not None
+    original_close = writer.close
+    calls = 0
+
+    def fail_once(timeout_seconds=30.0):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise TimeoutError("simulated writer drain timeout")
+        return original_close(timeout_seconds)
+
+    monkeypatch.setattr(writer, "close", fail_once)
+    with pytest.raises(TimeoutError, match="simulated writer drain timeout"):
+        storage.close()
+
+    assert storage._closed is False
+    with pytest.raises(RuntimeError, match="closing"), storage.connection():
+        pass
+
+    storage.close()
+    assert storage._closed is True
+
+
+@pytest.mark.parametrize("limit", [True, False, 1.5, 0, -1])
+def test_sweeper_rejects_invalid_limits(tmp_path, limit) -> None:
+    storage = SQLiteStorage(tmp_path / "invalid-limit.db")
+    storage.initialize()
+    with pytest.raises(ValueError, match="positive integer"):
+        storage.expire_leases(limit=limit)
+    storage.close()
+
+
+def test_commit_failure_is_not_masked_by_rollback_failure(tmp_path, monkeypatch) -> None:
+    class FakeConnection:
+        row_factory = None
+
+        def __init__(self) -> None:
+            self.in_transaction = False
+
+        def execute(self, statement, parameters=()):
+            if statement == "BEGIN IMMEDIATE":
+                self.in_transaction = True
+            return None
+
+        def commit(self) -> None:
+            raise OSError("original commit failure")
+
+        def rollback(self) -> None:
+            raise RuntimeError("secondary rollback failure")
+
+        def close(self) -> None:
+            return None
+
+    storage = SQLiteStorage(tmp_path / "commit-rollback.db")
+    connection = FakeConnection()
+    monkeypatch.setattr(storage, "_open_connection", lambda: connection)
+
+    with pytest.raises(OSError, match="original commit failure"), storage.transaction():
+        pass
+
+    storage.close()
+
+
+def test_online_backup_rejects_call_from_active_transaction(tmp_path) -> None:
+    storage = SQLiteStorage(tmp_path / "backup-in-transaction.db", connection_mode="thread_local")
+    storage.initialize()
+
+    with storage.transaction(), pytest.raises(RuntimeError, match="active transaction"):
+        storage.backup_to(tmp_path / "must-not-exist.db")
+
+    assert not (tmp_path / "must-not-exist.db").exists()
+    storage.close()
+
+
+def test_concurrent_close_attempts_are_serialized(tmp_path, monkeypatch) -> None:
+    storage = SQLiteStorage(
+        tmp_path / "concurrent-close.db",
+        writer_coordination="dedicated_queue",
+    )
+    storage.initialize()
+    writer = storage._writer_queue
+    assert writer is not None
+    original_close = writer.close
+    entered = threading.Event()
+    release = threading.Event()
+    lock = threading.Lock()
+    calls = 0
+
+    def blocked_close(timeout_seconds=30.0):
+        nonlocal calls
+        with lock:
+            calls += 1
+        entered.set()
+        assert release.wait(timeout=2.0)
+        return original_close(timeout_seconds)
+
+    monkeypatch.setattr(writer, "close", blocked_close)
+    errors: list[BaseException] = []
+
+    def close_storage() -> None:
+        try:
+            storage.close()
+        except BaseException as exc:
+            errors.append(exc)
+
+    first = threading.Thread(target=close_storage)
+    second = threading.Thread(target=close_storage)
+    first.start()
+    assert entered.wait(timeout=1.0)
+    second.start()
+    time.sleep(0.02)
+    release.set()
+    first.join(timeout=2.0)
+    second.join(timeout=2.0)
+
+    assert not first.is_alive()
+    assert not second.is_alive()
+    assert not errors
+    assert calls == 1
+    assert storage._closed is True

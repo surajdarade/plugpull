@@ -6,7 +6,7 @@ PlugPull crash-tests agent setups from the outside against an independent ground
 
 ## Project status
 
-The foundational reliability programme V1–V10 is implemented and committed: durable effect execution, SQLite/PostgreSQL storage, independent Effect Oracle verification, crash recovery, concurrency, framework replay, and PostgreSQL network-fault recovery. Evals V1 supplies datasets, normalized traces, deterministic scoring, and reports. Evals V2 adds real model-backed tool-calling runs for OpenAI Responses, Anthropic Messages, and Gemini Interactions against a controlled Effect Oracle sandbox. Live provider acceptance runs, Evals V3 comparative benchmarking, and production-readiness validation remain outstanding.
+The foundational reliability programme V1–V10 and Evals V1–V3 are implemented: durable effect execution, SQLite/PostgreSQL storage, independent Effect Oracle verification, crash recovery, concurrency, framework replay, PostgreSQL network-fault recovery, and agent evaluation/benchmarking. Production hardening now covers lease heartbeats, cancellation-safe async adapters, SQLite backup/health checks, PostgreSQL bootstrap/health checks, and Oracle credential-redaction controls. See [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) for deployment assumptions, operating procedures, and the release qualification checklist. Production qualification still requires passing the repository CI workflow, live PostgreSQL conformance, provider-specific timeout/idempotency verification, and environment-level restore/recovery drills.
 
 ## Scope and guarantees
 
@@ -27,6 +27,33 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\mypy.exe
 .\.venv\Scripts\lint-imports.exe
 ```
+
+
+## Production hardening and release checks
+
+The runtime renews fenced execution leases during long provider callbacks. Configure
+`request_timeout_seconds` on `ManagedTool` and make the provider callback apply
+`ToolExecutionContext.request_timeout_seconds` to its SDK/client; PlugPull cannot
+forcibly terminate a running Python thread. LangGraph and OpenAI Agents async
+adapters defer cancellation until their durable worker execution has finished.
+
+SQLite exposes `health_check()`, `verify_integrity()`, diagnostics, passive WAL
+checkpointing, and verified online `backup_to()`. PostgreSQL exposes
+`health_check()` and creates custom schemas only during explicit initialization;
+normal application connections need no schema-creation privilege. The host
+application is responsible for scheduling stale-lease expiry, alerting, backups,
+and reconciliation operations.
+
+Run the release checks from PowerShell with:
+
+```powershell
+.\scripts\verify_release.ps1
+```
+
+Set `PLUGPULL_TEST_POSTGRES_DSN` to include live PostgreSQL conformance. The CI
+workflow also validates Python 3.11–3.14, builds wheel/source distributions,
+and runs the PostgreSQL 16 conformance job. See
+[docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) before deployment.
 
 ## Run the crash comparison
 

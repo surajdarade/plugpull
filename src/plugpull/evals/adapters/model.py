@@ -271,11 +271,23 @@ class ModelAgentAdapter:
 
 
 def _task_text(value: Any) -> str:
-    if isinstance(value, dict) and isinstance(value.get("task"), str):
-        return value["task"]
+    if isinstance(value, dict):
+        task = value.get("task")
+        if isinstance(task, str):
+            return task
     if isinstance(value, str):
         return value
-    return json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False)
+
+    serialized = json.dumps(
+        value,
+        sort_keys=True,
+        ensure_ascii=False,
+        allow_nan=False,
+    )
+    if not isinstance(serialized, str):
+        raise TypeError("JSON serialization did not produce a string")
+
+    return serialized
 
 
 def _normalize_output(value: str) -> Any:

@@ -181,9 +181,31 @@ class OracleStore:
         fault: FaultMode,
         received_at: float,
     ) -> None:
-        sensitive_headers = {"authorization", "cookie", "set-cookie", "x-api-key"}
+        sensitive_headers = {
+            "authorization",
+            "proxy-authorization",
+            "cookie",
+            "set-cookie",
+            "x-api-key",
+            "api-key",
+            "x-auth-token",
+            "x-access-token",
+            "x-pp-admin-token",
+        }
+
+        def is_sensitive_header(name: str) -> bool:
+            normalized = name.lower()
+            return (
+                normalized in sensitive_headers
+                or "authorization" in normalized
+                or "password" in normalized
+                or "secret" in normalized
+                or "api-key" in normalized
+                or "token" in normalized
+            )
+
         relevant = {
-            key.lower(): "<redacted>" if key.lower() in sensitive_headers else value
+            key.lower(): "<redacted>" if is_sensitive_header(key) else value
             for key, value in headers.items()
         }
         with self._connect() as connection:

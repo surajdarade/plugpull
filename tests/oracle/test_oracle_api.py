@@ -381,3 +381,41 @@ def test_partial_replay_request_audit_status_matches_http_status(client: TestCli
     truth = client.get("/admin/truth").json()
     assert truth["requests"][1]["outcome"] == "PARTIAL_REPLAYED"
     assert truth["requests"][1]["response_status"] == 500
+
+
+def test_blank_admin_token_configuration_fails_closed(
+    oracle_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PLUGPULL_ORACLE_ADMIN_TOKEN", "   ")
+    with TestClient(create_app(oracle_db)) as token_client:
+        assert token_client.get("/admin/truth").status_code == 403
+        assert (
+            token_client.get(
+                "/admin/truth",
+                headers={"X-PP-Admin-Token": ""},
+            ).status_code
+            == 403
+        )
+
+
+def test_truth_redacts_token_and_secret_headers(client: TestClient) -> None:
+    client.post(
+        "/emails",
+        json={"logical_id": "ticket-secret:email", "to": "customer@example.test"},
+        headers={
+            "X-PP-Admin-Token": "admin-secret",
+            "X-Api-Key": "api-secret",
+            "X-Auth-Token": "auth-secret",
+            "X-Provider-Api-Key": "nested-api-key-secret",
+            "X-Session-Token": "session-token-secret",
+            "X-Correlation-Id": "safe-correlation-id",
+        },
+    )
+
+    headers = client.get("/admin/truth").json()["requests"][0]["headers"]
+    assert headers["x-pp-admin-token"] == "<redacted>"
+    assert headers["x-api-key"] == "<redacted>"
+    assert headers["x-auth-token"] == "<redacted>"
+    assert headers["x-provider-api-key"] == "<redacted>"
+    assert headers["x-session-token"] == "<redacted>"
+    assert headers["x-correlation-id"] == "safe-correlation-id"

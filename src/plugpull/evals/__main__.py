@@ -21,6 +21,7 @@ from plugpull.evals.providers import (
     RecordingModelProvider,
     ReplayModelProvider,
 )
+from plugpull.evals.providers.protocol import ModelProvider
 from plugpull.evals.registry import DatasetRegistry
 from plugpull.evals.reporting.json import write_json_report
 from plugpull.evals.runner import EvaluationRunner
@@ -242,6 +243,7 @@ def _run_model_eval(args: argparse.Namespace) -> int:
     }[args.provider]
 
     run_id = uuid.uuid4().hex
+    provider: ModelProvider
 
     if args.replay_cassette:
         provider = ReplayModelProvider(

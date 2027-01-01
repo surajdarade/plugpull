@@ -42,7 +42,9 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
 
     def require_admin(token: str | None) -> None:
         expected = os.environ.get("PLUGPULL_ORACLE_ADMIN_TOKEN")
-        if expected and (token is None or not secrets.compare_digest(token, expected)):
+        if expected is not None and (
+            not expected.strip() or token is None or not secrets.compare_digest(token, expected)
+        ):
             raise HTTPException(status_code=403, detail="Invalid or missing oracle admin token")
 
     @app.get("/health")

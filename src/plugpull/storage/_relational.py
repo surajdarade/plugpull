@@ -625,6 +625,12 @@ class RelationalStorage(Storage):
             )
             return Claim(fence=fence, attempt_no=attempt_no)
 
+    def get_effect(self, effect_id: str) -> EffectRecord:
+        """Return the latest durable effect record without mutating its state."""
+
+        with self.connection() as connection:
+            return self._effect_record(self._effect_row(connection, effect_id))
+
     def renew_lease(self, effect_id: str, fence: int, *, ttl: float) -> bool:
         self._validate_ttl(ttl)
         now = self.clock.now()
@@ -775,8 +781,8 @@ class RelationalStorage(Storage):
             return self._effect_record(updated)
 
     def expire_leases(self, *, limit: int) -> int:
-        if limit < 1:
-            raise ValueError("limit must be at least 1")
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("limit must be a positive integer")
         now = self.clock.now()
         expired_count = 0
         with self.transaction(failpoint_operation="sweeper") as connection:
@@ -1032,8 +1038,8 @@ class RelationalStorage(Storage):
             return self._effect_record(self._effect_row(connection, effect_id))
 
     def due_work(self, *, limit: int) -> Sequence[EffectRecord]:
-        if limit < 1:
-            raise ValueError("limit must be at least 1")
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("limit must be a positive integer")
         now = self.clock.now()
         with self.connection() as connection:
             rows = connection.execute(

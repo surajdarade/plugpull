@@ -163,3 +163,27 @@ def test_storage_rejects_boolean_reconcile_ttl(tmp_path, ttl: bool) -> None:
 
     with pytest.raises(ValueError, match="ttl"):
         storage.claim_reconcile("missing-effect", "reconciler", ttl=ttl)
+
+
+def test_runtime_renews_execution_lease_using_configured_ttl(tmp_path) -> None:
+    runtime = _runtime(tmp_path)
+    effect = runtime.prepare(_spec(), PolicyDecision(PolicyDecisionKind.ALLOW, "policy-v1"))
+    claim = runtime.claim(effect.effect_id)
+    assert isinstance(claim, Claim)
+
+    assert runtime.renew_lease(effect.effect_id, claim.fence) is True
+    assert runtime.renew_lease(effect.effect_id, claim.fence + 1) is False
+    runtime.storage.close()
+
+
+def test_runtime_reads_current_durable_effect_state(tmp_path) -> None:
+    runtime = _runtime(tmp_path)
+    effect = runtime.prepare(_spec(), PolicyDecision(PolicyDecisionKind.ALLOW, "policy-v1"))
+
+    assert runtime.get_effect(effect.effect_id) == effect
+    claim = runtime.claim(effect.effect_id)
+    assert isinstance(claim, Claim)
+    current = runtime.get_effect(effect.effect_id)
+    assert current.state is EffectState.EXECUTING
+    assert current.fence == claim.fence
+    runtime.storage.close()

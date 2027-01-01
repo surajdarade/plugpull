@@ -75,6 +75,10 @@ class Storage(Protocol):
         """Record a durable human approval decision."""
         ...
 
+    def get_effect(self, effect_id: str) -> EffectRecord:
+        """Read the current durable record for an effect."""
+        ...
+
     def claim_execution(
         self,
         effect_id: str,

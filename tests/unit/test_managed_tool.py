@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
+import time
 from collections.abc import Mapping
 
 import pytest
@@ -47,6 +49,8 @@ def _tool(
     failure_classifier=None,
     arguments_redactor=None,
     result_redactor=None,
+    lease_heartbeat_interval_seconds=None,
+    request_timeout_seconds=None,
 ) -> ManagedTool:
     return ManagedTool(
         runtime,
@@ -59,6 +63,8 @@ def _tool(
         failure_classifier=failure_classifier,
         arguments_redactor=arguments_redactor,
         result_redactor=result_redactor,
+        lease_heartbeat_interval_seconds=lease_heartbeat_interval_seconds,
+        request_timeout_seconds=request_timeout_seconds,
     )
 
 
@@ -389,3 +395,199 @@ def test_provider_lookup_exception_fails_closed(runtime: EffectRuntime) -> None:
 
     assert captured.value.effect.state is EffectState.NEEDS_HUMAN
     assert "provider lookup raised ConnectionError" in str(captured.value)
+
+
+def test_long_provider_call_keeps_execution_lease_alive(runtime: EffectRuntime) -> None:
+    short_lease_runtime = EffectRuntime(
+        runtime.storage, worker_id="heartbeat-worker", lease_ttl=0.12
+    )
+    provider_started = threading.Event()
+    provider_release = threading.Event()
+    provider_finished = threading.Event()
+    renewals = 0
+    original_renew = short_lease_runtime.renew_lease
+
+    def tracked_renew(effect_id: str, fence: int) -> bool:
+        nonlocal renewals
+        result = original_renew(effect_id, fence)
+        renewals += 1
+        return result
+
+    short_lease_runtime.renew_lease = tracked_renew  # type: ignore[method-assign]
+
+    def provider_call(arguments, context):
+        provider_started.set()
+        if not provider_release.wait(timeout=2.0):
+            raise TimeoutError("test did not release provider")
+        provider_finished.set()
+        return {"ok": True}
+
+    tool = _tool(
+        short_lease_runtime,
+        provider_call,
+        lease_heartbeat_interval_seconds=0.02,
+    )
+    result_holder: list[object] = []
+    error_holder: list[BaseException] = []
+
+    def execute() -> None:
+        try:
+            result_holder.append(
+                tool.execute(
+                    run_id="heartbeat-run",
+                    effect_key="heartbeat-effect",
+                    arguments={"order_id": "heartbeat-order"},
+                    policy=_allow(),
+                )
+            )
+        except BaseException as exc:
+            error_holder.append(exc)
+
+    worker = threading.Thread(target=execute)
+    worker.start()
+    assert provider_started.wait(timeout=1.0)
+
+    sweeper_stop = threading.Event()
+
+    def sweep() -> None:
+        while not sweeper_stop.wait(0.01):
+            short_lease_runtime.expire_stale_executions(limit=10)
+
+    sweeper = threading.Thread(target=sweep)
+    sweeper.start()
+    time.sleep(0.28)
+    provider_release.set()
+    worker.join(timeout=2.0)
+    sweeper_stop.set()
+    sweeper.join(timeout=2.0)
+
+    assert provider_finished.is_set()
+    assert not worker.is_alive()
+    assert not error_holder
+    assert len(result_holder) == 1
+    assert result_holder[0].effect.state is EffectState.COMMITTED  # type: ignore[union-attr]
+    assert renewals >= 2
+
+
+def test_lost_lease_forces_ambiguous_outcome_even_with_definite_failure_classifier(
+    runtime: EffectRuntime,
+) -> None:
+    def provider_call(arguments, context):
+        time.sleep(0.05)
+        return {"ok": True}
+
+    runtime.renew_lease = lambda _effect_id, _fence: False  # type: ignore[method-assign]
+    tool = _tool(
+        runtime,
+        provider_call,
+        failure_classifier=lambda _error: OutcomeKind.FAILED,
+        lease_heartbeat_interval_seconds=0.01,
+    )
+    with pytest.raises(ToolInvocationError) as captured:
+        tool.execute(
+            run_id="lost-lease-run",
+            effect_key="lost-lease-effect",
+            arguments={"order_id": "lost-lease-order"},
+            policy=_allow(),
+        )
+
+    assert captured.value.effect.state is EffectState.UNKNOWN
+    assert isinstance(captured.value.cause, RuntimeError)
+
+
+def test_provider_request_timeout_is_exposed_in_execution_context(runtime: EffectRuntime) -> None:
+    seen: list[ToolExecutionContext] = []
+    tool = _tool(
+        runtime,
+        lambda _arguments, context: seen.append(context) or {"ok": True},
+        request_timeout_seconds=2.5,
+    )
+
+    tool.execute(
+        run_id="timeout-context-run",
+        effect_key="timeout-context-effect",
+        arguments={"order_id": "timeout-context-order"},
+        policy=_allow(),
+    )
+
+    assert seen[0].request_timeout_seconds == 2.5
+
+
+@pytest.mark.parametrize("timeout", [True, False, 0, -1, float("nan"), float("inf"), 9.0])
+def test_provider_request_timeout_must_leave_completion_margin(
+    runtime: EffectRuntime, timeout: float | bool
+) -> None:
+    with pytest.raises(ValueError, match="request_timeout_seconds"):
+        _tool(runtime, lambda _arguments, _context: {"ok": True}, request_timeout_seconds=timeout)
+
+
+def test_stale_lease_error_reports_latest_unknown_effect(tmp_path) -> None:
+    class TestClock:
+        def __init__(self) -> None:
+            self.value = 1_000.0
+
+        def now(self) -> float:
+            return self.value
+
+        def advance(self, seconds: float) -> None:
+            self.value += seconds
+
+    clock = TestClock()
+    storage = SQLiteStorage(
+        tmp_path / "heartbeat-expired.db",
+        clock=clock,
+        settle_window_seconds=0,
+    )
+    storage.initialize()
+    runtime = EffectRuntime(storage, worker_id="heartbeat-expired-worker", lease_ttl=0.1)
+    provider_started = threading.Event()
+    provider_release = threading.Event()
+    lease_expired = threading.Event()
+
+    def expire_on_heartbeat(effect_id: str, fence: int) -> bool:
+        clock.advance(1.0)
+        assert storage.expire_leases(limit=10) == 1
+        lease_expired.set()
+        return False
+
+    runtime.renew_lease = expire_on_heartbeat  # type: ignore[method-assign]
+
+    def provider_call(arguments, context):
+        provider_started.set()
+        if not provider_release.wait(timeout=2.0):
+            raise TimeoutError("test did not release provider")
+        return {"ok": True}
+
+    tool = _tool(
+        runtime,
+        provider_call,
+        lease_heartbeat_interval_seconds=0.01,
+    )
+    errors: list[BaseException] = []
+
+    def execute() -> None:
+        try:
+            tool.execute(
+                run_id="expired-heartbeat-run",
+                effect_key="expired-heartbeat-effect",
+                arguments={"order_id": "expired-heartbeat-order"},
+                policy=_allow(),
+            )
+        except BaseException as exc:
+            errors.append(exc)
+
+    worker = threading.Thread(target=execute)
+    worker.start()
+    assert provider_started.wait(timeout=1.0)
+    assert lease_expired.wait(timeout=1.0)
+    provider_release.set()
+    worker.join(timeout=2.0)
+
+    assert not worker.is_alive()
+    assert len(errors) == 1
+    assert isinstance(errors[0], ToolInvocationError)
+    assert errors[0].effect.state is EffectState.UNKNOWN
+    assert errors[0].effect.fence == 2
+    assert runtime.get_effect(errors[0].effect.effect_id).state is EffectState.UNKNOWN
+    assert storage.verify_integrity().ok
+    storage.close()

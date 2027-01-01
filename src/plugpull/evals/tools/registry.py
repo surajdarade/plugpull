@@ -123,7 +123,10 @@ def validate_arguments(arguments: dict[str, JSONValue], schema: dict[str, JSONVa
     required = schema.get("required", [])
     if not isinstance(required, list) or any(not isinstance(item, str) for item in required):
         raise ToolArgumentsError("tool schema required must be an array of strings")
-    missing = sorted(set(required) - arguments.keys())
+
+    required_names = [item for item in required if isinstance(item, str)]
+    missing = sorted(set(required_names) - arguments.keys())
+
     if missing:
         raise ToolArgumentsError(f"missing required argument(s): {', '.join(missing)}")
     if schema.get("additionalProperties") is False:

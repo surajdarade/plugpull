@@ -292,6 +292,8 @@ def test_ainvoke_waits_for_managed_execution_to_finish_before_propagating_cancel
 
         task.cancel()
         await asyncio.sleep(0)
+        task.cancel()
+        await asyncio.sleep(0)
 
         cancellation_returned_before_provider_release = task.done()
 

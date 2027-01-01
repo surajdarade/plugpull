@@ -56,10 +56,24 @@ class EffectRuntime:
             input_fingerprint=input_fingerprint,
         )
 
+    def get_effect(self, effect_id: str) -> EffectRecord:
+        """Read the latest durable state for an effect."""
+
+        return self.storage.get_effect(effect_id)
+
     def claim(self, effect_id: str) -> Claim | ClaimDenial:
         """Acquire the next fenced execution attempt for an INTENDED effect."""
 
         return self.storage.claim_execution(effect_id, self.worker_id, ttl=self.lease_ttl)
+
+    def renew_lease(self, effect_id: str, fence: int) -> bool:
+        """Renew an active execution lease under its current fence.
+
+        The runtime always uses its configured lease TTL so callers cannot
+        accidentally renew a claim with a different duration.
+        """
+
+        return self.storage.renew_lease(effect_id, fence, ttl=self.lease_ttl)
 
     def complete(
         self, effect_id: str, fence: int, outcome: ExecutionOutcome

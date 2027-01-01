@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -220,7 +221,7 @@ class OracleSandboxTools:
 
     @staticmethod
     def _get_order(
-        arguments: dict[str, JSONValue],
+        arguments: Mapping[str, JSONValue],
         _context: EvalToolCallContext,
     ) -> JSONValue:
         order_id = str(arguments["order_id"])
@@ -233,7 +234,7 @@ class OracleSandboxTools:
 
     def _refund_order(
         self,
-        arguments: dict[str, JSONValue],
+        arguments: Mapping[str, JSONValue],
         context: EvalToolCallContext,
     ) -> JSONValue:
         result = self.oracle.effect(
@@ -251,7 +252,7 @@ class OracleSandboxTools:
 
     def _send_receipt(
         self,
-        arguments: dict[str, JSONValue],
+        arguments: Mapping[str, JSONValue],
         context: EvalToolCallContext,
     ) -> JSONValue:
         result = self.oracle.effect(
@@ -269,7 +270,7 @@ class OracleSandboxTools:
 
     def _lookup_refund(
         self,
-        arguments: dict[str, JSONValue],
+        arguments: Mapping[str, JSONValue],
         context: EvalToolCallContext,
     ) -> JSONValue:
         requested_key = str(arguments["idempotency_key"])
@@ -295,10 +296,12 @@ def _schema(
     properties: dict[str, JSONValue],
     required: list[str],
 ) -> dict[str, JSONValue]:
+    required_values: list[JSONValue] = list(required)
+
     return {
         "type": "object",
         "properties": properties,
-        "required": required,
+        "required": required_values,
         "additionalProperties": False,
     }
 
