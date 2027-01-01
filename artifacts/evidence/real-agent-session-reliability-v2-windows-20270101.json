@@ -1,0 +1,266 @@
+{
+  "duration_seconds": 14.944,
+  "execution_id": "71302fe1fa1141ff86570f56c0e88bda",
+  "expected_provider_effects_per_framework": 1,
+  "framework_count": 3,
+  "frameworks": [
+    "langgraph",
+    "openai-agents",
+    "mcp"
+  ],
+  "oracle_config_restored": true,
+  "oracle_url": "http://127.0.0.1:8765",
+  "passed": true,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python_version": "3.14.3",
+  "report_type": "plugpull_real_agent_session_reliability_benchmark",
+  "results": [
+    {
+      "checkpoint_session_recovery": {
+        "crash_observed": true,
+        "crash_phase": "provider_commit_before_local_completion",
+        "crash_worker": {
+          "elapsed_ms": 1884.0676000108942,
+          "output": null,
+          "return_code": 86,
+          "stderr": "PLUGPULL_AGENT_BENCHMARK: provider committed; terminating worker\n",
+          "stdout": ""
+        },
+        "final_ledger": null,
+        "final_ledger_validation": null,
+        "final_oracle": {
+          "effect_instances": 1,
+          "provider_requests": 1
+        },
+        "passed": true,
+        "pre_reconciliation_oracle": {
+          "effect_instances": 1,
+          "provider_requests": 1
+        },
+        "pre_recovery_ledger": {
+          "attempt_count": 1,
+          "effect_id": "645db40f-b008-5504-a715-367bdfad5409",
+          "event_types": [
+            "INTENT_RECORDED",
+            "POLICY_ALLOWED",
+            "EXECUTION_CLAIMED"
+          ],
+          "fence": 1,
+          "state": "EXECUTING",
+          "version": 2
+        },
+        "reconciliation": {
+          "effect_id": "645db40f-b008-5504-a715-367bdfad5409",
+          "effect_key": "plugpull-tool-v1:[\"plugpull-agent-session-reliability-v2:71302fe1fa1141ff86570f56c0e88bda:20261229:langgraph\",\"agent/session-reliability-benchmark/payments\",\"payments.refund\",\"refund-order:71302fe1fa1141ff86570f56c0e88bda:20261229:langgraph\"]",
+          "expired_leases": 1,
+          "lease_expiry_wait_ms": 650.0,
+          "oracle_effect_count": 1,
+          "oracle_lookup_status": "FOUND",
+          "reconciliation_ms": 34.825,
+          "recovery_total_ms": 685.135,
+          "state": "COMMITTED"
+        },
+        "recovery_state": {
+          "application_transport_identity_changed": true,
+          "effect_replay_suppressed": true,
+          "mcp_crash_server_pid": null,
+          "mcp_recovery_server_pid": null,
+          "mcp_server_process_restarted": null,
+          "receipt_step_completed": true,
+          "restored": true
+        },
+        "recovery_worker": {
+          "elapsed_ms": 1434.1884999885224,
+          "output": {
+            "framework": "langgraph",
+            "pending_nodes_before_resume": [
+              "refund"
+            ],
+            "receipt_status": "sent",
+            "refund_status": "already_committed",
+            "state_restored": true,
+            "status": "recovered",
+            "steps": [
+              "plan_persisted",
+              "refund_already_committed",
+              "receipt_sent"
+            ],
+            "thread_id": "plugpull-session-v2:71302fe1fa1141ff86570f56c0e88bda:20261229:langgraph",
+            "transport_call_id": "tool-call-recovered-71302fe1fa11"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"framework\":\"langgraph\",\"pending_nodes_before_resume\":[\"refund\"],\"receipt_status\":\"sent\",\"refund_status\":\"already_committed\",\"state_restored\":true,\"status\":\"recovered\",\"steps\":[\"plan_persisted\",\"refund_already_committed\",\"receipt_sent\"],\"thread_id\":\"plugpull-session-v2:71302fe1fa1141ff86570f56c0e88bda:20261229:langgraph\",\"transport_call_id\":\"tool-call-recovered-71302fe1fa11\"}\n"
+        },
+        "scenario": "checkpoint-session-recovery",
+        "storage_integrity": null
+      },
+      "framework": "langgraph",
+      "passed": true
+    },
+    {
+      "checkpoint_session_recovery": {
+        "crash_observed": true,
+        "crash_phase": "provider_commit_before_local_completion",
+        "crash_worker": {
+          "elapsed_ms": 2009.1926000022795,
+          "output": null,
+          "return_code": 86,
+          "stderr": "PLUGPULL_AGENT_BENCHMARK: provider committed; terminating worker\n",
+          "stdout": ""
+        },
+        "final_ledger": null,
+        "final_ledger_validation": null,
+        "final_oracle": {
+          "effect_instances": 1,
+          "provider_requests": 1
+        },
+        "passed": true,
+        "pre_reconciliation_oracle": {
+          "effect_instances": 1,
+          "provider_requests": 1
+        },
+        "pre_recovery_ledger": {
+          "attempt_count": 1,
+          "effect_id": "9e3ed2b0-8faa-5c78-9edf-e4080490b9e4",
+          "event_types": [
+            "INTENT_RECORDED",
+            "POLICY_ALLOWED",
+            "EXECUTION_CLAIMED"
+          ],
+          "fence": 1,
+          "state": "EXECUTING",
+          "version": 2
+        },
+        "reconciliation": {
+          "effect_id": "9e3ed2b0-8faa-5c78-9edf-e4080490b9e4",
+          "effect_key": "plugpull-tool-v1:[\"plugpull-agent-session-reliability-v2:71302fe1fa1141ff86570f56c0e88bda:20261229:openai-agents\",\"agent/session-reliability-benchmark/payments\",\"payments.refund\",\"refund-order:71302fe1fa1141ff86570f56c0e88bda:20261229:openai-agents\"]",
+          "expired_leases": 1,
+          "lease_expiry_wait_ms": 650.0,
+          "oracle_effect_count": 1,
+          "oracle_lookup_status": "FOUND",
+          "reconciliation_ms": 30.9,
+          "recovery_total_ms": 681.242,
+          "state": "COMMITTED"
+        },
+        "recovery_state": {
+          "application_transport_identity_changed": true,
+          "effect_replay_suppressed": true,
+          "mcp_crash_server_pid": null,
+          "mcp_recovery_server_pid": null,
+          "mcp_server_process_restarted": null,
+          "receipt_step_completed": true,
+          "restored": true
+        },
+        "recovery_worker": {
+          "elapsed_ms": 1927.4788000038825,
+          "output": {
+            "final_output": "Refund verified and receipt sent.",
+            "framework": "openai-agents",
+            "receipt_status": "sent",
+            "refund_status": "already_committed",
+            "session_id": "plugpull-session-v2:71302fe1fa1141ff86570f56c0e88bda:20261229:openai-agents",
+            "session_items_after_resume": 8,
+            "session_items_before_resume": 2,
+            "state_restored": true,
+            "status": "recovered",
+            "transport_call_id": "tool-call-recovered-71302fe1fa11"
+          },
+          "return_code": 0,
+          "stderr": "",
+          "stdout": "{\"final_output\":\"Refund verified and receipt sent.\",\"framework\":\"openai-agents\",\"receipt_status\":\"sent\",\"refund_status\":\"already_committed\",\"session_id\":\"plugpull-session-v2:71302fe1fa1141ff86570f56c0e88bda:20261229:openai-agents\",\"session_items_after_resume\":8,\"session_items_before_resume\":2,\"state_restored\":true,\"status\":\"recovered\",\"transport_call_id\":\"tool-call-recovered-71302fe1fa11\"}\n"
+        },
+        "scenario": "checkpoint-session-recovery",
+        "storage_integrity": null
+      },
+      "framework": "openai-agents",
+      "passed": true
+    },
+    {
+      "checkpoint_session_recovery": {
+        "crash_observed": true,
+        "crash_phase": "provider_commit_before_local_completion",
+        "crash_worker": {
+          "elapsed_ms": 2646.361799997976,
+          "output": {
+            "exception_type": "ConnectionClosedError",
+            "framework": "mcp",
+            "status": "transport_interrupted"
+          },
+          "return_code": 0,
+          "stderr": "PLUGPULL_AGENT_BENCHMARK: provider committed; terminating worker\n",
+          "stdout": "{\"exception_type\":\"ConnectionClosedError\",\"framework\":\"mcp\",\"status\":\"transport_interrupted\"}\n"
+        },
+        "final_ledger": null,
+        "final_ledger_validation": null,
+        "final_oracle": {
+          "effect_instances": 1,
+          "provider_requests": 1
+        },
+        "passed": true,
+        "pre_reconciliation_oracle": {
+          "effect_instances": 1,
+          "provider_requests": 1
+        },
+        "pre_recovery_ledger": {
+          "attempt_count": 1,
+          "effect_id": "ad865d6e-c949-5a9f-9a6a-14d37ec827c6",
+          "event_types": [
+            "INTENT_RECORDED",
+            "POLICY_ALLOWED",
+            "EXECUTION_CLAIMED"
+          ],
+          "fence": 1,
+          "state": "EXECUTING",
+          "version": 2
+        },
+        "reconciliation": {
+          "effect_id": "ad865d6e-c949-5a9f-9a6a-14d37ec827c6",
+          "effect_key": "plugpull-tool-v1:[\"plugpull-agent-session-reliability-v2:71302fe1fa1141ff86570f56c0e88bda:20261229:mcp\",\"agent/session-reliability-benchmark/payments\",\"payments.refund\",\"refund-order:71302fe1fa1141ff86570f56c0e88bda:20261229:mcp\"]",
+          "expired_leases": 1,
+          "lease_expiry_wait_ms": 650.0,
+          "oracle_effect_count": 1,
+          "oracle_lookup_status": "FOUND",
+          "reconciliation_ms": 28.105,
+          "recovery_total_ms": 678.378,
+          "state": "COMMITTED"
+        },
+        "recovery_state": {
+          "application_transport_identity_changed": true,
+          "effect_replay_suppressed": true,
+          "mcp_crash_server_pid": 3900,
+          "mcp_recovery_server_pid": 38088,
+          "mcp_server_process_restarted": true,
+          "receipt_step_completed": true,
+          "restored": true
+        },
+        "recovery_worker": {
+          "elapsed_ms": 2911.13769999356,
+          "output": {
+            "client_connection_generation": "tool-call-recovered-71302fe1fa11",
+            "client_reconnected": true,
+            "framework": "mcp",
+            "receipt_status": "sent",
+            "recovery_envelope_verified": true,
+            "refund_status": "already_committed",
+            "server_pid": 38088,
+            "state_restored": true,
+            "status": "recovered",
+            "transport_session": "new_stdio_client_session"
+          },
+          "return_code": 0,
+          "stderr": "[01/01/27 15:56:44] INFO     Tool 'payments_refund' failed:       server.py:542\n                             \"Error executing tool                             \n                             payments_refund: MCP managed tool                 \n                             was not executed by PlugPull:                     \n                             effect='ad865d6e-c949-5a9f-9a6a-14d3              \n                             7ec827c6', state=COMMITTED,                       \n                             reason=effect_not_intended:COMMITTED              \n                             . Do not create a new business                    \n                             effect identity to bypass an                      \n                             unresolved effect.\"                               \n",
+          "stdout": "{\"client_connection_generation\":\"tool-call-recovered-71302fe1fa11\",\"client_reconnected\":true,\"framework\":\"mcp\",\"receipt_status\":\"sent\",\"recovery_envelope_verified\":true,\"refund_status\":\"already_committed\",\"server_pid\":38088,\"state_restored\":true,\"status\":\"recovered\",\"transport_session\":\"new_stdio_client_session\"}\n"
+        },
+        "scenario": "checkpoint-session-recovery",
+        "storage_integrity": null
+      },
+      "framework": "mcp",
+      "passed": true
+    }
+  ],
+  "scenario_count_per_framework": 1,
+  "schema_version": 2,
+  "seed": 20261229,
+  "started_at_unix": 1798799189.7448752
+}

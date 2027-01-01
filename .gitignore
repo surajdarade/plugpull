@@ -6,7 +6,11 @@ __pycache__/
 # C extensions
 *.so
 
-artifacts/
+# Generated artifacts are ignored except portable benchmark evidence JSON.
+artifacts/*
+!artifacts/evidence/
+artifacts/evidence/*
+!artifacts/evidence/*.json
 
 # Distribution / packaging
 .Python
@@ -241,5 +245,4 @@ artifacts/benchmark-runs/
 # Model-response cassettes may contain generated evaluation content
 artifacts/evals-v2/cassettes/
 
-# Generated artifacts
-artifacts/
+# Generated artifacts are covered by the selective rules above.
